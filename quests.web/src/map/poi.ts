@@ -37,6 +37,11 @@ export const poiTiers = [
   { id: 'shop', minzoom: 16, kinds: ['florist', 'treats', 'liquor', 'jewelry', 'watches', 'clothes', 'care', 'adult'] },
 ] as const satisfies readonly { id: string; minzoom: number; kinds: readonly PoiKind[] }[];
 
+/** What people know a place by gets a tile of its own, so the first icons on the map read as the ones to steer by. */
+export function isLandmark(kind: PoiKind): boolean {
+  return (poiTiers[0].kinds as readonly PoiKind[]).includes(kind);
+}
+
 export function poiKindOf(poiClass: string, subclass: string): PoiKind | null {
   for (const [kind, rule] of Object.entries(poiKinds) as [PoiKind, { classes?: readonly string[]; subclasses?: readonly string[] }][]) {
     if (rule.classes?.includes(poiClass) || rule.subclasses?.includes(subclass)) return kind;

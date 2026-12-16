@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CircleCheck, MapPin } from 'lucide-react';
+import { CircleCheck, MapPin, X } from 'lucide-react';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { doneByLine } from '../../lib/questDone';
 import type { Quest } from '../../types/api';
@@ -10,15 +10,18 @@ type Props = {
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
   children?: ReactNode;
+  /** Shows a cross in the corner; the map closes it too, with a tap beside it. */
+  onClose?: () => void;
 };
 
 const texts = {
+  close: localized({ en: 'Close', nl: 'Sluiten' }),
   everyone: localized({ en: 'Everyone can do this one', nl: 'Iedereen kan deze doen' }),
   reward: localized({ en: '+{points} points from {name}', nl: '+{points} punten van {name}' }),
 };
 
 /** The mission card: night blue with straight corners, a pink line on top and the maker's square in their colour. */
-export function QuestCard({ quest, tag, children }: Props) {
+export function QuestCard({ quest, tag, children, onClose }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const doneBy = doneByLine(quest, locale);
@@ -28,7 +31,17 @@ export function QuestCard({ quest, tag, children }: Props) {
       {tag && <p className="title absolute -top-5 right-0 bg-accent px-2 pt-0.5 text-base text-on-accent">{tag}</p>}
       <header className="flex items-center gap-3">
         <Avatar name={quest.maker.name} colour={quest.maker.colour} emoji={quest.maker.emoji} />
-        <h2 className="title min-w-0 text-2xl break-words">{quest.title}</h2>
+        <h2 className="title min-w-0 flex-1 text-2xl break-words">{quest.title}</h2>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t(texts.close)}
+            className="-mt-2 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center self-start text-on-night-muted hover:text-on-night"
+          >
+            <X size={24} aria-hidden="true" />
+          </button>
+        )}
       </header>
       <p className="mt-3 font-semibold text-accent">
         {t(texts.reward).replace('{points}', String(quest.points)).replace('{name}', quest.maker.name)}
