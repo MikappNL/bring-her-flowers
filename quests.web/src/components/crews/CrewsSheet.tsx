@@ -5,6 +5,7 @@ import { createCrew, removeFromCrew, renameCrew } from '../../api/crews';
 import { crewsKey, useCrews } from '../../hooks/useCrews';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
+import { standings } from '../../lib/leaderboard';
 import type { Crew } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 import { ShareButton } from '../quests/ShareButton';
@@ -25,6 +26,9 @@ const texts = {
   }),
   members: localized({ en: '{count} people', nl: '{count} mensen' }),
   captain: localized({ en: 'Captain', nl: 'Captain' }),
+  board: localized({ en: 'Leaderboard', nl: 'Ranglijst' }),
+  points: localized({ en: '{points} pts', nl: '{points} ptn' }),
+  place: localized({ en: 'Place {place}', nl: 'Plek {place}' }),
   you: localized({ en: '(you)', nl: '(jij)' }),
   rename: localized({ en: 'Rename', nl: 'Naam wijzigen' }),
   name: localized({ en: 'Name of the crew', nl: 'Naam van de crew' }),
@@ -165,19 +169,29 @@ function CrewDetails({ crew, meId, open }: { crew: Crew; meId: string; open: boo
             )}
           </div>
         )}
-        <ul className="mt-2 flex flex-col">
-          {crew.members.map((member) => (
+        <h4 className="mt-3 text-[15px] text-on-night-muted">{t(texts.board)}</h4>
+        <ol className="mt-1 flex flex-col">
+          {standings(crew.members).map((member) => (
             <li key={member.id} className="flex flex-wrap items-center gap-3 py-1.5">
+              <span className={`title w-6 shrink-0 text-center text-xl tabular-nums ${member.place === 1 ? 'text-accent' : 'text-on-night-muted'}`}>
+                {member.place !== null && (
+                  <>
+                    <span aria-hidden="true">{member.place}</span>
+                    <span className="sr-only">{t(texts.place).replace('{place}', String(member.place))}</span>
+                  </>
+                )}
+              </span>
               <Avatar name={member.name} colour={member.colour} emoji={member.emoji} className="size-9 text-xl" />
               <span className="min-w-0 flex-1 break-words">
                 {member.name} {member.id === meId && <span className="text-on-night-muted">{t(texts.you)}</span>}
-                {member.isCaptain && <span className="block text-[15px] text-accent">{t(texts.captain)}</span>}
+                {member.isCaptain && <span className="block text-[15px] text-on-night-muted">{t(texts.captain)}</span>}
+                {crew.isCaptain && member.id !== meId && confirming !== member.id && (
+                  <Button variant="quiet" className="-ml-2 block min-h-11 text-[15px]" onClick={() => setConfirming(member.id)}>
+                    {t(texts.remove)}
+                  </Button>
+                )}
               </span>
-              {crew.isCaptain && member.id !== meId && confirming !== member.id && (
-                <Button variant="quiet" onClick={() => setConfirming(member.id)}>
-                  {t(texts.remove)}
-                </Button>
-              )}
+              <span className="font-semibold tabular-nums">{t(texts.points).replace('{points}', String(member.points))}</span>
               {confirming === member.id && member.id !== meId && (
                 <div className="basis-full">
                   <p className="text-[15px] text-on-night-muted">{t(texts.goesWith).replace('{name}', member.name)}</p>
@@ -188,7 +202,7 @@ function CrewDetails({ crew, meId, open }: { crew: Crew; meId: string; open: boo
               )}
             </li>
           ))}
-        </ul>
+        </ol>
         <FormError error={remove.error} />
         {confirming === meId ? (
           <div role="alert" className="mt-2">

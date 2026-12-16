@@ -55,3 +55,19 @@ describe('CrewsSheet', () => {
     expect(leave[0]).toMatch(/\/api\/v1\/crews\/family\/members\/me$/);
   });
 });
+
+describe('CrewsSheet leaderboard', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('ranks the crew by what each earned there', async () => {
+    const ranked = { ...family, members: [{ ...member('me', 'Jess', true), points: 25 }, { ...member('sam', 'Sam'), points: 50 }] };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ranked])));
+    renderSheet();
+
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Place 1');
+    expect(rows[0]).toHaveTextContent('Sam');
+    expect(rows[0]).toHaveTextContent('50 pts');
+    expect(rows[1]).toHaveTextContent('Place 2');
+  });
+});
