@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/build-live-update.js",
+    "build": "tsc -b && vite build && node scripts/build-pages.js && node scripts/build-live-update.js",
     "app:build": "tsc -b && vite build --mode app && cap sync android",
     "lint": "eslint .",
     "preview": "vite preview",

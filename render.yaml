@@ -75,6 +75,13 @@ services:
       - path: /app-update/latest.json
         name: Cache-Control
         value: no-cache
+      # Quest and crew links are private invitations: never in search results, even when someone posts one.
+      - path: /q/*
+        name: X-Robots-Tag
+        value: noindex
+      - path: /c/*
+        name: X-Robots-Tag
+        value: noindex
     # A quest's or crew's link opens the app itself; only these addresses, so any other one stays a real 404.
     routes:
       - type: rewrite
@@ -85,4 +92,4 @@ services:
         destination: /index.html
       - type: rewrite
         source: /privacy
-        destination: /index.html
+        destination: /privacy.html

@@ -150,7 +150,12 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   person. `src/types/api.ts` mirrors the C# records.
 - The session key lives in localStorage (`lib/session.ts`): a guest has no other way back in.
 - The app is installable (`public/manifest.webmanifest` and the Apple tags in `index.html`), without a service
-  worker: it needs a connection anyway. `/q/*`, `/c/*` and `/privacy` are rewritten to `index.html` in `render.yaml`.
+  worker: it needs a connection anyway. `/q/*` and `/c/*` are rewritten to `index.html` in `render.yaml`, with
+  `X-Robots-Tag: noindex`, since they are private invitations.
+- **Search engines** see the public pages only: `/` and `/privacy`. Each has its own title, description and canonical
+  address in `scripts/seo-pages.js`, which writes `privacy.html` after the build (the host rewrites `/privacy` to it);
+  `public/sitemap.xml` lists the same pages and `seo-pages.test.js` keeps the two equal. A new public page gets an
+  entry in both and a rewrite in `render.yaml`. One address per page: the language follows the device, so no hreflang.
 - Map pins are React content in MapLibre markers (`MapView`), so they stay real buttons.
 
 ## Android app
