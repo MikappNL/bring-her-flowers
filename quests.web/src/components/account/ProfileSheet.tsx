@@ -13,6 +13,7 @@ import { TextField } from '../ui/TextField';
 import { Avatar } from './Avatar';
 import { ColourPicker } from './ColourPicker';
 import { MapThemeSwitch } from './MapThemeSwitch';
+import { SoundSwitch } from './SoundSwitch';
 import { AccountSection } from './AccountSection';
 
 const texts = {
@@ -95,6 +96,7 @@ export function ProfileSheet({ me, onClose }: Props) {
           />
         </div>
         <MapThemeSwitch />
+        <SoundSwitch />
         <FormError error={save.error} />
         <Button type="submit" disabled={save.isPending}>
           {t(texts.save)}

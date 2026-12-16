@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { localized, useText } from '../../i18n/locale';
+import { playQuestComplete } from '../../lib/sound';
 
 const texts = {
   complete: localized({ en: 'Quest complete', nl: 'Quest voltooid' }),
@@ -8,9 +9,11 @@ const texts = {
 
 type Props = { points: number; onClose: () => void };
 
-/** The one moment of motion. Without motion it simply shows, for the same time, so nobody misses it. */
+/** The one moment of motion, and the one sound. Without motion it simply shows, for the same time, so nobody misses it. */
 export function QuestComplete({ points, onClose }: Props) {
   const t = useText();
+
+  useEffect(() => playQuestComplete(), []);
 
   useEffect(() => {
     const timer = setTimeout(onClose, 2200);

@@ -2,6 +2,7 @@ using Quests.Server.Helpers.Extensions;
 using Quests.Server.Logic.Accounts;
 using Quests.Server.Logic.Authenticator;
 using Quests.Server.Logic.Passkeys;
+using Quests.Server.Logic.Push;
 using Quests.Server.Models.Requests;
 
 namespace Quests.Server.Endpoints;
@@ -62,5 +63,13 @@ public static class MeEndpoints
             await service.RemoveAsync(id, ct);
             return TypedResults.NoContent();
         });
+
+        // The app on a phone says where its notifications go; it belongs to this session, so signing out ends it.
+        me.MapPut("/push-token", async (PushTokenRequest request, PushDevices devices, CancellationToken ct) =>
+            {
+                await devices.RegisterAsync(request.Token.Trim(), ct);
+                return TypedResults.NoContent();
+            })
+            .Validate<PushTokenRequest>();
     }
 }

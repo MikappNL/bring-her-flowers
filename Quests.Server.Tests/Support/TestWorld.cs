@@ -4,6 +4,7 @@ using Quests.Server.Data.Entities;
 using Quests.Server.Logic.Accounts;
 using Quests.Server.Logic.Authenticator;
 using Quests.Server.Logic.Email;
+using Quests.Server.Logic.Push;
 using Quests.Server.Helpers;
 using Quests.Server.Logic.Quests;
 using Quests.Server.Models.Requests;
@@ -23,6 +24,7 @@ internal sealed class TestWorld
     public FakeTimeProvider Time { get; } = new();
     public FakeEmailClient Email { get; } = new();
     public MailQueue Mail { get; } = new();
+    public PushQueue Pushes { get; } = new();
     public AppOptions App { get; } = new() { FrontendUrl = "https://questpin.example" };
     public AuthenticatorKeys Keys { get; } = new(new AuthenticatorOptions { Key = "test-key" });
 
@@ -35,11 +37,13 @@ internal sealed class TestWorld
 
     public MeService Me(ApplicationDbContext db) => new(db, CurrentUser);
 
-    public QuestService Quests(ApplicationDbContext db) => new(db, CurrentUser, Time, Mail, App);
+    public QuestService Quests(ApplicationDbContext db) => new(db, CurrentUser, Time, Mail, Pushes, App);
 
     public InviteService Invites(ApplicationDbContext db) => new(db, CurrentUser, Quests(db));
 
     public CrewService Crew(ApplicationDbContext db) => new(db, CurrentUser);
+
+    public PushDevices PushDevices(ApplicationDbContext db) => new(db, CurrentUser);
 
     public EmailCodeService EmailCodes(ApplicationDbContext db) => new(db, CurrentUser, Time, Email, Mail, Keys);
 
@@ -47,6 +51,17 @@ internal sealed class TestWorld
 
     public static QuestRequest AQuest(string title = "Bring her flowers", int points = 50) =>
         new(title, QuestKind.Flowers, "Tulips, any colour.", 52.3731, 4.8927, "Dam, Amsterdam", points);
+
+    /// <summary>A signed-in phone of someone's, with the push token it registered (or none yet).</summary>
+    public async Task<Guid> PhoneAsync(Guid userId, string? token)
+    {
+        var session = new Session(userId, Guid.NewGuid().ToString("N"), Time.GetUtcNow().UtcDateTime.AddYears(1));
+        if (token is not null) session.SetPushToken(token);
+        await using var db = NewContext();
+        db.Sessions.Add(session);
+        await db.SaveChangesAsync(Ct);
+        return session.Id;
+    }
 
     /// <summary>Adds someone and signs them in as the current user.</summary>
     public async Task<User> SignInAsync(string name = "Jess", AvatarColour colour = AvatarColour.Pink)

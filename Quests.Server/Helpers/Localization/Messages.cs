@@ -131,6 +131,18 @@ public static class Messages
         "{maker} made a quest for you: {title}. Do it first and earn {points} points.",
         "{maker} heeft een quest voor je gemaakt: {title}. Doe hem als eerste en verdien {points} punten.");
 
+    public static readonly Text QuestPushTitle = new(
+        "{maker} made a quest for you",
+        "{maker} heeft een quest voor je");
+
+    public static readonly Text QuestPushBody = new(
+        "{title} (+{points} points)",
+        "{title} (+{points} punten)");
+
+    public static readonly Text CompletedPushTitle = new(
+        "{name} did your quest",
+        "{name} heeft je quest gedaan");
+
     public static readonly Text QuestMailOpen = new(
         "See where on the map",
         "Bekijk op de kaart waar");

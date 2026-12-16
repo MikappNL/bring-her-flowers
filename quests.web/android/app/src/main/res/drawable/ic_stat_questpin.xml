@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pin of the launcher icon for the status bar: Android draws only its shape, in white, so it is one solid colour on
+     transparent. Without it, notifications show an empty square or no icon at all. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-4"
+        android:translateY="-4">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M16,5c-4.4,0 -8,3.4 -8,7.8C8,18.6 16,27 16,27s8,-8.4 8,-14.2C24,8.4 20.4,5 16,5zM12.8,12.6a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0z" />
+    </group>
+</vector>

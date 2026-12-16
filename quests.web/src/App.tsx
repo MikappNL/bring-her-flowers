@@ -29,7 +29,8 @@ import { FormError } from './components/ui/FormError';
 import { crewsKey, useCrews } from './hooks/useCrews';
 import { inShownCrew, savedCrewId, saveCrewId, shownCrewId } from './lib/crewFilter';
 import { meKey, useMe } from './hooks/useMe';
-import { updateMe } from './api/me';
+import { savePushToken, updateMe } from './api/me';
+import { startPush } from './native/push';
 import { useMyLocation } from './hooks/useMyLocation';
 import { questsKey, useQuests } from './hooks/useQuests';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
@@ -128,9 +129,15 @@ export function App() {
 
   // The map moves into place once. A quest's link flies to that quest instead, when the join is done.
   const started = useRef(invite?.kind === 'quest');
+  const startOn = useRef<[number, number] | null>(null);
   const questsLoaded = quests.isFetched;
   useEffect(() => {
     if (!map || started.current || !questsLoaded) return;
+    if (startOn.current) {
+      started.current = true;
+      map.jumpTo({ center: startOn.current, zoom: 15 });
+      return;
+    }
     const view = startView({ location: myLocation, quests: quests.data ?? [] });
     if (!view) return;
     started.current = true;
@@ -198,6 +205,30 @@ export function App() {
   useEffect(() => {
     if (signedIn && invite && joinIdle) mutateJoin(invite);
   }, [signedIn, invite, joinIdle, mutateJoin]);
+  // The app on a phone: notifications for new quests and done ones. Tapping one opens that quest on the map.
+  const mapRef = useRef(map);
+  useEffect(() => {
+    mapRef.current = map;
+  }, [map]);
+  useEffect(() => {
+    if (!signedIn) return;
+    return startPush({
+      onToken: (token) => void savePushToken(token).catch(() => {}),
+      onOpen: async (questId) => {
+        await queryClient.refetchQueries({ queryKey: questsKey });
+        const quest = queryClient.getQueryData<Quest[]>(questsKey)?.find((q) => q.id === questId);
+        if (!quest) return;
+        showCrew(quest.crewId);
+        setSelectedId(quest.id);
+        const center: [number, number] = [quest.longitude, quest.latitude];
+        // Tapped while the app was closed, the map may not be there yet; it then starts on the quest.
+        if (mapRef.current && started.current) mapRef.current.flyTo({ center, zoom: 15 });
+        else startOn.current = center;
+      },
+      onReceived: () => void queryClient.invalidateQueries({ queryKey: questsKey }),
+    });
+  }, [signedIn, queryClient]);
+
   const unreachable = !me.data && !signedOut && me.isError;
 
   function card(quest: Quest) {

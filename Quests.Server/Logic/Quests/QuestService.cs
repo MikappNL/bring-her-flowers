@@ -5,7 +5,9 @@ using Quests.Server.Helpers;
 using Quests.Server.Helpers.Exceptions;
 using Quests.Server.Helpers.Localization;
 using Quests.Server.Logic.Email;
+using Quests.Server.Logic.Push;
 using Quests.Server.Logic.Interfaces;
+using Quests.Server.Models.Enums;
 using Quests.Server.Models.Requests;
 using Quests.Server.Models.Results;
 
@@ -17,14 +19,16 @@ public sealed class QuestService
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _time;
     private readonly MailQueue _mail;
+    private readonly PushQueue _push;
     private readonly AppOptions _app;
 
-    public QuestService(ApplicationDbContext db, ICurrentUser currentUser, TimeProvider time, MailQueue mail, AppOptions app)
+    public QuestService(ApplicationDbContext db, ICurrentUser currentUser, TimeProvider time, MailQueue mail, PushQueue push, AppOptions app)
     {
         _db = db;
         _currentUser = currentUser;
         _time = time;
         _mail = mail;
+        _push = push;
         _app = app;
     }
 
@@ -98,6 +102,7 @@ public sealed class QuestService
 
         await AddPointsAsync(quest.CrewId, userId, points, ct);
         await _db.SaveChangesAsync(ct);
+        await PushCompletedAsync(quest, userId, ct);
         return await GetAsync(quest.Id, userId, ct);
     }
 
@@ -216,6 +221,33 @@ public sealed class QuestService
             .ToListAsync(ct);
         foreach (var recipient in recipients)
             _mail.Add(QuestMail.For(recipient.Email!, recipient.Language, makerName, quest, _app.FrontendUrl));
+
+        // Notifications need no address: whoever has the app gets one on each phone they are signed in on.
+        var phones = await PhonesAsync(userIds, ct);
+        foreach (var (language, tokens) in phones.Values)
+            _push.Add(QuestPush.NewQuest(tokens, language, makerName, quest));
+    }
+
+    /// <summary>The maker hears it on their phones when someone does their quest.</summary>
+    private async Task PushCompletedAsync(Quest quest, Guid completerId, CancellationToken ct)
+    {
+        var phones = await PhonesAsync([quest.MakerId], ct);
+        if (!phones.TryGetValue(quest.MakerId, out var maker)) return;
+        var completerName = await _db.Users.Where(u => u.Id == completerId).Select(u => u.Name).SingleAsync(ct);
+        _push.Add(QuestPush.Completed(maker.Tokens, maker.Language, completerName, quest));
+    }
+
+    /// <summary>The push tokens of each person's phones that are still signed in, with their language.</summary>
+    private async Task<Dictionary<Guid, (Language Language, List<string> Tokens)>> PhonesAsync(List<Guid> userIds, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow().UtcDateTime;
+        var sessions = await _db.Sessions.AsNoTracking()
+            .Where(s => userIds.Contains(s.UserId) && s.PushToken != null && s.ExpiresOn > now)
+            .Select(s => new { s.UserId, s.User!.Language, Token = s.PushToken! })
+            .ToListAsync(ct);
+        return sessions
+            .GroupBy(s => s.UserId)
+            .ToDictionary(g => g.Key, g => (g.First().Language, g.Select(s => s.Token).ToList()));
     }
 
     internal async Task<QuestResult> GetAsync(Guid questId, Guid userId, CancellationToken ct) =>

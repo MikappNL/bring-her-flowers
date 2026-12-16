@@ -17,6 +17,7 @@
     "@capacitor/app": "^9.0.2",
     "@capacitor/browser": "^9.0.2",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/push-notifications": "^9.0.2",
     "@capacitor/share": "^9.0.2",
     "@capawesome/capacitor-live-update": "^9.0.2",
     "@fontsource-variable/saira": "^5.3.1",

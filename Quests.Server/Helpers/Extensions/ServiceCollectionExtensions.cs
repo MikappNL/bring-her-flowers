@@ -7,6 +7,7 @@ using Quests.Server.Logic.Passkeys;
 using Quests.Server.Logic.Email;
 using Quests.Server.Logic.Interfaces;
 using Quests.Server.Logic.Places;
+using Quests.Server.Logic.Push;
 using Quests.Server.Logic.Quests;
 
 namespace Quests.Server.Helpers.Extensions;
@@ -46,6 +47,14 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IEmailClient, LoggingEmailClient>();
         else
             services.AddHttpClient<IEmailClient, ResendEmailClient>(http => http.Timeout = TimeSpan.FromSeconds(15));
+        services.AddScoped<PushDevices>();
+        services.AddSingleton<PushQueue>();
+        services.AddHostedService<PushSender>();
+        var push = configuration.GetSection("Firebase").Get<PushOptions>() ?? new PushOptions();
+        if (string.IsNullOrWhiteSpace(push.ServiceAccount))
+            services.AddSingleton<IPushClient, LoggingPushClient>();
+        else
+            services.AddSingleton<IPushClient>(new FirebasePushClient(push));
         services.AddHttpClient<PlaceSearch>(http =>
         {
             http.Timeout = TimeSpan.FromSeconds(5);
