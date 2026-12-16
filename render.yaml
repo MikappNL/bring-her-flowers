@@ -1,13 +1,13 @@
 # Render Blueprint: the API, its database and the web app, so one merge to `main` rolls them out together.
 #
-# The plans are Render's free ones for now: the API sleeps after 15 minutes without visitors (waking takes about a
-# minute) and the free database expires 30 days after it is made. Switch to `starter` and `basic-256mb` before others
-# rely on it. Secrets are never committed: keys with `sync: false` are filled in once in the Render dashboard.
+# The plans are Render's cheapest paid ones (`starter` for the API, `basic-256mb` for the database): a free database
+# cannot be added while the account already has one, and on these plans the API never sleeps and the database never
+# expires. The web app is a static site, which is free. Secrets are never committed: keys with `sync: false` are filled in once in the Render dashboard.
 
 databases:
   - name: quests-db
     region: frankfurt
-    plan: free
+    plan: basic-256mb
     databaseName: quests
     user: quests
 
@@ -16,7 +16,7 @@ services:
     name: quests-api
     runtime: docker
     region: frankfurt
-    plan: free
+    plan: starter
     branch: main
     autoDeploy: true
     dockerfilePath: ./Quests.Server/Dockerfile
