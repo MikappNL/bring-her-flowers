@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LngLatBounds, type Map as MapLibreMap } from 'maplibre-gl';
 import { Plus } from 'lucide-react';
@@ -8,7 +8,9 @@ import { MapView, type MapMarker } from './map/MapView';
 import { TopBar } from './components/TopBar';
 import { ProfileSheet } from './components/account/ProfileSheet';
 import { WelcomeCard } from './components/account/WelcomeCard';
+import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
+import { QuestComplete } from './components/quests/QuestComplete';
 import { PlacePicker } from './components/quests/PlacePicker';
 import { QuestCard } from './components/quests/QuestCard';
 import { QuestForm } from './components/quests/QuestForm';
@@ -16,7 +18,8 @@ import { QuestPin } from './components/quests/QuestPin';
 import { Button } from './components/ui/Button';
 import { FormError } from './components/ui/FormError';
 import { crewKey, useCrew } from './hooks/useCrew';
-import { useMe } from './hooks/useMe';
+import { meKey, useMe } from './hooks/useMe';
+import { updateMe } from './api/me';
 import { questsKey, useQuests } from './hooks/useQuests';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
 import { inviteCode } from './lib/invite';
@@ -48,6 +51,8 @@ const exampleQuest: Localized<Quest> = (() => {
     isMine: false,
     shareCode: null,
     invitees: [] as Quest['invitees'],
+    completedBy: null,
+    completedOn: null,
     createdOn: '',
   } as const;
   return localized({
@@ -73,6 +78,8 @@ export function App() {
   const [mode, setMode] = useState<Mode>({ kind: 'browse' });
   const [selectedId, setSelectedId] = useState<string | null>('example');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [celebrating, setCelebrating] = useState<number | null>(null);
+  const endCelebration = useCallback(() => setCelebrating(null), []);
 
   const language = me.data?.language;
   useEffect(() => {
@@ -81,7 +88,11 @@ export function App() {
   }, [language, setLocale]);
 
   const ownQuests = quests.data ?? [];
-  const shown = ownQuests.length > 0 ? ownQuests : [t(exampleQuest)];
+  const doneCount = ownQuests.filter((quest) => quest.completedBy).length;
+  const hideCompleted = me.data?.hideCompleted ?? false;
+  // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
+  const visible = hideCompleted ? ownQuests.filter((quest) => !quest.completedBy || quest.id === selectedId) : ownQuests;
+  const shown = ownQuests.length > 0 ? visible : [t(exampleQuest)];
   const selected = shown.find((quest) => quest.id === selectedId) ?? null;
 
   // Show all of someone's quests at once when they first load.
@@ -123,6 +134,11 @@ export function App() {
     },
   });
 
+  const toggleHidden = useMutation({
+    mutationFn: () => updateMe({ hideCompleted: !hideCompleted }),
+    onSuccess: (updated) => queryClient.setQueryData(meKey, updated),
+  });
+
   const signedIn = me.data !== undefined;
   const joinIdle = join.isIdle;
   const mutateJoin = join.mutate;
@@ -141,6 +157,9 @@ export function App() {
             onRemoved={() => setSelectedId(null)}
           />
         )}
+        {!quest.isMine && !quest.completedBy && quest.id !== 'example' && (
+          <CompleteButton questId={quest.id} onCompleted={(done) => setCelebrating(done.points)} />
+        )}
       </QuestCard>
     );
   }
@@ -156,6 +175,7 @@ export function App() {
             <div className="relative">
               <QuestPin
                 kind={quest.kind}
+                done={quest.completedBy !== null}
                 label={quest.title}
                 selected={quest.id === selectedId}
                 onSelect={() => setSelectedId(quest.id === selectedId ? null : quest.id)}
@@ -198,6 +218,8 @@ export function App() {
     bottom = (
       <div className="flex w-full max-w-sm flex-col gap-3">
         {selected && <div className="md:hidden">{card(selected)}</div>}
+        {/* An open quest of someone else has its own main button, "Done it!"; one pink button at a time. */}
+        {!(selected && !selected.isMine && !selected.completedBy && selected.id !== 'example') && (
         <Button
           className="flex items-center justify-center gap-2"
           onClick={() => {
@@ -208,13 +230,21 @@ export function App() {
           <Plus size={22} strokeWidth={3} aria-hidden="true" />
           {t(texts.newQuest)}
         </Button>
+        )}
       </div>
     );
 
   return (
     <main className="relative h-full overflow-hidden">
       <MapView label={t(texts.map)} center={[exampleQuest.en.longitude, exampleQuest.en.latitude]} zoom={15} markers={markers} onReady={setMap} />
-      {mode.kind !== 'placing' && <TopBar me={me.data} onOpenProfile={() => setProfileOpen(true)} />}
+      {mode.kind !== 'placing' && (
+        <TopBar
+          me={me.data}
+          onOpenProfile={() => setProfileOpen(true)}
+          doneCount={doneCount}
+          onToggleHidden={() => toggleHidden.mutate()}
+        />
+      )}
       {bottom && (
         <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:justify-start">
           {bottom}
@@ -235,6 +265,7 @@ export function App() {
           onClose={() => setMode({ kind: 'browse' })}
         />
       )}
+      {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
       {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
     </main>
   );

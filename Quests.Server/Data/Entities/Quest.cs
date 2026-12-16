@@ -46,7 +46,33 @@ public sealed class Quest : BaseDbContent
     /// <summary>The secret in the quest's link: whoever opens it may join (see <c>InviteService</c>).</summary>
     public string ShareCode { get; private set; }
 
+    /// <summary>Who did it first; the database refuses a second one (a concurrency token), so only one earns it.</summary>
+    public Guid? CompletedById { get; private set; }
+    public User? CompletedBy { get; private set; }
+    public DateTime? CompletedOn { get; private set; }
+
+    /// <summary>The reward when it was done, so a later change of reward never changes what was earned.</summary>
+    public int? AwardedPoints { get; private set; }
+
+    public bool IsCompleted => CompletedById is not null;
+
     public List<QuestInvitee> Invitees { get; private set; } = [];
+
+    public void Complete(Guid userId, DateTime now)
+    {
+        CompletedById = userId;
+        CompletedOn = now;
+        AwardedPoints = Points;
+        MarkUpdated();
+    }
+
+    public void Reopen()
+    {
+        CompletedById = null;
+        CompletedOn = null;
+        AwardedPoints = null;
+        MarkUpdated();
+    }
 
     public void Update(QuestDetails details)
     {

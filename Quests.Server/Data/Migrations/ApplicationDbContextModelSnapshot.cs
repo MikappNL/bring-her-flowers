@@ -60,6 +60,16 @@ namespace Quests.Server.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<int?>("AwardedPoints")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("CompletedById")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CompletedOn")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("timestamp with time zone");
 
@@ -98,6 +108,8 @@ namespace Quests.Server.Data.Migrations
                         .HasColumnType("character varying(60)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompletedById");
 
                     b.HasIndex("MakerId");
 
@@ -205,6 +217,9 @@ namespace Quests.Server.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.ToTable("Users");
@@ -229,11 +244,18 @@ namespace Quests.Server.Data.Migrations
 
             modelBuilder.Entity("Quests.Server.Data.Entities.Quest", b =>
                 {
+                    b.HasOne("Quests.Server.Data.Entities.User", "CompletedBy")
+                        .WithMany()
+                        .HasForeignKey("CompletedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Quests.Server.Data.Entities.User", "Maker")
                         .WithMany()
                         .HasForeignKey("MakerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CompletedBy");
 
                     b.Navigation("Maker");
                 });

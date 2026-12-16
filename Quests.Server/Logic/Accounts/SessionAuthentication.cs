@@ -15,7 +15,7 @@ namespace Quests.Server.Logic.Accounts;
 /// </summary>
 public sealed class SessionAuthentication : AuthenticationHandler<AuthenticationSchemeOptions>
 {
-    public const string Scheme = "Session";
+    public const string SchemeName = "Session";
     public const string SessionClaim = "sid";
 
     private readonly ApplicationDbContext _db;
@@ -57,8 +57,8 @@ public sealed class SessionAuthentication : AuthenticationHandler<Authentication
 
         var identity = new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, session.UserId.ToString()), new Claim(SessionClaim, session.Id.ToString())],
-            Scheme);
-        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme));
+            SchemeName);
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
     }
 
     // Answer in the same envelope as every other error.

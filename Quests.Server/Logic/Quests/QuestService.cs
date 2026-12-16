@@ -13,11 +13,13 @@ public sealed class QuestService
 {
     private readonly ApplicationDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly TimeProvider _time;
 
-    public QuestService(ApplicationDbContext db, ICurrentUser currentUser)
+    public QuestService(ApplicationDbContext db, ICurrentUser currentUser, TimeProvider time)
     {
         _db = db;
         _currentUser = currentUser;
+        _time = time;
     }
 
     /// <summary>Every quest the person may see, newest first.</summary>
@@ -33,7 +35,7 @@ public sealed class QuestService
     public async Task<QuestResult> CreateAsync(QuestRequest request, CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
-        if (await _db.Quests.CountAsync(q => q.MakerId == userId, ct) >= QuestRules.MaxOpenPerMaker)
+        if (await _db.Quests.CountAsync(q => q.MakerId == userId && q.CompletedById == null, ct) >= QuestRules.MaxOpenPerMaker)
             throw new RuleException(Messages.TooManyOpenQuests);
 
         var quest = new Quest(userId, QuestRules.Clean(request));
@@ -50,6 +52,38 @@ public sealed class QuestService
         quest.Update(QuestRules.Clean(request));
         if (request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
         await _db.SaveChangesAsync(ct);
+        return await GetAsync(quest.Id, userId, ct);
+    }
+
+    /// <summary>The first invitee to do it earns the points; the quest is then done for everyone who sees it.</summary>
+    public async Task<QuestResult> CompleteAsync(Guid questId, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var quest = await _db.Quests
+            .SingleOrDefaultAsync(q => q.Id == questId && (q.MakerId == userId || q.Invitees.Any(i => i.UserId == userId)), ct)
+            ?? throw new EntityNotFoundException(Messages.QuestNotFound);
+        if (quest.MakerId == userId) throw new RuleException(Messages.OwnQuest);
+        if (quest.IsCompleted) throw new RuleException(Messages.AlreadyCompleted);
+
+        var user = await _db.Users.SingleAsync(u => u.Id == userId, ct);
+        quest.Complete(userId, _time.GetUtcNow().UtcDateTime);
+        user.AddPoints(quest.AwardedPoints!.Value);
+        await _db.SaveChangesAsync(ct);
+        return await GetAsync(quest.Id, userId, ct);
+    }
+
+    /// <summary>The maker opens a done quest again, for a quest that was not really done; the points go back.</summary>
+    public async Task<QuestResult> ReopenAsync(Guid questId, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var quest = await RequireOwnAsync(questId, userId, ct);
+        if (quest.CompletedById is { } completerId)
+        {
+            var completer = await _db.Users.SingleAsync(u => u.Id == completerId, ct);
+            completer.AddPoints(-quest.AwardedPoints!.Value);
+            quest.Reopen();
+            await _db.SaveChangesAsync(ct);
+        }
         return await GetAsync(quest.Id, userId, ct);
     }
 
@@ -100,5 +134,7 @@ public sealed class QuestService
                 .OrderBy(i => i.CreatedOn)
                 .Select(i => new PersonResult(i.User!.Id, i.User.Name, i.User.Colour, i.User.Emoji))
                 .ToList(),
+            q.CompletedBy == null ? null : new PersonResult(q.CompletedBy.Id, q.CompletedBy.Name, q.CompletedBy.Colour, q.CompletedBy.Emoji),
+            q.CompletedOn,
             q.CreatedOn));
 }

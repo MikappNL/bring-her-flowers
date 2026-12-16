@@ -45,6 +45,10 @@ public sealed class ApplicationDbContext : DbContext
             quest.HasOne(q => q.Maker).WithMany().HasForeignKey(q => q.MakerId).OnDelete(DeleteBehavior.Cascade);
             quest.Property(q => q.ShareCode).HasMaxLength(ShareCodes.Length);
             quest.HasIndex(q => q.ShareCode).IsUnique();
+            quest.Property(q => q.CompletedById).IsConcurrencyToken();
+            quest.HasIndex(q => q.CompletedById);
+            quest.HasOne(q => q.CompletedBy).WithMany().HasForeignKey(q => q.CompletedById).OnDelete(DeleteBehavior.SetNull);
+            quest.Ignore(q => q.IsCompleted);
             quest.HasMany(q => q.Invitees).WithOne().HasForeignKey(i => i.QuestId).OnDelete(DeleteBehavior.Cascade);
         });
 

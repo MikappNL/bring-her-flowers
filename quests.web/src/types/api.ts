@@ -22,6 +22,8 @@ export type Me = {
   emoji: string | null;
   language: Language;
   hideCompleted: boolean;
+  /** Everything earned by completing quests. */
+  points: number;
 };
 
 export type SessionResult = { key: string; me: Me };
@@ -67,6 +69,9 @@ export type Quest = {
   /** Only for the maker: the code in the quest's link. */
   shareCode: string | null;
   invitees: Person[];
+  /** Whoever did it first; then it is done for everyone who sees it. */
+  completedBy: Person | null;
+  completedOn: string | null;
   createdOn: string;
 };
 

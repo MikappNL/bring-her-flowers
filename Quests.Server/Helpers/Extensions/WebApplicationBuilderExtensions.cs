@@ -28,8 +28,8 @@ public static class WebApplicationBuilderExtensions
     public static void AddSessionAuthentication(this WebApplicationBuilder builder)
     {
         builder.Services
-            .AddAuthentication(SessionAuthentication.Scheme)
-            .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.Scheme, null);
+            .AddAuthentication(SessionAuthentication.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.SchemeName, null);
         builder.Services.AddAuthorization();
     }
 

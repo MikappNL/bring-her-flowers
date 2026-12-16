@@ -18,6 +18,8 @@ public sealed record QuestResult(
     /// <summary>Only for the maker: the code in the quest's link.</summary>
     string? ShareCode,
     List<PersonResult> Invitees,
+    PersonResult? CompletedBy,
+    DateTime? CompletedOn,
     DateTime CreatedOn);
 
 /// <summary>What someone sees of a quest before they join it through its link.</summary>

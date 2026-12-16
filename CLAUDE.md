@@ -83,6 +83,11 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   each other's crew (`CrewMember`, a row each way, at most `CrewRules.MaxMembers`). The maker then picks who sees a new
   quest from the crew (`QuestRequest.InviteeIds`, left out on a change keeps who sees it). Removing someone from a crew
   ends it both ways, with every quest the two sent each other. Only the maker gets the code.
+- **Completing**: the first invitee to tick a quest off earns its points (`POST /quests/{id}/complete`); it is then
+  done for everyone who sees it. `Quest.CompletedById` is a concurrency token, so two at once cannot both earn it. The
+  maker cannot complete their own quest, and can open it again (`/reopen`), which takes back exactly what was earned
+  (`AwardedPoints`). Points are a sum on `User`, so removing a done quest keeps them. Ranks follow from points in the
+  web app (`lib/ranks.ts`).
 - **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):
   Photon sends no CORS headers, and this way it never sees who searches.
 - Configuration that production needs goes into `ConfigurationValidationExtensions.RequiredKeys` and `render.yaml`.

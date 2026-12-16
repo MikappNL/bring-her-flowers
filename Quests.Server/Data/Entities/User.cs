@@ -29,6 +29,9 @@ public sealed class User : BaseDbContent
     /// <summary>Whether the map leaves out quests that are done; kept here so every device of theirs agrees.</summary>
     public bool HideCompleted { get; private set; }
 
+    /// <summary>Everything earned by completing quests; kept as a sum, so removing a done quest never takes it back.</summary>
+    public int Points { get; private set; }
+
     public void Rename(string name)
     {
         Name = name;
@@ -45,6 +48,12 @@ public sealed class User : BaseDbContent
     public void SetLanguage(Language language)
     {
         Language = language;
+        MarkUpdated();
+    }
+
+    public void AddPoints(int points)
+    {
+        Points += points;
         MarkUpdated();
     }
 

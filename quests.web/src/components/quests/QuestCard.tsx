@@ -1,17 +1,18 @@
 import type { ReactNode } from 'react';
-import { MapPin } from 'lucide-react';
+import { CircleCheck, MapPin } from 'lucide-react';
 import { localized, useText } from '../../i18n/locale';
 import type { Quest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 
 type Props = {
-  quest: Pick<Quest, 'title' | 'description' | 'points' | 'address' | 'maker'>;
+  quest: Pick<Quest, 'title' | 'description' | 'points' | 'address' | 'maker' | 'completedBy'>;
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
   children?: ReactNode;
 };
 
 const texts = {
+  doneBy: localized({ en: 'Done by {name}', nl: 'Gedaan door {name}' }),
   reward: localized({ en: '+{points} points from {name}', nl: '+{points} punten van {name}' }),
 };
 
@@ -29,6 +30,12 @@ export function QuestCard({ quest, tag, children }: Props) {
       <p className="mt-3 font-semibold text-accent">
         {t(texts.reward).replace('{points}', String(quest.points)).replace('{name}', quest.maker.name)}
       </p>
+      {quest.completedBy && (
+        <p className="mt-1 flex items-center gap-1.5 font-semibold text-done">
+          <CircleCheck size={18} aria-hidden="true" />
+          {t(texts.doneBy).replace('{name}', quest.completedBy.name)}
+        </p>
+      )}
       {quest.description && <p className="mt-1 break-words">{quest.description}</p>}
       {quest.address && (
         <p className="mt-3 flex items-center gap-1.5 border-t border-night-line pt-3 text-[15px] text-on-night-muted">

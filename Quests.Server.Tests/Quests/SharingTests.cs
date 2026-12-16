@@ -147,7 +147,7 @@ public sealed class SharingTests
         await using var check = world.NewContext();
         Assert.Empty(await check.CrewMembers.ToListAsync(TestWorld.Ct));
         Assert.Empty(await check.QuestInvitees.ToListAsync(TestWorld.Ct));
-        Assert.Equal(1, (await world.Quests(check).ListAsync(TestWorld.Ct)).Count); // Sam's own quest stays
+        Assert.Single(await world.Quests(check).ListAsync(TestWorld.Ct)); // Sam's own quest stays
     }
 
     [Fact]

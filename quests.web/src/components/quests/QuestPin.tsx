@@ -38,7 +38,7 @@ export function QuestPin({ kind, label, done = false, selected = false, onSelect
         aria-hidden="true"
         className="relative -mt-1 grid size-9 place-items-center rounded-[50%_50%_50%_0] bg-night -rotate-45 shadow-[0_2px_6px_rgb(0_0_0/0.35)]"
       >
-        <span className="rotate-45 text-accent">
+        <span className={`rotate-45 ${done ? 'text-done' : 'text-accent'}`}>
           {done ? <Check size={18} strokeWidth={3} /> : <Icon size={18} strokeWidth={2.5} />}
         </span>
       </span>

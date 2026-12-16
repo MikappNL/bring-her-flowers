@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { deleteQuest } from '../../api/quests';
+import { deleteQuest, reopenQuest } from '../../api/quests';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { seenByLine } from '../../lib/invite';
@@ -13,6 +13,11 @@ import { ShareButton } from './ShareButton';
 const texts = {
   edit: localized({ en: 'Change', nl: 'Aanpassen' }),
   remove: localized({ en: 'Remove', nl: 'Weghalen' }),
+  reopen: localized({ en: 'Open again', nl: 'Weer openzetten' }),
+  sureReopen: localized({
+    en: 'Yes, open it again ({name} loses {points} points)',
+    nl: 'Ja, zet hem weer open ({name} verliest {points} punten)',
+  }),
   sure: localized({ en: 'Yes, remove this quest', nl: 'Ja, haal deze quest weg' }),
 };
 
@@ -27,7 +32,15 @@ export function MakerActions({ quest, onEdit, onRemoved }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<'remove' | 'reopen' | null>(null);
+
+  const reopen = useMutation({
+    mutationFn: () => reopenQuest(quest.id),
+    onSuccess: async () => {
+      setConfirming(null);
+      await queryClient.invalidateQueries({ queryKey: questsKey });
+    },
+  });
 
   const remove = useMutation({
     mutationFn: () => deleteQuest(quest.id),
@@ -49,20 +62,29 @@ export function MakerActions({ quest, onEdit, onRemoved }: Props) {
         )}
         <p>{seenByLine(quest.invitees, locale)}</p>
       </div>
-      <FormError error={remove.error} />
-      {confirming ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="quiet" onClick={() => remove.mutate()} disabled={remove.isPending}>
-            {t(texts.sure)}
-          </Button>
-        </div>
-      ) : (
+      <FormError error={remove.error ?? reopen.error} />
+      {confirming === 'remove' && (
+        <Button variant="quiet" onClick={() => remove.mutate()} disabled={remove.isPending}>
+          {t(texts.sure)}
+        </Button>
+      )}
+      {confirming === 'reopen' && quest.completedBy && (
+        <Button variant="quiet" onClick={() => reopen.mutate()} disabled={reopen.isPending}>
+          {t(texts.sureReopen).replace('{name}', quest.completedBy.name).replace('{points}', String(quest.points))}
+        </Button>
+      )}
+      {confirming === null && (
         <div className="mt-1 flex flex-wrap gap-2">
           {quest.shareCode && <ShareButton title={quest.title} code={quest.shareCode} />}
           <Button variant="quiet" onClick={onEdit}>
             {t(texts.edit)}
           </Button>
-          <Button variant="quiet" onClick={() => setConfirming(true)}>
+          {quest.completedBy && (
+            <Button variant="quiet" onClick={() => setConfirming('reopen')}>
+              {t(texts.reopen)}
+            </Button>
+          )}
+          <Button variant="quiet" onClick={() => setConfirming('remove')}>
             {t(texts.remove)}
           </Button>
         </div>

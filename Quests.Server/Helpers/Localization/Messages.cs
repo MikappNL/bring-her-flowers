@@ -59,6 +59,14 @@ public static class Messages
         "This crew is full. Ask the maker to make room first.",
         "Deze crew is vol. Vraag de maker om eerst ruimte te maken.");
 
+    public static readonly Text OwnQuest = new(
+        "This is your own quest: it is for someone else to do.",
+        "Dit is je eigen quest: die is voor iemand anders om te doen.");
+
+    public static readonly Text AlreadyCompleted = new(
+        "Someone already completed this quest.",
+        "Iemand heeft deze quest al voltooid.");
+
     public static readonly Text TooManyOpenQuests = new(
         "You have a lot of open quests already. Finish or remove a few first.",
         "Je hebt al heel veel open quests. Rond er eerst een paar af of haal ze weg.");
