@@ -22,6 +22,9 @@ public static class ServiceCollectionExtensions
 
         var email = configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions();
         services.AddSingleton(email);
+        services.AddSingleton(configuration.GetSection("App").Get<AppOptions>() ?? new AppOptions());
+        services.AddSingleton<MailQueue>();
+        services.AddHostedService<MailSender>();
         if (string.IsNullOrWhiteSpace(email.ApiKey))
             services.AddSingleton<IEmailClient, LoggingEmailClient>();
         else

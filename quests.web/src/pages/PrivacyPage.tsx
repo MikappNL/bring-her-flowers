@@ -25,7 +25,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         title: 'Where it goes',
         body: [
           'Everything is stored on servers of Render in Frankfurt, Germany.',
-          'The codes we e-mail you go out through Resend, an e-mail service from the United States. It receives only your address and the code.',
+          'Our e-mails go out through Resend, an e-mail service from the United States. It receives only your address and the mail itself: a code, or the title of a quest someone made for you with their name. Turn the quest mails off under your profile.',
           'The map is drawn from OpenFreeMap, with data from OpenStreetMap. Your browser asks them for map pieces, so they see your internet address, but not who you are.',
           'An address you search for goes through our server to Photon by komoot, so they never see who searches.',
         ],
@@ -64,7 +64,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         title: 'Waar het naartoe gaat',
         body: [
           'Alles staat op servers van Render in Frankfurt, Duitsland.',
-          'De codes die we je mailen gaan via Resend, een e-maildienst uit de Verenigde Staten. Die krijgt alleen je adres en de code.',
+          'Onze mails gaan via Resend, een e-maildienst uit de Verenigde Staten. Die krijgt alleen je adres en de mail zelf: een code, of de titel van een quest die iemand voor je maakte, met diens naam. Zet de questmails uit onder je profiel.',
           'De kaart komt van OpenFreeMap, met gegevens van OpenStreetMap. Je browser vraagt hun om stukjes kaart, dus zij zien je internetadres, maar niet wie je bent.',
           'Een adres dat je zoekt gaat via onze server naar Photon van komoot, zodat zij nooit zien wie er zoekt.',
         ],

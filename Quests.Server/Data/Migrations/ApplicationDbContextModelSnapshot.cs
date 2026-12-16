@@ -246,6 +246,9 @@ namespace Quests.Server.Data.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<bool>("EmailOnNewQuest")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Emoji")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");

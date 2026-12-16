@@ -35,6 +35,15 @@ public sealed class User : BaseDbContent
     /// <summary>Added with a code once someone wants to keep the account or use it on another device.</summary>
     public string? Email { get; private set; }
 
+    /// <summary>Whether a quest made for them sends a mail to <see cref="Email"/>; on until they turn it off.</summary>
+    public bool EmailOnNewQuest { get; private set; } = true;
+
+    public void SetEmailOnNewQuest(bool on)
+    {
+        EmailOnNewQuest = on;
+        MarkUpdated();
+    }
+
     public void SetEmail(string email)
     {
         Email = email;

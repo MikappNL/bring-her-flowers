@@ -79,6 +79,9 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   (`/me/email`, `/me/email/confirm`), and signs in with it on another device (`/auth/email`, `/auth/email/sign-in`),
   which answers the same for an unknown address. Only a hash of a code is kept; limits are in `EmailCodeRules`. The
   mail goes out during the request through Resend (`ResendEmailClient`), or to the log without `Email:ApiKey`.
+- **Quest mails**: someone added to a quest gets a short mail (`QuestMail`, in their own language) when they have an
+  address and `User.EmailOnNewQuest` is on (the default; a switch under the profile). It waits in `MailQueue` and
+  `MailSender` sends it after the request, so a failed mail never undoes the quest; codes still go out in the request.
 - `DELETE /me` removes the account and what it made (`MeService.DeleteAsync`, row by row so tests see the same);
   points others earned stay theirs. The privacy page (`/privacy`) says only what the app really does: a change in
   what is kept or where it goes changes that page in the same PR.
