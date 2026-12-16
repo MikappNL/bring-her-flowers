@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The themed icon: Android tints one shape, so the pin keeps its star as a hole and leaves out the ring. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,25c-9.7,0 -17.6,7.5 -17.6,17.2C36.4,55 54,74 54,74s17.6,-19 17.6,-31.8C71.6,32.5 63.7,25 54,25zM54,32.6l3.1,6.3l6.9,1l-5,4.9l1.2,6.9l-6.2,-3.3l-6.2,3.3l1.2,-6.9l-5,-4.9l6.9,-1z" />
+</vector>
