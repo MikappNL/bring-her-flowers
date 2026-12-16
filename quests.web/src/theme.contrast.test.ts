@@ -33,6 +33,9 @@ const pairs: [text: string, background: string][] = [
   ['on-accent', 'accent'],
   ['on-accent', 'accent-hover'],
   ['done', 'night'],
+  ...['pink', 'orange', 'yellow', 'green', 'teal', 'blue', 'violet', 'coral'].map(
+    (colour): [string, string] => ['on-accent', `avatar-${colour}`],
+  ),
 ];
 
 describe('theme', () => {

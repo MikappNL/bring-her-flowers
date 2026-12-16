@@ -24,6 +24,14 @@
   --color-accent-hover: var(--accent-hover);
   --color-on-accent: var(--on-accent);
   --color-done: var(--done);
+  --color-avatar-pink: var(--avatar-pink);
+  --color-avatar-orange: var(--avatar-orange);
+  --color-avatar-yellow: var(--avatar-yellow);
+  --color-avatar-green: var(--avatar-green);
+  --color-avatar-teal: var(--avatar-teal);
+  --color-avatar-blue: var(--avatar-blue);
+  --color-avatar-violet: var(--avatar-violet);
+  --color-avatar-coral: var(--avatar-coral);
 }
 
 /*
@@ -40,6 +48,16 @@
   --accent-hover: #ff7ab8;
   --on-accent: #161a33;
   --done: #7fd4a1;
+
+  /* Someone's colour, behind their letter on their quests; all light enough for night-blue letters. */
+  --avatar-pink: #ff5ca8;
+  --avatar-orange: #ff9a4d;
+  --avatar-yellow: #ffd24d;
+  --avatar-green: #7fd4a1;
+  --avatar-teal: #4fd1c5;
+  --avatar-blue: #7ab8ff;
+  --avatar-violet: #b89cff;
+  --avatar-coral: #ff8a80;
 
   color-scheme: dark;
 }

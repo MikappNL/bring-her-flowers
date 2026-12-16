@@ -1,5 +1,7 @@
 import { MapPin } from 'lucide-react';
 import { localized, useText } from '../i18n/locale';
+import type { AvatarColour } from '../types/api';
+import { Avatar } from './account/Avatar';
 
 export type QuestCardQuest = {
   title: string;
@@ -7,7 +9,8 @@ export type QuestCardQuest = {
   points: number;
   address: string;
   makerName: string;
-  makerInitial: string;
+  makerColour: AvatarColour;
+  makerEmoji: string | null;
 };
 
 type Props = {
@@ -20,7 +23,7 @@ const texts = {
   reward: localized({ en: '+{points} points from {name}', nl: '+{points} punten van {name}' }),
 };
 
-/** The mission card: night blue with straight corners, a pink line on top and the maker's letter in a pink square. */
+/** The mission card: night blue with straight corners, a pink line on top and the maker's square in their colour. */
 export function QuestCard({ quest, tag }: Props) {
   const t = useText();
 
@@ -30,9 +33,7 @@ export function QuestCard({ quest, tag }: Props) {
         <p className="title absolute -top-5 right-0 bg-accent px-2 pt-0.5 text-base text-on-accent">{tag}</p>
       )}
       <header className="flex items-center gap-3">
-        <span aria-hidden="true" className="title grid size-11 shrink-0 place-items-center bg-accent text-2xl text-on-accent">
-          {quest.makerInitial}
-        </span>
+        <Avatar name={quest.makerName} colour={quest.makerColour} emoji={quest.makerEmoji} />
         <h2 className="title min-w-0 text-2xl">{quest.title}</h2>
       </header>
       <p className="mt-3 font-semibold text-accent">{t(texts.reward).replace('{points}', String(quest.points)).replace('{name}', quest.makerName)}</p>

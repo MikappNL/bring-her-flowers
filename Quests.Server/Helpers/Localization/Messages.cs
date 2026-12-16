@@ -22,4 +22,20 @@ public static class Messages
     public static readonly Text Conflict = new(
         "Someone else just changed this. Refresh the page and try again.",
         "Iemand anders heeft dit net aangepast. Ververs de pagina en probeer het opnieuw.");
+
+    public static readonly Text SignedOut = new(
+        "You are no longer signed in. Open the app again to start.",
+        "Je bent niet meer ingelogd. Open de app opnieuw om te beginnen.");
+
+    public static readonly Text TooManyTries = new(
+        "That was a lot at once. Wait a moment and try again.",
+        "Dat was veel tegelijk. Wacht even en probeer het opnieuw.");
+
+    public static readonly Text NameRequired = new(
+        "Choose a name of at most 30 characters.",
+        "Kies een naam van hoogstens 30 tekens.");
+
+    public static readonly Text EmojiTooLong = new(
+        "Choose one emoji.",
+        "Kies één emoji.");
 }

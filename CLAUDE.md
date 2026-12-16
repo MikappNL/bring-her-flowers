@@ -70,12 +70,21 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
 - Migrations run on startup against production. A migration must keep every existing row working: defaults or
   backfills for new non-null columns, never drop or rename what the running app uses. CI runs
   `dotnet ef migrations has-pending-model-changes`.
+- **Accounts** start as a guest with only a name (`POST /auth/guest`, rate limited per IP), so whoever opens a shared
+  quest can join without a form. A device keeps a random session key and sends it as `Authorization: Bearer`;
+  `SessionAuthentication` looks up its SHA-256 hash in `Sessions`, so ending a session ends it at once. A session
+  lasts a year from its last use. `ICurrentUser` gives the signed-in user.
+- `PATCH /me` changes only the fields that are sent, so an older app never clears a newer field.
 - Configuration that production needs goes into `ConfigurationValidationExtensions.RequiredKeys` and `render.yaml`.
 
 ## Web conventions
 
 - MapLibre's stylesheet sits outside Tailwind's layers, so it wins over utilities on its own elements: the map fills a
   wrapper (`MapView`), and `index.css` resets its font. Its worker is pointed at Vite's copy with `setWorkerUrl`.
+- API calls live in `src/api/` (`api()` unwraps the envelope and throws `ApiError` with the API's own messages,
+  which are already in the person's language). Server state goes through TanStack Query; `useMe` is the signed-in
+  person. `src/types/api.ts` mirrors the C# records.
+- The session key lives in localStorage (`lib/session.ts`): a guest has no other way back in.
 - Map pins are React content in MapLibre markers (`MapView`), so they stay real buttons.
 
 ## Commands

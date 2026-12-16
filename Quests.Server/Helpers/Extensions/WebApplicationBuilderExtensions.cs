@@ -1,8 +1,13 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
 using Quests.Server.Helpers.HealthChecks;
+using Quests.Server.Helpers.Localization;
+using Quests.Server.Logic.Accounts;
+using Quests.Server.Models.Shared;
 
 namespace Quests.Server.Helpers.Extensions;
 
@@ -19,6 +24,28 @@ public static class WebApplicationBuilderExtensions
         builder.Services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null)));
     }
+
+    public static void AddSessionAuthentication(this WebApplicationBuilder builder)
+    {
+        builder.Services
+            .AddAuthentication(SessionAuthentication.Scheme)
+            .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.Scheme, null);
+        builder.Services.AddAuthorization();
+    }
+
+    public static void AddAppRateLimiting(this WebApplicationBuilder builder) =>
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = async (context, cancellationToken) =>
+                await context.HttpContext.Response.WriteAsJsonAsync(ApiResponse<object>.Fail(Messages.TooManyTries), cancellationToken);
+
+            // A guest account needs nothing but a name, so nothing else stops a script from making thousands; a
+            // household behind one connection never starts more than a few.
+            options.AddPolicy(RateLimitPolicies.Guests, httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
+        });
 
     public static void AddAppCors(this WebApplicationBuilder builder)
     {
