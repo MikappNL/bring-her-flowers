@@ -1,7 +1,7 @@
 # Questpin
 
 Send someone on a real-life side quest: drop a pin on the map, say what to do, and see it done. Free, in English and
-Dutch. It will live at https://questpin.nl.
+Dutch. It lives at https://www.questpin.nl.
 
 The plan for v1: https://claude.ai/artifact/L8LsXdFNDCU6H58hNGeppd
 
@@ -29,13 +29,13 @@ Set by hand in the Render dashboard: `App__FrontendUrl` and `CORS__0` (the web a
 Resend) and `Email__FromEmail` (an address on a domain verified in Resend), and `VITE_API_URL` on the web app. Locally,
 without a Resend key, e-mail codes are written to the API's log.
 
-The domain is questpin.nl: the web app on `questpin.nl` (with `www.questpin.nl` sent there by Render), the API on
+The domain is questpin.nl: the web app on `www.questpin.nl` (with `questpin.nl` sent there by Render), the API on
 `api.questpin.nl`, and e-mail from `noreply@questpin.nl`. With the domain in place the values above are:
 
 | Service | Key | Value |
 |---|---|---|
-| quests-api | `App__FrontendUrl` | `https://questpin.nl` |
-| quests-api | `CORS__0` | `https://questpin.nl` |
+| quests-api | `App__FrontendUrl` | `https://www.questpin.nl` |
+| quests-api | `CORS__0` | `https://www.questpin.nl` |
 | quests-api | `Email__FromEmail` | `noreply@questpin.nl` |
 | quests-web | `VITE_API_URL` | `https://api.questpin.nl` |
 
