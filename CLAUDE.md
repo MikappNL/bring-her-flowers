@@ -41,7 +41,11 @@ Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L
   a pink line on top. One font, Saira (self-hosted, with a width axis): narrow and heavy for titles (`title`), normal
   for reading.
 - The map style is ours (`src/map/mapStyle.ts`) over OpenFreeMap's vector tiles (OpenStreetMap data, free, no key).
-  Keep the attribution visible. It shows only what helps find a quest: no shops, bus stops or road numbers.
+  Keep the attribution visible. It shows only what helps find a quest: no bus stops, banks, offices or road numbers.
+  Up close it marks the places people meet at (`map/poi.ts`, by OpenStreetMap's tag) with our own icons
+  (`map/poiIcons.ts`, SVG paths drawn as square tiles on a canvas in the theme's colours, added before tiles are
+  laid out), adult shops
+  included: Questpin is for adults.
 - At most one moment of motion ("Quest complete"), and none for `prefers-reduced-motion`.
 - Works at 360px wide and on a desktop; tap targets of 44px or more, visible focus.
 
