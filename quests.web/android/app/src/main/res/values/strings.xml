@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Questpin</string>
+    <string name="title_activity_main">Questpin</string>
+    <string name="package_name">nl.questpin.app</string>
+    <string name="custom_url_scheme">nl.questpin.app</string>
+</resources>

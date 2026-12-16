@@ -37,6 +37,9 @@ services:
         sync: false
       - key: CORS__0
         sync: false
+      # The Android app's own pages (Capacitor's web view).
+      - key: CORS__1
+        value: https://localhost
       # Resend sends the e-mail codes; the address must be on a domain verified in Resend.
       - key: Email__ApiKey
         sync: false
@@ -65,6 +68,10 @@ services:
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      # The app asks for this at every start to find a newer web layer (scripts/build-live-update.js).
+      - path: /app-update/latest.json
+        name: Cache-Control
+        value: no-cache
     # A quest's or crew's link opens the app itself; only these addresses, so any other one stays a real 404.
     routes:
       - type: rewrite

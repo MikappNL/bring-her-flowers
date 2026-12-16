@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pin of public/favicon.svg. An adaptive icon layer is 108dp, of which a 66dp circle always shows: the 16 by 22
+     units of the pin, scaled 2.2 around the middle, stay inside it. A vector stays sharp on the launcher and the start
+     screen, and doubles as the themed (monochrome) icon. src/components/UpdateScreen.tsx draws the same. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.2"
+        android:scaleY="2.2"
+        android:translateX="18.8"
+        android:translateY="18.8">
+        <path
+            android:fillColor="#FF5CA8"
+            android:fillType="evenOdd"
+            android:pathData="M16,5c-4.4,0 -8,3.4 -8,7.8C8,18.6 16,27 16,27s8,-8.4 8,-14.2C24,8.4 20.4,5 16,5zM12.8,12.6a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0z" />
+    </group>
+</vector>
