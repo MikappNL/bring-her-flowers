@@ -18,6 +18,10 @@ const texts = {
     en: 'Yes, open it again ({name} loses {points} points)',
     nl: 'Ja, zet hem weer open ({name} verliest {points} punten)',
   }),
+  sureReopenAll: localized({
+    en: 'Yes, open it again (everyone who did it loses {points} points)',
+    nl: 'Ja, zet hem weer open (iedereen die hem deed verliest {points} punten)',
+  }),
   sure: localized({ en: 'Yes, remove this quest', nl: 'Ja, haal deze quest weg' }),
 };
 
@@ -70,9 +74,9 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
           {t(texts.sure)}
         </Button>
       )}
-      {confirming === 'reopen' && quest.completedBy && (
+      {confirming === 'reopen' && (
         <Button variant="quiet" onClick={() => reopen.mutate()} disabled={reopen.isPending}>
-          {t(texts.sureReopen).replace('{name}', quest.completedBy.name).replace('{points}', String(quest.points))}
+          {(quest.completedBy ? t(texts.sureReopen).replace('{name}', quest.completedBy.name) : t(texts.sureReopenAll)).replace('{points}', String(quest.points))}
         </Button>
       )}
       {confirming === null && (
@@ -81,7 +85,7 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
           <Button variant="quiet" onClick={onEdit}>
             {t(texts.edit)}
           </Button>
-          {quest.completedBy && (
+          {(quest.completedBy || quest.completions.length > 0) && (
             <Button variant="quiet" onClick={() => setConfirming('reopen')}>
               {t(texts.reopen)}
             </Button>

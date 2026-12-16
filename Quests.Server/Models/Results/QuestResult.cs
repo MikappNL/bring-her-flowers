@@ -23,7 +23,14 @@ public sealed record QuestResult(
     List<PersonResult> Invitees,
     PersonResult? CompletedBy,
     DateTime? CompletedOn,
-    DateTime CreatedOn);
+    DateTime CreatedOn,
+    /// <summary>Everyone does it on their own; <see cref="Completions"/> says who did, and <see cref="CompletedBy"/> stays empty.</summary>
+    bool EveryoneCompletes,
+    List<CompletionResult> Completions,
+    /// <summary>The person asking did it: the first one for a quest for one, or they themselves for a quest for everyone.</summary>
+    bool DoneByMe);
+
+public sealed record CompletionResult(PersonResult Person, DateTime CompletedOn);
 
 /// <summary>What someone sees of a quest before they join it through its link.</summary>
 public sealed record InvitePreview(string Title, QuestKind Kind, int Points, PersonResult Maker);

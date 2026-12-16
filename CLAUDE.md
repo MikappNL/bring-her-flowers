@@ -109,7 +109,10 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
 - **Completing**: the first invitee to tick a quest off earns its points (`POST /quests/{id}/complete`); it is then
   done for everyone who sees it. `Quest.CompletedById` is a concurrency token, so two at once cannot both earn it. The
   maker cannot complete their own quest, and can open it again (`/reopen`), which takes back exactly what was earned
-  (`AwardedPoints`). Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
+  (`AwardedPoints`). A quest can instead be for everyone on their own (`Quest.EveryoneCompletes`, fixed once made, off
+  for every quest from before): each who sees it completes it once (`QuestCompletion`, unique per person) and earns
+  its points, `CompletedById` stays empty, and reopening takes back what each earned. Done for the person looking is
+  `lib/questDone.ts`. Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
   leaderboard), so removing a done quest keeps them. Ranks follow from points in the
   web app (`lib/ranks.ts`), and each crew's leaderboard from the points earned there (`lib/leaderboard.ts`).
 - **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):

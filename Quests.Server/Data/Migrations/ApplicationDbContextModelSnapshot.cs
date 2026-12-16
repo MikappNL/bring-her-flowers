@@ -163,6 +163,9 @@ namespace Quests.Server.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<bool>("EveryoneCompletes")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("ForWholeCrew")
                         .HasColumnType("boolean");
 
@@ -208,6 +211,37 @@ namespace Quests.Server.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Quests");
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.QuestCompletion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AwardedPoints")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastUpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("QuestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("QuestId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("QuestCompletions");
                 });
 
             modelBuilder.Entity("Quests.Server.Data.Entities.QuestInvitee", b =>
@@ -466,6 +500,23 @@ namespace Quests.Server.Data.Migrations
                     b.Navigation("Maker");
                 });
 
+            modelBuilder.Entity("Quests.Server.Data.Entities.QuestCompletion", b =>
+                {
+                    b.HasOne("Quests.Server.Data.Entities.Quest", null)
+                        .WithMany("Completions")
+                        .HasForeignKey("QuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Quests.Server.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Quests.Server.Data.Entities.QuestInvitee", b =>
                 {
                     b.HasOne("Quests.Server.Data.Entities.Quest", null)
@@ -512,6 +563,8 @@ namespace Quests.Server.Data.Migrations
 
             modelBuilder.Entity("Quests.Server.Data.Entities.Quest", b =>
                 {
+                    b.Navigation("Completions");
+
                     b.Navigation("Invitees");
                 });
 #pragma warning restore 612, 618

@@ -43,7 +43,7 @@ public sealed class QuestService
             throw new RuleException(Messages.TooManyOpenQuests);
 
         var crewId = request.CrewId is { } chosen ? await RequireCrewAsync(chosen, userId, ct) : await OwnCrewAsync(userId, ct);
-        var quest = new Quest(userId, crewId, request.ForWholeCrew ?? false, QuestRules.Clean(request));
+        var quest = new Quest(userId, crewId, request.ForWholeCrew ?? false, QuestRules.Clean(request), request.EveryoneCompletes);
         _db.Quests.Add(quest);
         if (!quest.ForWholeCrew && request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
         var seeing = await SeeingAsync(quest, userId, ct);
@@ -70,20 +70,33 @@ public sealed class QuestService
         return await GetAsync(quest.Id, userId, ct);
     }
 
-    /// <summary>The first invitee to do it earns the points; the quest is then done for everyone who sees it.</summary>
+    /// <summary>
+    /// The first invitee to do it earns the points and it is done for everyone who sees it; a quest everyone does on
+    /// their own gives each of them the points once.
+    /// </summary>
     public async Task<QuestResult> CompleteAsync(Guid questId, CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
         var quest = await Visible(userId).SingleOrDefaultAsync(q => q.Id == questId, ct)
             ?? throw new EntityNotFoundException(Messages.QuestNotFound);
         if (quest.MakerId == userId) throw new RuleException(Messages.OwnQuest);
-        if (quest.IsCompleted) throw new RuleException(Messages.AlreadyCompleted);
 
-        var user = await _db.Users.SingleAsync(u => u.Id == userId, ct);
-        quest.Complete(userId, _time.GetUtcNow().UtcDateTime);
-        user.AddPoints(quest.AwardedPoints!.Value);
-        var membership = await _db.CrewMemberships.SingleOrDefaultAsync(m => m.CrewId == quest.CrewId && m.UserId == userId, ct);
-        membership?.AddPoints(quest.AwardedPoints.Value);
+        int points;
+        if (quest.EveryoneCompletes)
+        {
+            if (await _db.QuestCompletions.AnyAsync(c => c.QuestId == questId && c.UserId == userId, ct))
+                throw new RuleException(Messages.AlreadyDoneByYou);
+            _db.QuestCompletions.Add(new QuestCompletion(questId, userId, quest.Points));
+            points = quest.Points;
+        }
+        else
+        {
+            if (quest.IsCompleted) throw new RuleException(Messages.AlreadyCompleted);
+            quest.Complete(userId, _time.GetUtcNow().UtcDateTime);
+            points = quest.AwardedPoints!.Value;
+        }
+
+        await AddPointsAsync(quest.CrewId, userId, points, ct);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(quest.Id, userId, ct);
     }
@@ -95,21 +108,32 @@ public sealed class QuestService
         var quest = await RequireOwnAsync(questId, userId, ct);
         if (quest.CompletedById is { } completerId)
         {
-            var completer = await _db.Users.SingleAsync(u => u.Id == completerId, ct);
-            completer.AddPoints(-quest.AwardedPoints!.Value);
-            // Someone who left the crew since took nothing with them there, so there is nothing to take back.
-            var membership = await _db.CrewMemberships.SingleOrDefaultAsync(m => m.CrewId == quest.CrewId && m.UserId == completerId, ct);
-            membership?.AddPoints(-quest.AwardedPoints.Value);
+            await AddPointsAsync(quest.CrewId, completerId, -quest.AwardedPoints!.Value, ct);
             quest.Reopen();
-            await _db.SaveChangesAsync(ct);
         }
+        foreach (var completion in await _db.QuestCompletions.Where(c => c.QuestId == questId).ToListAsync(ct))
+        {
+            await AddPointsAsync(quest.CrewId, completion.UserId, -completion.AwardedPoints, ct);
+            _db.QuestCompletions.Remove(completion);
+        }
+        await _db.SaveChangesAsync(ct);
         return await GetAsync(quest.Id, userId, ct);
+    }
+
+    private async Task AddPointsAsync(Guid crewId, Guid userId, int points, CancellationToken ct)
+    {
+        var user = await _db.Users.SingleAsync(u => u.Id == userId, ct);
+        user.AddPoints(points);
+        // Someone who left the crew since took nothing with them there, so there is nothing to take back.
+        var membership = await _db.CrewMemberships.SingleOrDefaultAsync(m => m.CrewId == crewId && m.UserId == userId, ct);
+        membership?.AddPoints(points);
     }
 
     public async Task DeleteAsync(Guid questId, CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
         var quest = await RequireOwnAsync(questId, userId, ct);
+        _db.QuestCompletions.RemoveRange(await _db.QuestCompletions.Where(c => c.QuestId == questId).ToListAsync(ct));
         _db.Quests.Remove(quest);
         await _db.SaveChangesAsync(ct);
     }
@@ -218,5 +242,11 @@ public sealed class QuestService
                 .ToList(),
             q.CompletedBy == null ? null : new PersonResult(q.CompletedBy.Id, q.CompletedBy.Name, q.CompletedBy.Colour, q.CompletedBy.Emoji),
             q.CompletedOn,
-            q.CreatedOn));
+            q.CreatedOn,
+            q.EveryoneCompletes,
+            q.Completions
+                .OrderBy(c => c.CreatedOn)
+                .Select(c => new CompletionResult(new PersonResult(c.User!.Id, c.User.Name, c.User.Colour, c.User.Emoji), c.CreatedOn))
+                .ToList(),
+            q.CompletedById == userId || q.Completions.Any(c => c.UserId == userId)));
 }
