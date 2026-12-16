@@ -29,7 +29,7 @@ public sealed class ConfigurationValidationTests
                 ["CORS:0"] = "https://example.org",
                 ["Email:ApiKey"] = "re_test",
                 ["Email:FromEmail"] = "quests@example.org",
-                ["Email:FromName"] = "Side Quests",
+                ["Email:FromName"] = "Questpin",
             })
             .Build();
 

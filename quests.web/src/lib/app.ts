@@ -1,2 +1,1 @@
-/** A working title, until Mika picks the name. */
-export const appName = 'Side Quests';
+export const appName = 'Questpin';
