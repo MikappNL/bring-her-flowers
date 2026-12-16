@@ -45,6 +45,11 @@ public static class WebApplicationBuilderExtensions
             options.AddPolicy(RateLimitPolicies.Guests, httpContext => RateLimitPartition.GetFixedWindowLimiter(
                 httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
+
+            // The address search is free for fair use; the app already waits for a pause in typing.
+            options.AddPolicy(RateLimitPolicies.Places, httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
 
     public static void AddAppCors(this WebApplicationBuilder builder)

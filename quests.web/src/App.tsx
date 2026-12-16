@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react';
+import { LngLatBounds, type Map as MapLibreMap } from 'maplibre-gl';
+import { Plus } from 'lucide-react';
 import { ApiError } from './api/client';
-import { MapView } from './map/MapView';
-import { QuestCard, type QuestCardQuest } from './components/QuestCard';
-import { QuestPin } from './components/QuestPin';
+import { MapView, type MapMarker } from './map/MapView';
 import { TopBar } from './components/TopBar';
 import { ProfileSheet } from './components/account/ProfileSheet';
 import { WelcomeCard } from './components/account/WelcomeCard';
+import { MakerActions } from './components/quests/MakerActions';
+import { PlacePicker } from './components/quests/PlacePicker';
+import { QuestCard } from './components/quests/QuestCard';
+import { QuestForm } from './components/quests/QuestForm';
+import { QuestPin } from './components/quests/QuestPin';
 import { Button } from './components/ui/Button';
 import { useMe } from './hooks/useMe';
+import { useQuests } from './hooks/useQuests';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
 import { sessionKey } from './lib/session';
+import type { Quest } from './types/api';
 
 const texts = {
   map: localized({ en: 'Quest map', nl: 'Questkaart' }),
   example: localized({ en: 'Example', nl: 'Voorbeeld' }),
+  newQuest: localized({ en: 'New quest', nl: 'Nieuwe quest' }),
   unreachable: localized({
     en: 'We cannot reach the quests right now. Check your connection.',
     nl: 'We kunnen de quests nu niet bereiken. Controleer je verbinding.',
@@ -21,36 +29,39 @@ const texts = {
   retry: localized({ en: 'Try again', nl: 'Opnieuw proberen' }),
 };
 
-// Shows how a quest looks until people make their own (the next steps); it is marked as an example.
-const exampleQuest: Localized<QuestCardQuest> = localized({
-  en: {
-    title: 'Bring her flowers',
-    description: 'Tulips, any colour. Surprise me.',
-    points: 50,
+// Shows how a quest looks until someone has quests of their own; it is marked as an example.
+const exampleQuest: Localized<Quest> = (() => {
+  const base = {
+    id: 'example',
+    kind: 'Flowers',
+    latitude: 52.3731,
+    longitude: 4.8927,
     address: 'Dam, Amsterdam',
-    makerName: 'Jess',
-    makerColour: 'Pink',
-    makerEmoji: null,
-  },
-  nl: {
-    title: 'Neem bloemen mee',
-    description: 'Tulpen, maakt niet uit welke kleur. Verras me.',
     points: 50,
-    address: 'Dam, Amsterdam',
-    makerName: 'Jess',
-    makerColour: 'Pink',
-    makerEmoji: null,
-  },
-});
-const examplePlace = { lng: 4.8927, lat: 52.3731 };
+    maker: { id: 'example', name: 'Jess', colour: 'Pink', emoji: null },
+    isMine: false,
+    createdOn: '',
+  } as const;
+  return localized({
+    en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
+    nl: { ...base, title: 'Neem bloemen mee', description: 'Tulpen, maakt niet uit welke kleur. Verras me.' },
+  });
+})();
+
+type Mode =
+  | { kind: 'browse' }
+  | { kind: 'placing' }
+  | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null } };
 
 export function App() {
   const t = useText();
   const { setLocale } = useLocale();
   const me = useMe();
-  const [selected, setSelected] = useState(true);
+  const quests = useQuests(me.data !== undefined);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [mode, setMode] = useState<Mode>({ kind: 'browse' });
+  const [selectedId, setSelectedId] = useState<string | null>('example');
   const [profileOpen, setProfileOpen] = useState(false);
-  const quest = t(exampleQuest);
 
   const language = me.data?.language;
   useEffect(() => {
@@ -58,8 +69,59 @@ export function App() {
     if (language) setLocale(language === 'Nl' ? 'nl' : 'en');
   }, [language, setLocale]);
 
+  const ownQuests = quests.data ?? [];
+  const shown = ownQuests.length > 0 ? ownQuests : [t(exampleQuest)];
+  const selected = shown.find((quest) => quest.id === selectedId) ?? null;
+
+  // Show all of someone's quests at once when they first load.
+  const hasQuests = ownQuests.length > 0;
+  useEffect(() => {
+    if (!map || !hasQuests) return;
+    const bounds = new LngLatBounds();
+    for (const quest of quests.data ?? []) bounds.extend([quest.longitude, quest.latitude]);
+    map.fitBounds(bounds, { padding: 96, maxZoom: 15, duration: 0 });
+    // Only on the first load: fitting again after every change would pull the map away from where someone looks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, hasQuests]);
+
   const signedOut = !me.data && (sessionKey() === null || (me.error instanceof ApiError && me.error.status === 401));
   const unreachable = !me.data && !signedOut && me.isError;
+
+  function card(quest: Quest) {
+    return (
+      <QuestCard quest={quest} tag={quest.id === 'example' ? t(texts.example) : undefined}>
+        {quest.isMine && (
+          <MakerActions
+            quest={quest}
+            onEdit={() => setMode({ kind: 'form', quest, place: { latitude: quest.latitude, longitude: quest.longitude, address: quest.address } })}
+            onRemoved={() => setSelectedId(null)}
+          />
+        )}
+      </QuestCard>
+    );
+  }
+
+  const markers: MapMarker[] =
+    mode.kind === 'placing'
+      ? []
+      : shown.map((quest) => ({
+          id: quest.id,
+          lng: quest.longitude,
+          lat: quest.latitude,
+          content: (
+            <div className="relative">
+              <QuestPin
+                kind={quest.kind}
+                label={quest.title}
+                selected={quest.id === selectedId}
+                onSelect={() => setSelectedId(quest.id === selectedId ? null : quest.id)}
+              />
+              {me.data && quest.id === selectedId && (
+                <div className="absolute bottom-0 left-full ml-2 hidden w-sm md:block">{card(quest)}</div>
+              )}
+            </div>
+          ),
+        }));
 
   let bottom = null;
   if (signedOut) bottom = <WelcomeCard />;
@@ -72,41 +134,45 @@ export function App() {
         </Button>
       </div>
     );
-  else if (me.data && selected)
+  else if (me.data && mode.kind === 'browse')
     bottom = (
-      <div className="w-full md:hidden">
-        <QuestCard quest={quest} tag={t(texts.example)} />
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        {selected && <div className="md:hidden">{card(selected)}</div>}
+        <Button
+          className="flex items-center justify-center gap-2"
+          onClick={() => {
+            setSelectedId(null);
+            setMode({ kind: 'placing' });
+          }}
+        >
+          <Plus size={22} strokeWidth={3} aria-hidden="true" />
+          {t(texts.newQuest)}
+        </Button>
       </div>
     );
 
   return (
     <main className="relative h-full overflow-hidden">
-      <MapView
-        label={t(texts.map)}
-        center={[examplePlace.lng, examplePlace.lat]}
-        zoom={15}
-        markers={[
-          {
-            id: 'example',
-            ...examplePlace,
-            content: (
-              <div className="relative">
-                <QuestPin kind="flowers" label={quest.title} selected={selected} onSelect={() => setSelected(!selected)} />
-                {me.data && selected && (
-                  <div className="absolute bottom-0 left-full ml-2 hidden w-sm md:block">
-                    <QuestCard quest={quest} tag={t(texts.example)} />
-                  </div>
-                )}
-              </div>
-            ),
-          },
-        ]}
-      />
-      <TopBar me={me.data} onOpenProfile={() => setProfileOpen(true)} />
+      <MapView label={t(texts.map)} center={[exampleQuest.en.longitude, exampleQuest.en.latitude]} zoom={15} markers={markers} onReady={setMap} />
+      {mode.kind !== 'placing' && <TopBar me={me.data} onOpenProfile={() => setProfileOpen(true)} />}
       {bottom && (
         <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:justify-start">
           {bottom}
         </div>
+      )}
+      {mode.kind === 'placing' && map && (
+        <PlacePicker map={map} onPick={(place) => setMode({ kind: 'form', place })} onCancel={() => setMode({ kind: 'browse' })} />
+      )}
+      {mode.kind === 'form' && (
+        <QuestForm
+          quest={mode.quest}
+          place={mode.place}
+          onDone={(saved) => {
+            setSelectedId(saved.id);
+            setMode({ kind: 'browse' });
+          }}
+          onClose={() => setMode({ kind: 'browse' })}
+        />
       )}
       {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
     </main>

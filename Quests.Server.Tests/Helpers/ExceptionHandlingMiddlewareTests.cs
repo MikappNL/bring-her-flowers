@@ -27,18 +27,26 @@ public sealed class ExceptionHandlingMiddlewareTests
     [Fact]
     public void A_rule_that_says_no_is_400_with_its_message()
     {
-        var (status, message) = ExceptionHandlingMiddleware.Map(new InvalidOperationException("This quest is already done."));
+        var (status, message) = ExceptionHandlingMiddleware.Map(new RuleException("This quest is already done."));
 
         Assert.Equal(StatusCodes.Status400BadRequest, status);
         Assert.Equal("This quest is already done.", message);
     }
 
-    [Fact]
-    public void Framework_errors_never_show_their_internal_message()
+    [Theory]
+    [MemberData(nameof(FrameworkErrors))]
+    public void Framework_errors_never_show_their_internal_message(Exception exception)
     {
-        var (status, message) = ExceptionHandlingMiddleware.Map(new ObjectDisposedException("DbContext"));
+        var (status, message) = ExceptionHandlingMiddleware.Map(exception);
 
         Assert.Equal(StatusCodes.Status500InternalServerError, status);
         Assert.Equal(Messages.Unexpected.En, message);
     }
+
+    // EF Core throws a plain InvalidOperationException for a query it cannot translate, with the query in its message.
+    public static TheoryData<Exception> FrameworkErrors => new()
+    {
+        new ObjectDisposedException("DbContext"),
+        new InvalidOperationException("The LINQ expression 'DbSet<Quest>()' could not be translated."),
+    };
 }

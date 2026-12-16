@@ -7,5 +7,7 @@ public static class ApiEndpoints
         var api = app.MapGroup("/api/v1");
         api.MapAuthEndpoints();
         api.MapMeEndpoints();
+        api.MapQuestEndpoints();
+        api.MapPlaceEndpoints();
     }
 }

@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
 using Quests.Server.Data.Entities;
 using Quests.Server.Logic.Accounts;
+using Quests.Server.Logic.Quests;
+using Quests.Server.Models.Requests;
 using Quests.Server.Models.Enums;
 
 namespace Quests.Server.Tests.Support;
@@ -25,6 +27,11 @@ internal sealed class TestWorld
     public AccountService Accounts(ApplicationDbContext db) => new(db, CurrentUser, Time);
 
     public MeService Me(ApplicationDbContext db) => new(db, CurrentUser);
+
+    public QuestService Quests(ApplicationDbContext db) => new(db, CurrentUser);
+
+    public static QuestRequest AQuest(string title = "Bring her flowers", int points = 50) =>
+        new(title, QuestKind.Flowers, "Tulips, any colour.", 52.3731, 4.8927, "Dam, Amsterdam", points);
 
     /// <summary>Adds someone and signs them in as the current user.</summary>
     public async Task<User> SignInAsync(string name = "Jess", AvatarColour colour = AvatarColour.Pink)

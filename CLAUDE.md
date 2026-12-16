@@ -64,7 +64,8 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   service, `.Validate<TRequest>()` on every body.
 - Responses use the `ApiResponse<T>` envelope (`{ data, isSuccess, errors[] }`) via `ApiResults.Ok`; commands without
   data return 204. Errors are thrown, never swallowed: `EntityNotFoundException` 404 (also for what someone may not
-  see, so it does not leak), `ForbiddenException` 403, `InvalidOperationException` 400.
+  see, so it does not leak), `ForbiddenException` 403, `RuleException` 400 (never `InvalidOperationException`, which EF Core also throws with
+  internals in its message; it answers 500 with a general message).
 - Services use `ApplicationDbContext` directly, one `SaveChangesAsync` per operation. Read queries use
   `AsNoTracking()` and project inside the query.
 - Migrations run on startup against production. A migration must keep every existing row working: defaults or
@@ -75,6 +76,10 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   `SessionAuthentication` looks up its SHA-256 hash in `Sessions`, so ending a session ends it at once. A session
   lasts a year from its last use. `ICurrentUser` gives the signed-in user.
 - `PATCH /me` changes only the fields that are sent, so an older app never clears a newer field.
+- **Quests** belong to their maker; only the maker changes or removes one (`PUT`/`DELETE /quests/{id}`), and anyone
+  else gets 404. The pin is the place; the address is a line to help find it. Points come from `QuestRules.Points`.
+- **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):
+  Photon sends no CORS headers, and this way it never sees who searches.
 - Configuration that production needs goes into `ConfigurationValidationExtensions.RequiredKeys` and `render.yaml`.
 
 ## Web conventions

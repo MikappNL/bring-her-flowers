@@ -37,3 +37,42 @@ export type UpdateMeRequest = {
   language?: Language;
   hideCompleted?: boolean;
 };
+
+export const QuestKind = {
+  Flowers: 'Flowers',
+  Coffee: 'Coffee',
+  Food: 'Food',
+  Groceries: 'Groceries',
+  Pickup: 'Pickup',
+  Home: 'Home',
+  Date: 'Date',
+  Walk: 'Walk',
+  Other: 'Other',
+} as const;
+export type QuestKind = (typeof QuestKind)[keyof typeof QuestKind];
+
+export type Person = { id: string; name: string; colour: AvatarColour; emoji: string | null };
+
+export type Quest = {
+  id: string;
+  title: string;
+  kind: QuestKind;
+  description: string | null;
+  latitude: number;
+  longitude: number;
+  address: string | null;
+  points: number;
+  maker: Person;
+  isMine: boolean;
+  createdOn: string;
+};
+
+export type QuestRequest = {
+  title: string;
+  kind: QuestKind;
+  description: string | null;
+  latitude: number;
+  longitude: number;
+  address: string | null;
+  points: number;
+};

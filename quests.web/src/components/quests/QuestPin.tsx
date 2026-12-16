@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
-import { questKindIcons, type QuestKind } from '../lib/questKinds';
+import { questKindIcons } from '../../lib/questKinds';
+import type { QuestKind } from '../../types/api';
 
 type Props = {
   kind: QuestKind;

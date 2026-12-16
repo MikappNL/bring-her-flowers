@@ -38,4 +38,20 @@ public static class Messages
     public static readonly Text EmojiTooLong = new(
         "Choose one emoji.",
         "Kies één emoji.");
+
+    public static readonly Text QuestInvalid = new(
+        "Give the quest a title of at most 60 characters, a place on the map and a reward.",
+        "Geef de quest een titel van hoogstens 60 tekens, een plek op de kaart en een beloning.");
+
+    public static readonly Text QuestNotFound = new(
+        "This quest no longer exists, or it is not meant for you.",
+        "Deze quest bestaat niet meer, of hij is niet voor jou bedoeld.");
+
+    public static readonly Text OnlyMakerChanges = new(
+        "Only the person who made this quest can change it.",
+        "Alleen wie deze quest heeft gemaakt, kan hem aanpassen.");
+
+    public static readonly Text TooManyOpenQuests = new(
+        "You have a lot of open quests already. Finish or remove a few first.",
+        "Je hebt al heel veel open quests. Rond er eerst een paar af of haal ze weg.");
 }

@@ -12,6 +12,7 @@ public sealed class ApplicationDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<Quest> Quests => Set<Quest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,6 +30,16 @@ public sealed class ApplicationDbContext : DbContext
             session.HasIndex(s => s.KeyHash).IsUnique();
             session.HasIndex(s => s.UserId);
             session.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Quest>(quest =>
+        {
+            quest.Property(q => q.Title).HasMaxLength(Quest.TitleMaxLength);
+            quest.Property(q => q.Description).HasMaxLength(Quest.DescriptionMaxLength);
+            quest.Property(q => q.Address).HasMaxLength(Quest.AddressMaxLength);
+            quest.Property(q => q.Kind).HasConversion<string>().HasMaxLength(20);
+            quest.HasIndex(q => q.MakerId);
+            quest.HasOne(q => q.Maker).WithMany().HasForeignKey(q => q.MakerId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

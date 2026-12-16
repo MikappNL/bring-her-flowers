@@ -52,8 +52,7 @@ public sealed class ExceptionHandlingMiddleware
         DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, Messages.Conflict),
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
             (StatusCodes.Status409Conflict, Messages.Conflict),
-        // Only the exact type: framework subclasses (e.g. ObjectDisposedException) carry internal messages.
-        InvalidOperationException e when e.GetType() == typeof(InvalidOperationException) => (StatusCodes.Status400BadRequest, e.Message),
+        RuleException e => (StatusCodes.Status400BadRequest, e.Message),
         _ => (StatusCodes.Status500InternalServerError, Messages.Unexpected),
     };
 }

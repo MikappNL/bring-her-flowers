@@ -19,13 +19,15 @@ type Props = {
   zoom: number;
   markers: MapMarker[];
   label: string;
+  /** Gives the map once it exists, for flying to a place or reading the centre. */
+  onReady?: (map: MapLibreMap) => void;
 };
 
 /**
  * The full-screen map. Markers are React content rendered into MapLibre's own marker elements, so a pin stays a real
  * button that the keyboard and screen readers reach.
  */
-export function MapView({ center, zoom, markers, label }: Props) {
+export function MapView({ center, zoom, markers, label, onReady }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
@@ -43,6 +45,7 @@ export function MapView({ center, zoom, markers, label }: Props) {
     });
     created.touchZoomRotate.disableRotation();
     setMap(created);
+    onReady?.(created);
     return () => created.remove();
     // The map is made once; a later centre is flown to, not rebuilt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
