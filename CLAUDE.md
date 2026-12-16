@@ -128,6 +128,24 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   worker: it needs a connection anyway. `/q/*`, `/c/*` and `/privacy` are rewritten to `index.html` in `render.yaml`.
 - Map pins are React content in MapLibre markers (`MapView`), so they stay real buttons.
 
+## Android app
+
+The same web app in a Capacitor shell (`quests.web/android`, `capacitor.config.ts`, app id `nl.questpin.app`), as
+Ooitlijst does it. Releasing and the store texts: [`docs/google-play.md`](docs/google-play.md).
+
+- **One codebase.** No app-only screens; where the app differs, that is a small branch through `isApp()`.
+- **Native code stays behind `src/native/`**, each part with the website's own behaviour as fallback: the back button
+  (closes the open sheet, else puts the app away), links to other sites (the phone's browser), the share sheet.
+  Components never import `@capacitor/*` themselves.
+- **Live updates** come from questpin.nl: every `npm run build` also builds the app's web layer into `dist/app-update`
+  (`scripts/build-live-update.js`), and the app takes one built for its own `versionName` and later than its own
+  (`lib/liveUpdate.ts`). So **`versionName` changes with every change to the native parts** (a plugin, Capacitor,
+  permissions, icons), and `native/nativeVersion.test.ts` fails until it does; only then is a store upload needed.
+- **The API stays compatible with the previous release**, since an older store build may still run older code for a
+  moment: within a release no response field is removed or renamed and no new request field becomes required.
+- Links people share point to `siteUrl` (`lib/app.ts`) in the app, whose own pages live on `https://localhost`; the
+  API allows that origin (`CORS__1`).
+
 ## Commands
 
 ```bash
@@ -139,7 +157,8 @@ cd quests.web
 npm run dev                                   # web app on http://localhost:5173
 npm run lint
 npm test
-npm run build                                 # types and production build
+npm run build                                 # types, production build and the app's live update
+npm run app:build                             # the Android app's web layer, then open android/ in Android Studio
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these on every pull request; run them yourself first.

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isApp } from '../native/platform';
 import { createPasskey, deviceName, getPasskey, passkeysSupported } from './passkeys';
+
+vi.mock('../native/platform', () => ({ isApp: vi.fn(() => false) }));
 
 function fakeBrowser(credentials: { create?: () => Promise<unknown>; get?: () => Promise<unknown> }) {
   vi.stubGlobal('PublicKeyCredential', {
@@ -16,6 +19,12 @@ describe('passkeys', () => {
     expect(passkeysSupported()).toBe(false);
     fakeBrowser({});
     expect(passkeysSupported()).toBe(true);
+  });
+
+  it('are not offered in the app, whose pages live on https://localhost where no passkey for Questpin can belong', () => {
+    fakeBrowser({});
+    vi.mocked(isApp).mockReturnValueOnce(true);
+    expect(passkeysSupported()).toBe(false);
   });
 
   it('hands the browser the options and the API its answer as JSON', async () => {

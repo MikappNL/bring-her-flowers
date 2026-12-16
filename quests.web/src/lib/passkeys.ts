@@ -1,8 +1,14 @@
+import { isApp } from '../native/platform';
+
 // The browser's own WebAuthn, with options and answers in WebAuthn's JSON, passed to and from the API unchanged.
 
-/** False in a browser that cannot read WebAuthn's JSON (older than 2024), which then simply shows no passkeys. */
+/**
+ * False in a browser that cannot read WebAuthn's JSON (older than 2024), which then simply shows no passkeys. False in
+ * the Android app too: its web view runs on https://localhost, so passkeys there need Android's Credential Manager.
+ * The mailed code and the authenticator app work there as everywhere.
+ */
 export function passkeysSupported(): boolean {
-  return typeof PublicKeyCredential !== 'undefined' && typeof PublicKeyCredential.parseRequestOptionsFromJSON === 'function';
+  return !isApp() && typeof PublicKeyCredential !== 'undefined' && typeof PublicKeyCredential.parseRequestOptionsFromJSON === 'function';
 }
 
 /** Null when someone closes the window without making a key. */

@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n/locale';
+import { siteUrl } from './app';
 import type { Person } from '../types/api';
 
 export type InviteLink = { kind: 'quest' | 'crew'; code: string };
@@ -15,6 +16,9 @@ export function inviteLink(pathname: string): InviteLink | null {
 
 export const questLink = (code: string, origin: string) => `${origin}/q/${code}`;
 export const crewLink = (code: string, origin: string) => `${origin}/c/${code}`;
+
+/** Where shared links point: the page itself on the website, the website from inside the app. */
+export const linkOrigin = (inApp: boolean, pageOrigin: string) => (inApp ? siteUrl : pageOrigin);
 
 /** "Sam and Alex see this quest", or "Everyone in Family sees this quest", for the maker's card. */
 export function seenByLine(invitees: Person[], wholeCrew: string | null, locale: Locale): string {

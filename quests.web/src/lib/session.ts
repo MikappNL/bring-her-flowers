@@ -1,5 +1,5 @@
 // The key that keeps this device signed in. A guest has no other way back in, so it lives in localStorage rather
-// than only in memory; the app on a phone will keep it in the phone's secure storage instead.
+// than only in memory. The Android app keeps it the same way, in its web view's own storage.
 const storageKey = 'session';
 
 export function sessionKey(): string | null {

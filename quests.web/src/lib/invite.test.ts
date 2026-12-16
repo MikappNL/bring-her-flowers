@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crewLink, inviteLink, questLink, seenByLine } from './invite';
+import { crewLink, inviteLink, linkOrigin, questLink, seenByLine } from './invite';
 
 describe('inviteLink', () => {
   it('reads the code from a quest link', () => {
@@ -39,5 +39,15 @@ describe('seenByLine', () => {
   it('names the crew when the whole crew sees it', () => {
     expect(seenByLine([], 'Family', 'en')).toBe('Everyone in Family sees this quest');
     expect(seenByLine([], 'Familie', 'nl')).toBe('Iedereen in Familie ziet deze quest');
+  });
+});
+
+describe('linkOrigin', () => {
+  it('uses the page itself on the website, so links from a test site stay there', () => {
+    expect(linkOrigin(false, 'http://localhost:5173')).toBe('http://localhost:5173');
+  });
+
+  it('uses the website in the app, whose own pages live on https://localhost', () => {
+    expect(linkOrigin(true, 'https://localhost')).toBe('https://www.questpin.nl');
   });
 });

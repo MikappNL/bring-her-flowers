@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { localized, useText } from '../../i18n/locale';
-import { crewLink, questLink } from '../../lib/invite';
+import { crewLink, linkOrigin, questLink } from '../../lib/invite';
+import { isApp } from '../../native/platform';
+import { canShare, share as openShareSheet } from '../../native/share';
 import { Button } from '../ui/Button';
 
 const texts = {
@@ -26,10 +28,10 @@ export function ShareButton({ kind, title, code }: Props) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = kind === 'quest' ? questLink(code, location.origin) : crewLink(code, location.origin);
-    if (navigator.share) {
-      // Closing the share sheet rejects; that is a choice, not an error.
-      await navigator.share({ title, text: t(kind === 'quest' ? texts.quest : texts.crew).replace('{title}', title), url }).catch(() => {});
+    const origin = linkOrigin(isApp(), location.origin);
+    const url = kind === 'quest' ? questLink(code, origin) : crewLink(code, origin);
+    if (canShare()) {
+      await openShareSheet({ title, text: t(kind === 'quest' ? texts.quest : texts.crew).replace('{title}', title), url });
       return;
     }
     await navigator.clipboard.writeText(url);

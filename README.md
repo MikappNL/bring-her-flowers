@@ -7,7 +7,7 @@ The plan for v1: https://claude.ai/artifact/L8LsXdFNDCU6H58hNGeppd
 
 ## Run it locally
 
-You need the .NET 10 SDK, Node 22 or newer, and PostgreSQL.
+You need the .NET 10 SDK, Node 24 or newer, and PostgreSQL.
 
 ```bash
 # API on http://localhost:8080; appsettings.Development.json expects postgres/postgres on localhost:5432
@@ -38,6 +38,20 @@ The domain is questpin.nl: the web app on `questpin.nl` (with `www.questpin.nl` 
 | quests-api | `CORS__0` | `https://questpin.nl` |
 | quests-api | `Email__FromEmail` | `noreply@questpin.nl` |
 | quests-web | `VITE_API_URL` | `https://api.questpin.nl` |
+
+## Android app
+
+The same web app in a Capacitor shell (`quests.web/android`), with live updates from questpin.nl: every deploy of the
+website also carries the app's web layer, so only changes to native parts need a new store upload. Build it with Node
+24 and Android Studio:
+
+```bash
+cd quests.web
+npm run app:build        # builds with .env.app (the live API) and copies it into android/
+```
+
+Then open `quests.web/android` in Android Studio. Releasing on Google Play, step by step, with the store texts:
+[`docs/google-play.md`](docs/google-play.md).
 
 ## Map data
 
