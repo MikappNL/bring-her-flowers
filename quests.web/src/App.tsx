@@ -46,7 +46,7 @@ const texts = {
   ok: localized({ en: 'OK', nl: 'Oké' }),
 };
 
-// Shows how a quest looks until someone has quests of their own; it is marked as an example.
+// Shows a visitor how a quest looks before they sign in; it is marked as an example.
 const exampleQuest: Localized<Quest> = (() => {
   const base = {
     id: 'example',
@@ -112,10 +112,10 @@ export function App() {
   const hideCompleted = me.data?.hideCompleted ?? false;
   // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
   const visible = hideCompleted ? ownQuests.filter((quest) => !quest.completedBy || quest.id === selectedId) : ownQuests;
-  const shown = ownQuests.length > 0 ? visible : [t(exampleQuest)];
+  const signedIn = me.data !== undefined;
+  const shown = signedIn ? visible : [t(exampleQuest)];
   const selected = shown.find((quest) => quest.id === selectedId) ?? null;
 
-  const signedIn = me.data !== undefined;
   const { location: myLocation, find } = useMyLocation(signedIn);
 
   // The map moves into place once. A quest's link flies to that quest instead, when the join is done.
