@@ -52,12 +52,32 @@ public static class Messages
         "Alleen wie deze quest heeft gemaakt, kan hem aanpassen.");
 
     public static readonly Text NotInCrew = new(
-        "You can only send a quest to people in your crew. Share its link to invite someone new.",
-        "Je kunt een quest alleen naar mensen in je crew sturen. Deel de link om iemand nieuws uit te nodigen.");
+        "You can only send a quest to people in its crew. Share the crew's link to invite someone new.",
+        "Je kunt een quest alleen naar mensen in de crew sturen. Deel de link van de crew om iemand nieuws uit te nodigen.");
 
     public static readonly Text CrewFull = new(
-        "This crew is full. Ask the maker to make room first.",
-        "Deze crew is vol. Vraag de maker om eerst ruimte te maken.");
+        "This crew is full. Ask its captain to make room first.",
+        "Deze crew is vol. Vraag de captain om eerst ruimte te maken.");
+
+    public static readonly Text CrewNotFound = new(
+        "This crew no longer exists, or you are not in it.",
+        "Deze crew bestaat niet meer, of je zit er niet in.");
+
+    public static readonly Text CrewNameRequired = new(
+        "Give the crew a name of at most 30 characters.",
+        "Geef de crew een naam van hoogstens 30 tekens.");
+
+    public static readonly Text OnlyCaptain = new(
+        "Only the captain of this crew can do that.",
+        "Alleen de captain van deze crew kan dat.");
+
+    public static readonly Text TooManyCrews = new(
+        "You are in a lot of crews already. Leave one first.",
+        "Je zit al in heel veel crews. Verlaat er eerst een.");
+
+    public static readonly Text DefaultCrewName = new(
+        "{name}'s crew",
+        "Crew van {name}");
 
     public static readonly Text OwnQuest = new(
         "This is your own quest: it is for someone else to do.",

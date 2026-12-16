@@ -151,7 +151,10 @@ public sealed partial class EmailCodeTests
         Assert.Equal(sam.Id, (await check.Users.SingleAsync(TestWorld.Ct)).Id);
         Assert.Equal(50, (await check.Users.SingleAsync(TestWorld.Ct)).Points);
         Assert.Empty(await check.Quests.ToListAsync(TestWorld.Ct));
-        Assert.Empty(await check.CrewMembers.ToListAsync(TestWorld.Ct));
+        // The crew goes on without Jess, with Sam as captain and what Sam earned there.
+        Assert.Equal(sam.Id, (await check.Crews.SingleAsync(TestWorld.Ct)).CaptainId);
+        var membership = await check.CrewMemberships.SingleAsync(TestWorld.Ct);
+        Assert.Equal((sam.Id, 50), (membership.UserId, membership.Points));
     }
 
     [GeneratedRegex(@"\b\d{6}\b")]

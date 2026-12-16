@@ -17,7 +17,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         body: [
           'Your name, colour and emoji, and your language.',
           'The quests you make: what to do, the place on the map, the address line and the reward.',
-          'Who is in your crew, who sees which quest, who completed it, and your points.',
+          'The crews you are in and their names, who sees which quest, who completed it, and your points, in total and per crew.',
           'Your e-mail address, only once you add it to keep your account.',
         ],
       },
@@ -56,7 +56,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         body: [
           'Je naam, kleur en emoji, en je taal.',
           'De quests die je maakt: wat er moet gebeuren, de plek op de kaart, de adresregel en de beloning.',
-          'Wie er in je crew zit, wie welke quest ziet, wie hem voltooide, en je punten.',
+          'In welke crews je zit en hun namen, wie welke quest ziet, wie hem voltooide, en je punten, in totaal en per crew.',
           'Je e-mailadres, pas als je dat toevoegt om je account te bewaren.',
         ],
       },

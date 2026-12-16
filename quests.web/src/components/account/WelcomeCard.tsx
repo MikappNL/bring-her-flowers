@@ -4,7 +4,7 @@ import { sendSignInCode, signInWithCode, startAsGuest } from '../../api/me';
 import { meKey } from '../../hooks/useMe';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { saveSessionKey } from '../../lib/session';
-import { AvatarColour, Language, type InvitePreview } from '../../types/api';
+import { AvatarColour, Language, type CrewInvitePreview, type InvitePreview } from '../../types/api';
 import { Avatar } from './Avatar';
 import { EmailCodeForm } from './EmailCodeForm';
 import { Button } from '../ui/Button';
@@ -21,6 +21,12 @@ const texts = {
   name: localized({ en: 'Your name', nl: 'Je naam' }),
   invited: localized({ en: '{name} sent you a quest', nl: '{name} stuurt je een quest' }),
   points: localized({ en: '+{points} points', nl: '+{points} punten' }),
+  crewInvited: localized({ en: '{name} invites you to a crew', nl: '{name} nodigt je uit voor een crew' }),
+  crewSize: localized({ en: '{count} people already in it', nl: 'Er zitten al {count} mensen in' }),
+  crewLead: localized({
+    en: 'Pick a name and a colour to join. The crew sees them on the quests you send.',
+    nl: 'Kies een naam en een kleur om mee te doen. De crew ziet die bij de quests die je stuurt.',
+  }),
   joinLead: localized({
     en: 'Pick a name and a colour to join. {name} sees them on the quest.',
     nl: 'Kies een naam en een kleur om mee te doen. {name} ziet die bij de quest.',
@@ -40,9 +46,11 @@ const texts = {
 type Props = {
   /** The quest someone opened a link to, so the card says who sent what before asking for a name. */
   invite?: InvitePreview;
+  /** The crew someone opened a link to. */
+  crewInvite?: CrewInvitePreview;
 };
 
-export function WelcomeCard({ invite }: Props) {
+export function WelcomeCard({ invite, crewInvite }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
@@ -96,8 +104,20 @@ export function WelcomeCard({ invite }: Props) {
           <p className="font-semibold text-accent">{t(texts.points).replace('{points}', String(invite.points))}</p>
         </div>
       )}
+      {crewInvite && (
+        <div className="mb-4 border-b border-night-line pb-4">
+          <p className="flex items-center gap-2 text-[15px] text-on-night-muted">
+            <Avatar name={crewInvite.captain.name} colour={crewInvite.captain.colour} emoji={crewInvite.captain.emoji} className="size-7 text-base" />
+            {t(texts.crewInvited).replace('{name}', crewInvite.captain.name)}
+          </p>
+          <p className="title mt-2 text-2xl break-words">{crewInvite.name}</p>
+          <p className="text-[15px] text-on-night-muted">{t(texts.crewSize).replace('{count}', String(crewInvite.memberCount))}</p>
+        </div>
+      )}
       <h2 className="title text-3xl">{t(texts.title)}</h2>
-      <p className="mt-1">{invite ? t(texts.joinLead).replace('{name}', invite.maker.name) : t(texts.lead)}</p>
+      <p className="mt-1">
+        {invite ? t(texts.joinLead).replace('{name}', invite.maker.name) : crewInvite ? t(texts.crewLead) : t(texts.lead)}
+      </p>
       <TextField
         className="mt-4"
         label={t(texts.name)}

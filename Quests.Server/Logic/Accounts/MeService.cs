@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
 using Quests.Server.Logic.Interfaces;
+using Quests.Server.Logic.Quests;
 using Quests.Server.Models.Requests;
 using Quests.Server.Models.Results;
 
@@ -47,7 +48,7 @@ public sealed class MeService
     }
 
     /// <summary>
-    /// Removes the account and everything it made. Points others earned on its quests stay theirs; a quest of
+    /// Removes the account and everything it made, and takes it out of every crew. Points others earned on its quests stay theirs; a quest of
     /// someone else that it completed opens again. Removed one by one rather than by the database's cascades, so the
     /// rules hold the same in tests.
     /// </summary>
@@ -59,7 +60,8 @@ public sealed class MeService
 
         _db.Sessions.RemoveRange(await _db.Sessions.Where(s => s.UserId == userId).ToListAsync(ct));
         _db.LoginCodes.RemoveRange(await _db.LoginCodes.Where(c => c.UserId == userId).ToListAsync(ct));
-        _db.CrewMembers.RemoveRange(await _db.CrewMembers.Where(m => m.UserId == userId || m.MemberId == userId).ToListAsync(ct));
+        foreach (var crew in await _db.Crews.Where(c => c.Members.Any(m => m.UserId == userId)).ToListAsync(ct))
+            await CrewMembers.LeaveAsync(_db, crew, userId, ct);
         _db.QuestInvitees.RemoveRange(await _db.QuestInvitees
             .Where(i => i.UserId == userId || _db.Quests.Any(q => q.Id == i.QuestId && q.MakerId == userId))
             .ToListAsync(ct));

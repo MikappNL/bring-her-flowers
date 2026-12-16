@@ -70,6 +70,9 @@ export type Quest = {
   address: string | null;
   points: number;
   maker: Person;
+  crewId: string;
+  /** Everyone in the crew sees it; invitees is then empty. */
+  forWholeCrew: boolean;
   isMine: boolean;
   /** Only for the maker: the code in the quest's link. */
   shareCode: string | null;
@@ -92,4 +95,21 @@ export type QuestRequest = {
   points: number;
   /** People from the crew who see it; left out, a change keeps whoever sees it now. */
   inviteeIds?: string[];
+  /** The crew it belongs to, fixed once made; left out, the first crew the maker joined (or a new one). */
+  crewId?: string;
+  forWholeCrew?: boolean;
 };
+
+export type CrewMember = Person & { points: number; isCaptain: boolean };
+
+export type Crew = {
+  id: string;
+  name: string;
+  isCaptain: boolean;
+  /** The code in the crew's link; everyone in the crew may share it. */
+  joinCode: string;
+  /** By points earned in this crew, most first. */
+  members: CrewMember[];
+};
+
+export type CrewInvitePreview = { name: string; captain: Person; memberCount: number };

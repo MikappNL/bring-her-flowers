@@ -59,10 +59,13 @@ services:
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
-    # A quest's link opens the app itself; only these addresses, so any other one stays a real 404.
+    # A quest's or crew's link opens the app itself; only these addresses, so any other one stays a real 404.
     routes:
       - type: rewrite
         source: /q/*
+        destination: /index.html
+      - type: rewrite
+        source: /c/*
         destination: /index.html
       - type: rewrite
         source: /privacy
