@@ -6,6 +6,8 @@ import { ApiError } from './api/client';
 import { joinInvite, previewInvite } from './api/invites';
 import { joinCrew, previewCrewInvite } from './api/crews';
 import { CrewsSheet } from './components/crews/CrewsSheet';
+import { AdminSheet } from './components/admin/AdminSheet';
+import { getAdminStats } from './api/admin';
 import { MapView, type MapMarker } from './map/MapView';
 import { startView } from './map/startView';
 import { Avatar } from './components/account/Avatar';
@@ -97,6 +99,7 @@ export function App() {
   const [mode, setMode] = useState<Mode>({ kind: 'browse' });
   const [selectedId, setSelectedId] = useState<string | null>('example');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [celebrating, setCelebrating] = useState<number | null>(null);
   const endCelebration = useCallback(() => setCelebrating(null), []);
 
@@ -137,6 +140,15 @@ export function App() {
   const signedOut = !me.data && (sessionKey() === null || (me.error instanceof ApiError && me.error.status === 401));
 
   // A quest's or crew's link: before a name is chosen it shows what it is, after that it joins at once.
+  // Only the admin's account gets an answer; for everyone else it is a 404 and nothing shows.
+  const adminStats = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: getAdminStats,
+    enabled: !!me.data?.email,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
   const preview = useQuery({
     queryKey: ['invite', invite?.kind, invite?.code],
     queryFn: () => previewInvite(invite!.code),
@@ -306,6 +318,10 @@ export function App() {
           crewId={crewId}
           onShowCrew={showCrew}
           onOpenCrews={() => setCrewsOpen(true)}
+          onOpenAdmin={adminStats.data ? () => {
+            setAdminOpen(true);
+            adminStats.refetch();
+          } : undefined}
           onLocate={() => find((place) => map?.flyTo({ center: [place.longitude, place.latitude], zoom: 15 }))}
         />
       )}
@@ -333,6 +349,7 @@ export function App() {
       )}
       {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
       {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
+      {adminOpen && adminStats.data && <AdminSheet stats={adminStats.data} onClose={() => setAdminOpen(false)} />}
       {crewsOpen && me.data && <CrewsSheet meId={me.data.id} openCrewId={crewId} onClose={() => setCrewsOpen(false)} />}
     </main>
   );

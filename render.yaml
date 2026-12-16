@@ -45,6 +45,9 @@ services:
       # Encrypts the secrets of authenticator apps; changing it switches every app off.
       - key: Authenticator__Key
         generateValue: true
+      # The address of the one account that sees the counts under Admin; left empty, nobody does.
+      - key: Admin__Email
+        sync: false
 
   - type: web
     name: quests-web
