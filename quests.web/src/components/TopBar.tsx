@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, LocateFixed } from 'lucide-react';
 import { localized, useText } from '../i18n/locale';
 import { appName } from '../lib/app';
 import type { Me } from '../types/api';
@@ -10,6 +10,7 @@ const texts = {
   points: localized({ en: '{points} pts', nl: '{points} ptn' }),
   hideDone: localized({ en: 'Hide done ({count})', nl: 'Verberg gedaan ({count})' }),
   showDone: localized({ en: 'Show done ({count})', nl: 'Toon gedaan ({count})' }),
+  locate: localized({ en: 'Show where I am', nl: 'Toon waar ik ben' }),
 };
 
 type Props = {
@@ -18,10 +19,11 @@ type Props = {
   /** Done quests on the map; with any, a switch to hide them shows under the name of the app. */
   doneCount: number;
   onToggleHidden: () => void;
+  onLocate: () => void;
 };
 
 /** The name of the app, and on the right the person's own square and points once they play (the language until then). */
-export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden }: Props) {
+export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate }: Props) {
   const t = useText();
   const hidden = me?.hideCompleted ?? false;
 
@@ -40,7 +42,7 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden }: Props) 
           </button>
         )}
       </div>
-      <div className="pointer-events-auto">
+      <div className="pointer-events-auto flex flex-col items-end gap-2">
         {me ? (
           <button type="button" onClick={onOpenProfile} aria-label={t(texts.profile)} className="flex cursor-pointer items-center gap-2 bg-night pr-3">
             <Avatar name={me.name} colour={me.colour} emoji={me.emoji} />
@@ -53,6 +55,17 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden }: Props) 
           </button>
         ) : (
           <LanguageSwitch />
+        )}
+        {me && 'geolocation' in navigator && (
+          <button
+            type="button"
+            onClick={onLocate}
+            aria-label={t(texts.locate)}
+            title={t(texts.locate)}
+            className="grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
+          >
+            <LocateFixed size={20} aria-hidden="true" />
+          </button>
         )}
       </div>
     </header>
