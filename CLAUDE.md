@@ -44,8 +44,9 @@ Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L
   Keep the attribution visible. It shows only what helps find a quest: no bus stops, banks, offices or road numbers.
   Up close it marks the places people meet at (`map/poi.ts`, by OpenStreetMap's tag) with our own icons
   (`map/poiIcons.ts`, SVG paths drawn as square tiles on a canvas in the theme's colours, added before tiles are
-  laid out), adult shops
-  included: Questpin is for adults.
+  laid out), adult shops included: Questpin is for adults. Landmarks show first, everyday stops a zoom step later and
+  shops last (`poiTiers`), and an icon only shows with its name. Tapping one starts a new quest there
+  (`map/tappedPlace.ts`); while placing, a tap anywhere moves the pin.
 - At most one moment of motion ("Quest complete"), and none for `prefers-reduced-motion`.
 - Works at 360px wide and on a desktop; tap targets of 44px or more, visible focus.
 

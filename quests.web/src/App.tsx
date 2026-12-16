@@ -9,6 +9,7 @@ import { CrewsSheet } from './components/crews/CrewsSheet';
 import { AdminSheet } from './components/admin/AdminSheet';
 import { getAdminStats } from './api/admin';
 import { MapView, type MapMarker } from './map/MapView';
+import type { TappedPlace } from './map/tappedPlace';
 import { startView } from './map/startView';
 import { Avatar } from './components/account/Avatar';
 import { TopBar } from './components/TopBar';
@@ -79,7 +80,7 @@ const exampleQuest: Localized<Quest> = (() => {
 
 type Mode =
   | { kind: 'browse' }
-  | { kind: 'placing' }
+  | { kind: 'placing'; at?: TappedPlace }
   | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null } };
 
 export function App() {
@@ -307,7 +308,22 @@ export function App() {
 
   return (
     <main className="relative h-full overflow-hidden">
-      <MapView label={t(texts.map)} center={[exampleQuest.en.longitude, exampleQuest.en.latitude]} zoom={15} markers={markers} onReady={setMap} />
+      <MapView
+        label={t(texts.map)}
+        center={[exampleQuest.en.longitude, exampleQuest.en.latitude]}
+        zoom={15}
+        markers={markers}
+        onReady={setMap}
+        onTap={(place) => {
+          // While placing, any spot moves the pin; otherwise only a place with an icon starts a quest, so a stray tap
+          // on the map never does.
+          if (mode.kind === 'placing') setMode({ kind: 'placing', at: place });
+          else if (mode.kind === 'browse' && me.data && place.name) {
+            setSelectedId(null);
+            setMode({ kind: 'placing', at: place });
+          }
+        }}
+      />
       {mode.kind !== 'placing' && (
         <TopBar
           me={me.data}
@@ -331,7 +347,7 @@ export function App() {
         </div>
       )}
       {mode.kind === 'placing' && map && (
-        <PlacePicker map={map} onPick={(place) => setMode({ kind: 'form', place })} onCancel={() => setMode({ kind: 'browse' })} />
+        <PlacePicker map={map} at={mode.at} onPick={(place) => setMode({ kind: 'form', place })} onCancel={() => setMode({ kind: 'browse' })} />
       )}
       {mode.kind === 'form' && (
         <QuestForm

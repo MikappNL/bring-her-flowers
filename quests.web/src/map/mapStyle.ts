@@ -1,6 +1,6 @@
-import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
+import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import { mapThemes, type MapPalette } from './palette';
-import { poiIconExpression, poiImageId, poiSubclasses } from './poi';
+import { poiIconExpression, poiImageId, poiTiers } from './poi';
 
 /*
  * Our own style over OpenFreeMap's vector tiles (the OpenMapTiles schema): free, without a key or a limit on views,
@@ -177,26 +177,33 @@ export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecificatio
         layout: { 'text-field': localName, 'text-font': regularFont, 'text-size': 13 },
         paint: { 'text-color': c.waterLabel, 'text-halo-color': c.water, 'text-halo-width': 1 },
       },
-      {
-        // Only up close, where a quest gets its spot: further out the icons would hide the streets.
-        id: 'poi',
-        type: 'symbol',
-        source: 'openmaptiles',
-        'source-layer': 'poi',
-        minzoom: 16,
-        filter: ['in', ['get', 'subclass'], ['literal', poiSubclasses]],
-        layout: {
-          'icon-image': poiIconExpression(c),
-          'text-field': localName,
-          'text-font': placeFont,
-          'text-size': 11.5,
-          'text-anchor': 'top',
-          'text-offset': [0, 1.2],
-          'text-max-width': 8,
-          'text-optional': true,
-        },
-        paint: { 'text-color': c.streetLabel, 'text-halo-color': c.land, 'text-halo-width': 1.5 },
-      },
+      // Each tier is its own layer. MapLibre places the top layer's symbols first, so the tiers go in reversed: what
+      // people know a place by never gives way to a shop.
+      ...[...poiTiers].reverse().map(
+        (tier): LayerSpecification => ({
+          id: `poi-${tier.id}`,
+          type: 'symbol',
+          source: 'openmaptiles',
+          'source-layer': 'poi',
+          minzoom: tier.minzoom,
+          filter: ['!=', poiIconExpression(c, tier.kinds), ''],
+          layout: {
+            'icon-image': poiIconExpression(c, tier.kinds),
+            'icon-padding': 6,
+            // OpenMapTiles ranks the better-known places first.
+            'symbol-sort-key': ['get', 'rank'],
+            'text-field': localName,
+            'text-font': placeFont,
+            'text-size': 11.5,
+            'text-anchor': 'top',
+            'text-offset': [0, 1.2],
+            'text-max-width': 8,
+            // An icon only shows with its name: a row of nameless icons says little and crowds the streets.
+            'text-optional': false,
+          },
+          paint: { 'text-color': c.streetLabel, 'text-halo-color': c.land, 'text-halo-width': 1.5 },
+        }),
+      ),
       {
         id: 'peak',
         type: 'symbol',

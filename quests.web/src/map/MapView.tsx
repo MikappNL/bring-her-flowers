@@ -6,6 +6,7 @@ import { useMapTheme } from '../hooks/useMapTheme';
 import { questMapStyle } from './mapStyle';
 import { drawPoiIcon } from './drawPoiIcon';
 import { mapThemes } from './palette';
+import { tappablePlaceLayers, tappedPlace, type TappedPlace } from './tappedPlace';
 import { poiKinds, poiImageId, type PoiKind } from './poi';
 import type { MapPalette } from './palette';
 
@@ -28,17 +29,23 @@ type Props = {
   label: string;
   /** Gives the map once it exists, for flying to a place or reading the centre. */
   onReady?: (map: MapLibreMap) => void;
+  /** A tap on the map itself (not on a pin): a place with an icon, or else the spot. */
+  onTap?: (place: TappedPlace) => void;
 };
 
 /**
  * The full-screen map. Markers are React content rendered into MapLibre's own marker elements, so a pin stays a real
  * button that the keyboard and screen readers reach.
  */
-export function MapView({ center, zoom, markers, label, onReady }: Props) {
+export function MapView({ center, zoom, markers, label, onReady, onTap }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const theme = useMapTheme();
   const shownTheme = useRef(theme);
+  const tapRef = useRef(onTap);
+  useEffect(() => {
+    tapRef.current = onTap;
+  });
 
   useEffect(() => {
     const created = new MapLibreMap({
@@ -56,6 +63,16 @@ export function MapView({ center, zoom, markers, label, onReady }: Props) {
     // Our icons are drawn on a canvas, so no sprite sheet is needed. They go in before the tiles are laid out: a
     // symbol laid out while its icon was missing stays without it.
     created.on('style.load', () => addPoiIcons(created, mapThemes[shownTheme.current]));
+    created.on('click', (event) => {
+      // A pin is our own element on top of the map; its tap is its own.
+      if (event.originalEvent.target !== created.getCanvas()) return;
+      const layers = tappablePlaceLayers.filter((id) => created.getLayer(id));
+      tapRef.current?.(tappedPlace(created.queryRenderedFeatures(event.point, { layers }), event.lngLat));
+    });
+    for (const layer of tappablePlaceLayers) {
+      created.on('mouseenter', layer, () => (created.getCanvas().style.cursor = 'pointer'));
+      created.on('mouseleave', layer, () => (created.getCanvas().style.cursor = ''));
+    }
     setMap(created);
     onReady?.(created);
     return () => created.remove();
