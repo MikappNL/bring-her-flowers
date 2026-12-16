@@ -16,6 +16,7 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<Quest> Quests => Set<Quest>();
     public DbSet<QuestInvitee> QuestInvitees => Set<QuestInvitee>();
     public DbSet<CrewMember> CrewMembers => Set<CrewMember>();
+    public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +26,8 @@ public sealed class ApplicationDbContext : DbContext
             user.Property(u => u.Emoji).HasMaxLength(User.EmojiMaxLength);
             user.Property(u => u.Colour).HasConversion<string>().HasMaxLength(20);
             user.Property(u => u.Language).HasConversion<string>().HasMaxLength(5);
+            user.Property(u => u.Email).HasMaxLength(LoginCode.EmailMaxLength);
+            user.HasIndex(u => u.Email).IsUnique();
         });
 
         modelBuilder.Entity<Session>(session =>
@@ -57,6 +60,15 @@ public sealed class ApplicationDbContext : DbContext
             invitee.HasIndex(i => new { i.QuestId, i.UserId }).IsUnique();
             invitee.HasIndex(i => i.UserId);
             invitee.HasOne(i => i.User).WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LoginCode>(code =>
+        {
+            code.Property(c => c.Email).HasMaxLength(LoginCode.EmailMaxLength);
+            code.Property(c => c.CodeHash).HasMaxLength(64);
+            code.Property(c => c.Purpose).HasConversion<string>().HasMaxLength(20);
+            code.HasIndex(c => c.Email);
+            code.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<CrewMember>(member =>

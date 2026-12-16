@@ -12,6 +12,7 @@ import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
 import { Avatar } from './Avatar';
 import { ColourPicker } from './ColourPicker';
+import { AccountSection } from './AccountSection';
 import { CrewList } from './CrewList';
 
 const texts = {
@@ -99,6 +100,7 @@ export function ProfileSheet({ me, onClose }: Props) {
         </Button>
       </form>
       <CrewList />
+      <AccountSection me={me} />
     </Sheet>
   );
 }

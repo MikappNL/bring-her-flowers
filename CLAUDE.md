@@ -75,6 +75,13 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   quest can join without a form. A device keeps a random session key and sends it as `Authorization: Bearer`;
   `SessionAuthentication` looks up its SHA-256 hash in `Sessions`, so ending a session ends it at once. A session
   lasts a year from its last use. `ICurrentUser` gives the signed-in user.
+- **E-mail codes** (`EmailCodeService`): a guest keeps the account by adding an address with a six-digit code
+  (`/me/email`, `/me/email/confirm`), and signs in with it on another device (`/auth/email`, `/auth/email/sign-in`),
+  which answers the same for an unknown address. Only a hash of a code is kept; limits are in `EmailCodeRules`. The
+  mail goes out during the request through Resend (`ResendEmailClient`), or to the log without `Email:ApiKey`.
+- `DELETE /me` removes the account and what it made (`MeService.DeleteAsync`, row by row so tests see the same);
+  points others earned stay theirs. The privacy page (`/privacy`) says only what the app really does: a change in
+  what is kept or where it goes changes that page in the same PR.
 - `PATCH /me` changes only the fields that are sent, so an older app never clears a newer field.
 - **Quests** belong to their maker; only the maker changes or removes one (`PUT`/`DELETE /quests/{id}`), and anyone
   else gets 404. The pin is the place; the address is a line to help find it. Points come from `QuestRules.Points`.
@@ -100,6 +107,8 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   which are already in the person's language). Server state goes through TanStack Query; `useMe` is the signed-in
   person. `src/types/api.ts` mirrors the C# records.
 - The session key lives in localStorage (`lib/session.ts`): a guest has no other way back in.
+- The app is installable (`public/manifest.webmanifest` and the Apple tags in `index.html`), without a service
+  worker: it needs a connection anyway. `/q/*` and `/privacy` are rewritten to `index.html` in `render.yaml`.
 - Map pins are React content in MapLibre markers (`MapView`), so they stay real buttons.
 
 ## Commands

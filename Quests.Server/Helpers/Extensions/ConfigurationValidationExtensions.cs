@@ -6,6 +6,9 @@ public static class ConfigurationValidationExtensions
     [
         "ConnectionStrings:DefaultDatabaseConnection",
         "App:FrontendUrl",
+        "Email:ApiKey",
+        "Email:FromEmail",
+        "Email:FromName",
     ];
 
     /// <summary>

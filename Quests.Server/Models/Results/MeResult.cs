@@ -3,8 +3,8 @@ using Quests.Server.Models.Enums;
 
 namespace Quests.Server.Models.Results;
 
-public sealed record MeResult(Guid Id, string Name, AvatarColour Colour, string? Emoji, Language Language, bool HideCompleted, int Points)
+public sealed record MeResult(Guid Id, string Name, AvatarColour Colour, string? Emoji, Language Language, bool HideCompleted, int Points, string? Email)
 {
     public static MeResult From(User user) =>
-        new(user.Id, user.Name, user.Colour, user.Emoji, user.Language, user.HideCompleted, user.Points);
+        new(user.Id, user.Name, user.Colour, user.Emoji, user.Language, user.HideCompleted, user.Points, user.Email);
 }

@@ -1,4 +1,5 @@
 using Quests.Server.Logic.Accounts;
+using Quests.Server.Logic.Email;
 using Quests.Server.Logic.Interfaces;
 using Quests.Server.Logic.Places;
 using Quests.Server.Logic.Quests;
@@ -7,7 +8,7 @@ namespace Quests.Server.Helpers.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static void AddAppServices(this IServiceCollection services)
+    public static void AddAppServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
@@ -17,6 +18,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<QuestService>();
         services.AddScoped<InviteService>();
         services.AddScoped<CrewService>();
+        services.AddScoped<EmailCodeService>();
+
+        var email = configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions();
+        services.AddSingleton(email);
+        if (string.IsNullOrWhiteSpace(email.ApiKey))
+            services.AddSingleton<IEmailClient, LoggingEmailClient>();
+        else
+            services.AddHttpClient<IEmailClient, ResendEmailClient>(http => http.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient<PlaceSearch>(http =>
         {
             http.BaseAddress = new Uri(PlaceSearch.BaseAddress);

@@ -67,6 +67,34 @@ public static class Messages
         "Someone already completed this quest.",
         "Iemand heeft deze quest al voltooid.");
 
+    public static readonly Text EmailInvalid = new(
+        "Fill in an e-mail address, like name@example.com.",
+        "Vul een e-mailadres in, zoals naam@voorbeeld.nl.");
+
+    public static readonly Text AddressTaken = new(
+        "This address already belongs to another account. Sign in with it instead.",
+        "Dit adres hoort al bij een ander account. Log er dan mee in.");
+
+    public static readonly Text WrongCode = new(
+        "That code is not right, or it is too old. Check the latest e-mail, or ask for a new code.",
+        "Die code klopt niet, of hij is te oud. Kijk in de nieuwste mail, of vraag een nieuwe code aan.");
+
+    public static readonly Text TooManyCodes = new(
+        "We just sent a few codes. Check your e-mail (also the spam folder), or try again in a quarter of an hour.",
+        "We hebben net een paar codes gestuurd. Kijk in je mail (ook bij spam), of probeer het over een kwartier opnieuw.");
+
+    public static readonly Text MailFailed = new(
+        "We could not send the e-mail right now. Try again in a moment.",
+        "We konden de mail nu niet versturen. Probeer het zo opnieuw.");
+
+    public static readonly Text CodeMailSubject = new(
+        "Your code for Side Quests: {code}",
+        "Je code voor Side Quests: {code}");
+
+    public static readonly Text CodeMailBody = new(
+        "Your code is {code}. Type it in the app within 15 minutes. Did you not ask for it? Then you can ignore this e-mail.",
+        "Je code is {code}. Typ hem binnen 15 minuten in de app. Heb je hem niet aangevraagd? Dan kun je deze mail negeren.");
+
     public static readonly Text TooManyOpenQuests = new(
         "You have a lot of open quests already. Finish or remove a few first.",
         "Je hebt al heel veel open quests. Rond er eerst een paar af of haal ze weg.");

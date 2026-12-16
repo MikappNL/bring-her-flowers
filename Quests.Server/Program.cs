@@ -13,7 +13,7 @@ builder.AddAppRateLimiting();
 builder.AddAppHealthChecks();
 builder.AddForwardedHeaders();
 builder.Services.AddOpenApi();
-builder.Services.AddAppServices();
+builder.Services.AddAppServices(builder.Configuration);
 
 var app = builder.Build();
 

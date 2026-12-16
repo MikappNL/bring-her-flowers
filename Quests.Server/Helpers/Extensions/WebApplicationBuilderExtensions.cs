@@ -51,6 +51,12 @@ public static class WebApplicationBuilderExtensions
                 httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
+            // Codes are six digits: per code the tries are counted, and this keeps anyone from asking for code after
+            // code, from one connection, to guess more.
+            options.AddPolicy(RateLimitPolicies.Codes, httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
+
             // A link is a secret of 72 bits; this keeps anyone from trying codes, while a group opening one link
             // together is never stopped.
             options.AddPolicy(RateLimitPolicies.Invites, httpContext => RateLimitPartition.GetFixedWindowLimiter(

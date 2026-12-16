@@ -15,6 +15,19 @@ public static class AuthEndpoints
             .Validate<StartAsGuestRequest>()
             .RequireRateLimiting(RateLimitPolicies.Guests);
 
+        auth.MapPost("/email", async (EmailRequest request, EmailCodeService service, CancellationToken ct) =>
+            {
+                await service.SendSignInCodeAsync(request.Email, ct);
+                return TypedResults.NoContent();
+            })
+            .Validate<EmailRequest>()
+            .RequireRateLimiting(RateLimitPolicies.Codes);
+
+        auth.MapPost("/email/sign-in", async (EmailCodeRequest request, EmailCodeService service, CancellationToken ct) =>
+                ApiResults.Ok(await service.SignInAsync(request.Email, request.Code, ct)))
+            .Validate<EmailCodeRequest>()
+            .RequireRateLimiting(RateLimitPolicies.Codes);
+
         auth.MapPost("/sign-out", async (AccountService accounts, CancellationToken ct) =>
             {
                 await accounts.SignOutAsync(ct);

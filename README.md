@@ -25,6 +25,10 @@ npm run dev
 site). It starts on Render's free plans, where the API sleeps after 15 minutes without visitors and the database
 expires after 30 days; see the comment at the top of the file.
 
+Set by hand in the Render dashboard: `App__FrontendUrl` and `CORS__0` (the web app's address), `Email__ApiKey` (from
+Resend) and `Email__FromEmail` (an address on a domain verified in Resend), and `VITE_API_URL` on the web app. Locally,
+without a Resend key, e-mail codes are written to the API's log.
+
 ## Map data
 
 The map uses vector tiles from [OpenFreeMap](https://openfreemap.org), with data © OpenStreetMap contributors.

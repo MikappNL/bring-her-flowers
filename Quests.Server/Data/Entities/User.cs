@@ -32,6 +32,15 @@ public sealed class User : BaseDbContent
     /// <summary>Everything earned by completing quests; kept as a sum, so removing a done quest never takes it back.</summary>
     public int Points { get; private set; }
 
+    /// <summary>Added with a code once someone wants to keep the account or use it on another device.</summary>
+    public string? Email { get; private set; }
+
+    public void SetEmail(string email)
+    {
+        Email = email;
+        MarkUpdated();
+    }
+
     public void Rename(string name)
     {
         Name = name;

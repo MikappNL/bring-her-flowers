@@ -24,6 +24,8 @@ export type Me = {
   hideCompleted: boolean;
   /** Everything earned by completing quests. */
   points: number;
+  /** Added with a code to keep the account; a guest has none. */
+  email: string | null;
 };
 
 export type SessionResult = { key: string; me: Me };

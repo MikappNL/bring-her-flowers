@@ -15,6 +15,7 @@ public sealed class ConfigurationValidationTests
         Assert.Contains("ConnectionStrings:DefaultDatabaseConnection", exception.Message);
         Assert.Contains("App:FrontendUrl", exception.Message);
         Assert.Contains("CORS", exception.Message);
+        Assert.Contains("Email:ApiKey", exception.Message);
     }
 
     [Fact]
@@ -26,6 +27,9 @@ public sealed class ConfigurationValidationTests
                 ["ConnectionStrings:DefaultDatabaseConnection"] = "Host=db",
                 ["App:FrontendUrl"] = "https://example.org",
                 ["CORS:0"] = "https://example.org",
+                ["Email:ApiKey"] = "re_test",
+                ["Email:FromEmail"] = "quests@example.org",
+                ["Email:FromName"] = "Side Quests",
             })
             .Build();
 

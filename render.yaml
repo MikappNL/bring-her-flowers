@@ -37,6 +37,11 @@ services:
         sync: false
       - key: CORS__0
         sync: false
+      # Resend sends the e-mail codes; the address must be on a domain verified in Resend.
+      - key: Email__ApiKey
+        sync: false
+      - key: Email__FromEmail
+        sync: false
 
   - type: web
     name: quests-web
@@ -46,6 +51,10 @@ services:
     rootDir: quests.web
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
+    envVars:
+      # The API's address, built into the web app.
+      - key: VITE_API_URL
+        sync: false
     headers:
       - path: /assets/*
         name: Cache-Control
@@ -54,4 +63,7 @@ services:
     routes:
       - type: rewrite
         source: /q/*
+        destination: /index.html
+      - type: rewrite
+        source: /privacy
         destination: /index.html
