@@ -404,7 +404,7 @@ export function App() {
       {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
       {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
       {adminOpen && adminStats.data && <AdminSheet stats={adminStats.data} onClose={() => setAdminOpen(false)} />}
-      {crewsOpen && me.data && <CrewsSheet meId={me.data.id} openCrewId={crewId} onClose={() => setCrewsOpen(false)} />}
+      {crewsOpen && me.data && <CrewsSheet meId={me.data.id} meName={me.data.name} openCrewId={crewId} onClose={() => setCrewsOpen(false)} />}
     </main>
   );
 }

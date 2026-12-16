@@ -13,7 +13,7 @@ function renderSheet() {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
-        <CrewsSheet meId="me" openCrewId={null} onClose={() => {}} />
+        <CrewsSheet meId="me" meName="Jess" openCrewId={null} onClose={() => {}} />
       </LocaleContext>
     </QueryClientProvider>,
   );

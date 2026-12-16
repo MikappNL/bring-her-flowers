@@ -9,6 +9,7 @@ import { standings } from '../../lib/leaderboard';
 import type { Crew } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 import { ShareButton } from '../quests/ShareButton';
+import { InviteSomeone } from './InviteSomeone';
 import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
 import { Sheet } from '../ui/Sheet';
@@ -25,6 +26,7 @@ const texts = {
     nl: 'Je zit nog in geen crew. Maak er een, of maak een quest en deel die.',
   }),
   members: localized({ en: '{count} people', nl: '{count} mensen' }),
+  member: localized({ en: '1 person', nl: '1 persoon' }),
   captain: localized({ en: 'Captain', nl: 'Kapitein' }),
   board: localized({ en: 'Leaderboard', nl: 'Ranglijst' }),
   points: localized({ en: '{points} pts', nl: '{points} ptn' }),
@@ -53,13 +55,14 @@ const texts = {
 
 type Props = {
   meId: string;
+  meName: string;
   /** The crew the map shows opens first. */
   openCrewId: string | null;
   onClose: () => void;
 };
 
 /** Every crew someone is in, what they can do with it, and a new one at the bottom. */
-export function CrewsSheet({ meId, openCrewId, onClose }: Props) {
+export function CrewsSheet({ meId, meName, openCrewId, onClose }: Props) {
   const t = useText();
   const queryClient = useQueryClient();
   const crews = useCrews();
@@ -81,6 +84,7 @@ export function CrewsSheet({ meId, openCrewId, onClose }: Props) {
   return (
     <Sheet title={t(texts.title)} onClose={onClose}>
       <p className="text-[15px] text-on-night-muted">{t(texts.lead)}</p>
+      <InviteSomeone meName={meName} />
       {crews.data?.length === 0 && <p className="mt-3">{t(texts.none)}</p>}
       <div className="mt-4 flex flex-col">
         {crews.data?.map((crew, index) => (
@@ -135,7 +139,7 @@ function CrewDetails({ crew, meId, open }: { crew: Crew; meId: string; open: boo
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden">
         <span className="title min-w-0 text-2xl break-words">{crew.name}</span>
         <span className="flex shrink-0 items-center gap-1 text-[15px] text-on-night-muted">
-          {t(texts.members).replace('{count}', String(crew.members.length))}
+          {crew.members.length === 1 ? t(texts.member) : t(texts.members).replace('{count}', String(crew.members.length))}
           <ChevronDown size={18} aria-hidden="true" className="group-open:rotate-180" />
         </span>
       </summary>
