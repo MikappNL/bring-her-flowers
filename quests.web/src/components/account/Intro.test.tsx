@@ -17,5 +17,7 @@ describe('Intro', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(onStart).toHaveBeenCalled();
+    // Mikapp, small and after the button: the app is what this screen is about.
+    expect(screen.getByRole('link', { name: 'Gemaakt door Mikapp' })).toHaveAttribute('href', 'https://mikapp.nl');
   });
 });

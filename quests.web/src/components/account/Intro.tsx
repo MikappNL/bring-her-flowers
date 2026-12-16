@@ -8,6 +8,7 @@ const texts = {
     nl: 'Zet een pin op de kaart, zeg wat er moet gebeuren en zie het gebeuren. Voor je familie, vrienden of crew. Gratis.',
   }),
   start: localized({ en: 'Start', nl: 'Start' }),
+  madeBy: localized({ en: 'Made by Mikapp', nl: 'Gemaakt door Mikapp' }),
 };
 
 /** What Questpin is, once, for someone who arrives without an account or a link; the map behind it is the picture. */
@@ -21,6 +22,9 @@ export function Intro({ onStart }: { onStart: () => void }) {
       <Button className="mt-5 w-full" onClick={onStart}>
         {t(texts.start)}
       </Button>
+      <a href="https://mikapp.nl" className="mt-3 inline-flex min-h-11 items-center text-[15px] text-on-night-muted hover:text-on-night">
+        {t(texts.madeBy)}
+      </a>
     </section>
   );
 }

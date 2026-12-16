@@ -6,12 +6,15 @@ import { ApiError } from './api/client';
 import { joinInvite, previewInvite } from './api/invites';
 import { joinCrew, previewCrewInvite } from './api/crews';
 import { CrewsSheet } from './components/crews/CrewsSheet';
+import { AdminSheet } from './components/admin/AdminSheet';
+import { getAdminStats } from './api/admin';
 import { MapView, type MapMarker } from './map/MapView';
 import { startView } from './map/startView';
 import { Avatar } from './components/account/Avatar';
 import { TopBar } from './components/TopBar';
 import { ProfileSheet } from './components/account/ProfileSheet';
 import { Intro } from './components/account/Intro';
+import { isDone } from './lib/questDone';
 import { WelcomeCard } from './components/account/WelcomeCard';
 import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
@@ -64,6 +67,9 @@ const exampleQuest: Localized<Quest> = (() => {
     completedBy: null,
     completedOn: null,
     createdOn: '',
+    everyoneCompletes: false,
+    completions: [] as Quest['completions'],
+    doneByMe: false,
   } as const;
   return localized({
     en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
@@ -93,6 +99,7 @@ export function App() {
   const [mode, setMode] = useState<Mode>({ kind: 'browse' });
   const [selectedId, setSelectedId] = useState<string | null>('example');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [celebrating, setCelebrating] = useState<number | null>(null);
   const endCelebration = useCallback(() => setCelebrating(null), []);
 
@@ -108,10 +115,10 @@ export function App() {
   }
 
   const ownQuests = inShownCrew(quests.data ?? [], crewId);
-  const doneCount = ownQuests.filter((quest) => quest.completedBy).length;
+  const doneCount = ownQuests.filter(isDone).length;
   const hideCompleted = me.data?.hideCompleted ?? false;
   // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
-  const visible = hideCompleted ? ownQuests.filter((quest) => !quest.completedBy || quest.id === selectedId) : ownQuests;
+  const visible = hideCompleted ? ownQuests.filter((quest) => !isDone(quest) || quest.id === selectedId) : ownQuests;
   const signedIn = me.data !== undefined;
   const shown = signedIn ? visible : [t(exampleQuest)];
   const selected = shown.find((quest) => quest.id === selectedId) ?? null;
@@ -133,6 +140,15 @@ export function App() {
   const signedOut = !me.data && (sessionKey() === null || (me.error instanceof ApiError && me.error.status === 401));
 
   // A quest's or crew's link: before a name is chosen it shows what it is, after that it joins at once.
+  // Only the admin's account gets an answer; for everyone else it is a 404 and nothing shows.
+  const adminStats = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: getAdminStats,
+    enabled: !!me.data?.email,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
   const preview = useQuery({
     queryKey: ['invite', invite?.kind, invite?.code],
     queryFn: () => previewInvite(invite!.code),
@@ -194,7 +210,7 @@ export function App() {
             onRemoved={() => setSelectedId(null)}
           />
         )}
-        {!quest.isMine && !quest.completedBy && quest.id !== 'example' && (
+        {!quest.isMine && !isDone(quest) && quest.id !== 'example' && (
           <CompleteButton questId={quest.id} onCompleted={(done) => setCelebrating(done.points)} />
         )}
       </QuestCard>
@@ -229,7 +245,7 @@ export function App() {
             <div className="relative">
               <QuestPin
                 kind={quest.kind}
-                done={quest.completedBy !== null}
+                done={isDone(quest)}
                 label={quest.title}
                 selected={quest.id === selectedId}
                 onSelect={() => setSelectedId(quest.id === selectedId ? null : quest.id)}
@@ -274,7 +290,7 @@ export function App() {
       <div className="flex w-full max-w-sm flex-col gap-3">
         {selected && <div className="md:hidden">{card(selected)}</div>}
         {/* An open quest of someone else has its own main button, "Done it!"; one pink button at a time. */}
-        {!(selected && !selected.isMine && !selected.completedBy && selected.id !== 'example') && (
+        {!(selected && !selected.isMine && !isDone(selected) && selected.id !== 'example') && (
         <Button
           className="flex items-center justify-center gap-2"
           onClick={() => {
@@ -302,6 +318,10 @@ export function App() {
           crewId={crewId}
           onShowCrew={showCrew}
           onOpenCrews={() => setCrewsOpen(true)}
+          onOpenAdmin={adminStats.data ? () => {
+            setAdminOpen(true);
+            adminStats.refetch();
+          } : undefined}
           onLocate={() => find((place) => map?.flyTo({ center: [place.longitude, place.latitude], zoom: 15 }))}
         />
       )}
@@ -329,6 +349,7 @@ export function App() {
       )}
       {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
       {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
+      {adminOpen && adminStats.data && <AdminSheet stats={adminStats.data} onClose={() => setAdminOpen(false)} />}
       {crewsOpen && me.data && <CrewsSheet meId={me.data.id} openCrewId={crewId} onClose={() => setCrewsOpen(false)} />}
     </main>
   );

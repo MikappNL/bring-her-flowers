@@ -35,6 +35,8 @@ Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L
 - Colours only as tokens in `src/index.css` (the default Tailwind palette is off); a token used for text gets a pair
   in `theme.contrast.test.ts`. The map's colours live in `src/map/palette.ts`, because MapLibre paints them itself;
   `mapStyle.test.ts` refuses any colour that is not in the palette.
+  Each map theme (`mapThemes`: the city map and "Old map", our own parchment look) is a palette with the same keys;
+  the choice stays on the device (`lib/mapTheme.ts`) and switches under the profile.
 - One accent, pink: the main action, what is new, the maker's letter. Cards are night blue with straight corners and
   a pink line on top. One font, Saira (self-hosted, with a width axis): narrow and heavy for titles (`title`), normal
   for reading.
@@ -109,9 +111,14 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
 - **Completing**: the first invitee to tick a quest off earns its points (`POST /quests/{id}/complete`); it is then
   done for everyone who sees it. `Quest.CompletedById` is a concurrency token, so two at once cannot both earn it. The
   maker cannot complete their own quest, and can open it again (`/reopen`), which takes back exactly what was earned
-  (`AwardedPoints`). Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
+  (`AwardedPoints`). A quest can instead be for everyone on their own (`Quest.EveryoneCompletes`, fixed once made, off
+  for every quest from before): each who sees it completes it once (`QuestCompletion`, unique per person) and earns
+  its points, `CompletedById` stays empty, and reopening takes back what each earned. Done for the person looking is
+  `lib/questDone.ts`. Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
   leaderboard), so removing a done quest keeps them. Ranks follow from points in the
   web app (`lib/ranks.ts`), and each crew's leaderboard from the points earned there (`lib/leaderboard.ts`).
+- **Admin** (`AdminService`, `GET /admin/stats`): counts only, never who someone is, for the one account whose address
+  is `Admin:Email`; anyone else gets 404, and the web app shows the chart button only when the counts come back.
 - **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):
   Photon sends no CORS headers, and this way it never sees who searches.
 - Configuration that production needs goes into `ConfigurationValidationExtensions.RequiredKeys` and `render.yaml`.

@@ -40,6 +40,7 @@ describe('QuestForm', () => {
       points: 100,
       forWholeCrew: false,
       inviteeIds: [],
+      everyoneCompletes: false,
     });
     expect(onDone).toHaveBeenCalledWith(saved);
   });
@@ -87,5 +88,25 @@ describe('QuestForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
 
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ crewId: 'family', forWholeCrew: true, inviteeIds: [] });
+  });
+
+  it('lets everyone complete it on their own', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crews={[]} crewId={null} meId="me" place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('radio', { name: /One person, for everyone/ })).toBeChecked();
+    await userEvent.type(screen.getByLabelText('What is the quest?'), 'Ride the roller coaster');
+    await userEvent.click(screen.getByRole('radio', { name: /Everyone, each on their own/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ everyoneCompletes: true });
   });
 });

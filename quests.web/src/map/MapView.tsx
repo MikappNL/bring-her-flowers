@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { useMapTheme } from '../hooks/useMapTheme';
 import { questMapStyle } from './mapStyle';
+import { mapThemes } from './palette';
 
 // MapLibre finds its worker next to its own file, which Vite's bundling moves; this points it at Vite's copy.
 setWorkerUrl(workerUrl);
@@ -32,11 +34,13 @@ type Props = {
 export function MapView({ center, zoom, markers, label, onReady }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  const theme = useMapTheme();
+  const shownTheme = useRef(theme);
 
   useEffect(() => {
     const created = new MapLibreMap({
       container: containerRef.current!,
-      style: questMapStyle(),
+      style: questMapStyle(mapThemes[theme]),
       center,
       zoom,
       // A flat map, like a game's: turning and tilting only make a pin harder to find.
@@ -52,6 +56,13 @@ export function MapView({ center, zoom, markers, label, onReady }: Props) {
     // The map is made once; a later centre is flown to, not rebuilt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!map || shownTheme.current === theme) return;
+    // Markers are our own elements on top, so only the painted map changes and every pin stays where it is.
+    map.setStyle(questMapStyle(mapThemes[theme]));
+    shownTheme.current = theme;
+  }, [map, theme]);
 
   return (
     // MapLibre's own CSS makes its container `position: relative`, so the container fills a wrapper instead.

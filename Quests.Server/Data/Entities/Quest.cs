@@ -17,9 +17,10 @@ public sealed class Quest : BaseDbContent
         ShareCode = null!;
     }
 
-    public Quest(Guid makerId, Guid crewId, bool forWholeCrew, QuestDetails details)
+    public Quest(Guid makerId, Guid crewId, bool forWholeCrew, QuestDetails details, bool everyoneCompletes = false)
     {
         MakerId = makerId;
+        EveryoneCompletes = everyoneCompletes;
         CrewId = crewId;
         ForWholeCrew = forWholeCrew;
         Title = details.Title;
@@ -42,6 +43,15 @@ public sealed class Quest : BaseDbContent
     /// <summary>Everyone in the crew sees it, also who joins later; otherwise only <see cref="Invitees"/> do.</summary>
     public bool ForWholeCrew { get; private set; }
     public string Title { get; private set; }
+
+    /// <summary>
+    /// Everyone who sees it does it on their own and earns the points (<see cref="Completions"/>), like a ride on a roller
+    /// coaster; otherwise the first one does it for all, like the shopping. Fixed once made.
+    /// </summary>
+    public bool EveryoneCompletes { get; private set; }
+
+    public List<QuestCompletion> Completions { get; private set; } = [];
+
     public QuestKind Kind { get; private set; }
     public string? Description { get; private set; }
     public double Latitude { get; private set; }

@@ -37,6 +37,11 @@ const texts = {
     en: 'Nobody else is in this crew yet. Share the quest, or the crew under Crews.',
     nl: 'Er zit nog niemand anders in deze crew. Deel de quest, of de crew onder Crews.',
   }),
+  completedBy: localized({ en: 'Who completes it?', nl: 'Wie voltooit hem?' }),
+  firstOne: localized({ en: 'One person, for everyone', nl: 'Eén persoon, voor iedereen' }),
+  firstOneHint: localized({ en: 'Like getting the groceries.', nl: 'Zoals boodschappen halen.' }),
+  everyone: localized({ en: 'Everyone, each on their own', nl: 'Iedereen, ieder voor zich' }),
+  everyoneHint: localized({ en: 'Like a ride on the roller coaster. Each earns the points.', nl: 'Zoals een rondje in de achtbaan. Iedereen krijgt de punten.' }),
   create: localized({ en: 'Drop the quest', nl: 'Zet de quest neer' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
 };
@@ -64,6 +69,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
   const [points, setPoints] = useState(quest?.points ?? 25);
   const [crewId, setCrewId] = useState<string | undefined>(quest?.crewId ?? shownCrewId ?? crews[0]?.id);
   const [forWholeCrew, setForWholeCrew] = useState(quest?.forWholeCrew ?? crews.length > 0);
+  const [everyoneCompletes, setEveryoneCompletes] = useState(false);
   const [inviteeIds, setInviteeIds] = useState<string[]>(quest?.invitees.map((person) => person.id) ?? []);
   const crew = crews.find((option) => option.id === crewId);
   const others = crew?.members.filter((member) => member.id !== meId) ?? [];
@@ -94,6 +100,8 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
       crewId: quest ? undefined : crewId,
       forWholeCrew,
       inviteeIds: forWholeCrew ? [] : inviteeIds,
+      // Fixed once made, like the crew.
+      everyoneCompletes: quest ? undefined : everyoneCompletes,
     });
   }
 
@@ -222,6 +230,25 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
             </div>
           )}
         </fieldset>
+        {!quest && (
+          <fieldset>
+            <legend className="mb-2 text-[15px] text-on-night-muted">{t(texts.completedBy)}</legend>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input type="radio" name="completion" checked={!everyoneCompletes} onChange={() => setEveryoneCompletes(false)} className="size-5 shrink-0 accent-accent" />
+              <span>
+                {t(texts.firstOne)}
+                <span className="block text-[15px] text-on-night-muted">{t(texts.firstOneHint)}</span>
+              </span>
+            </label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input type="radio" name="completion" checked={everyoneCompletes} onChange={() => setEveryoneCompletes(true)} className="size-5 shrink-0 accent-accent" />
+              <span>
+                {t(texts.everyone)}
+                <span className="block text-[15px] text-on-night-muted">{t(texts.everyoneHint)}</span>
+              </span>
+            </label>
+          </fieldset>
+        )}
         <FormError error={save.error} />
         <Button type="submit" disabled={save.isPending}>
           {t(quest ? texts.save : texts.create)}

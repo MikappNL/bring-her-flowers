@@ -1,5 +1,5 @@
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
-import { mapPalette as c } from './palette';
+import { mapThemes, type MapPalette } from './palette';
 
 /*
  * Our own style over OpenFreeMap's vector tiles (the OpenMapTiles schema): free, without a key or a limit on views,
@@ -21,7 +21,7 @@ const majorClasses = ['primary', 'secondary', 'tertiary', 'trunk'];
 
 const localName: ExpressionSpecification = ['coalesce', ['get', 'name'], ['get', 'name:latin']];
 
-export function questMapStyle(): StyleSpecification {
+export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecification {
   return {
     version: 8,
     glyphs,

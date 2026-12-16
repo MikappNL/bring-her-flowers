@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Quests.Server.Data.Entities;
 using Quests.Server.Logic.Accounts;
+using Quests.Server.Logic.Admin;
 using Quests.Server.Logic.Authenticator;
 using Quests.Server.Logic.Passkeys;
 using Quests.Server.Logic.Email;
@@ -25,6 +26,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<EmailCodeService>();
         services.AddScoped<AuthenticatorService>();
         services.AddScoped<PasskeyService>();
+        services.AddScoped<AdminService>();
+        services.AddSingleton(configuration.GetSection("Admin").Get<AdminOptions>() ?? new AdminOptions());
         services.AddSingleton(new AuthenticatorKeys(configuration.GetSection("Authenticator").Get<AuthenticatorOptions>() ?? new AuthenticatorOptions()));
 
         var email = configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions();

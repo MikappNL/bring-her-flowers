@@ -15,6 +15,7 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Quest> Quests => Set<Quest>();
     public DbSet<QuestInvitee> QuestInvitees => Set<QuestInvitee>();
+    public DbSet<QuestCompletion> QuestCompletions => Set<QuestCompletion>();
     public DbSet<Crew> Crews => Set<Crew>();
     public DbSet<CrewMembership> CrewMemberships => Set<CrewMembership>();
     public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
@@ -67,6 +68,15 @@ public sealed class ApplicationDbContext : DbContext
             quest.HasIndex(q => q.CrewId);
             quest.HasOne(q => q.Crew).WithMany().HasForeignKey(q => q.CrewId).OnDelete(DeleteBehavior.Cascade);
             quest.HasMany(q => q.Invitees).WithOne().HasForeignKey(i => i.QuestId).OnDelete(DeleteBehavior.Cascade);
+            quest.HasMany(q => q.Completions).WithOne().HasForeignKey(c => c.QuestId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<QuestCompletion>(completion =>
+        {
+            // The database refuses a second completion by the same person, also when two arrive at once.
+            completion.HasIndex(c => new { c.QuestId, c.UserId }).IsUnique();
+            completion.HasIndex(c => c.UserId);
+            completion.HasOne(c => c.User).WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<QuestInvitee>(invitee =>

@@ -1,24 +1,27 @@
 import type { ReactNode } from 'react';
 import { CircleCheck, MapPin } from 'lucide-react';
-import { localized, useText } from '../../i18n/locale';
+import { localized, useLocale, useText } from '../../i18n/locale';
+import { doneByLine } from '../../lib/questDone';
 import type { Quest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 
 type Props = {
-  quest: Pick<Quest, 'title' | 'description' | 'points' | 'address' | 'maker' | 'completedBy'>;
+  quest: Pick<Quest, 'title' | 'description' | 'points' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'>;
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
   children?: ReactNode;
 };
 
 const texts = {
-  doneBy: localized({ en: 'Done by {name}', nl: 'Gedaan door {name}' }),
+  everyone: localized({ en: 'Everyone can do this one', nl: 'Iedereen kan deze doen' }),
   reward: localized({ en: '+{points} points from {name}', nl: '+{points} punten van {name}' }),
 };
 
 /** The mission card: night blue with straight corners, a pink line on top and the maker's square in their colour. */
 export function QuestCard({ quest, tag, children }: Props) {
   const t = useText();
+  const { locale } = useLocale();
+  const doneBy = doneByLine(quest, locale);
 
   return (
     <article className="relative w-full max-w-sm border-t-4 border-accent bg-night p-4 text-on-night shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
@@ -30,10 +33,11 @@ export function QuestCard({ quest, tag, children }: Props) {
       <p className="mt-3 font-semibold text-accent">
         {t(texts.reward).replace('{points}', String(quest.points)).replace('{name}', quest.maker.name)}
       </p>
-      {quest.completedBy && (
+      {quest.everyoneCompletes && <p className="mt-1 text-[15px] text-on-night-muted">{t(texts.everyone)}</p>}
+      {doneBy && (
         <p className="mt-1 flex items-center gap-1.5 font-semibold text-done">
-          <CircleCheck size={18} aria-hidden="true" />
-          {t(texts.doneBy).replace('{name}', quest.completedBy.name)}
+          <CircleCheck size={18} aria-hidden="true" className="shrink-0" />
+          {doneBy}
         </p>
       )}
       {quest.description && <p className="mt-1 break-words">{quest.description}</p>}

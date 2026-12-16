@@ -43,6 +43,10 @@ public static class Messages
         "Give the quest a title of at most 60 characters, a place on the map and a reward.",
         "Geef de quest een titel van hoogstens 60 tekens, een plek op de kaart en een beloning.");
 
+    public static readonly Text NotFound = new(
+        "There is nothing here.",
+        "Hier is niets.");
+
     public static readonly Text QuestNotFound = new(
         "This quest no longer exists, or it is not meant for you.",
         "Deze quest bestaat niet meer, of hij is niet voor jou bedoeld.");
@@ -86,6 +90,10 @@ public static class Messages
     public static readonly Text AlreadyCompleted = new(
         "Someone already completed this quest.",
         "Iemand heeft deze quest al voltooid.");
+
+    public static readonly Text AlreadyDoneByYou = new(
+        "You already completed this quest.",
+        "Je hebt deze quest al voltooid.");
 
     public static readonly Text EmailInvalid = new(
         "Fill in an e-mail address, like name@example.com.",
