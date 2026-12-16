@@ -3,12 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Questpin</title>
-    <meta name="description" content="Drop a quest on the map for someone you love, and see it done. Free." />
+    <title>Questpin: side quests on the map for the people you love</title>
+    <meta name="description" content="Drop a quest on the map for someone you love, and see it done. Free, by Mikapp." />
+    <!-- scripts/seo-pages.js swaps these for each public page; quest and crew links stay out of search (render.yaml). -->
+    <link rel="canonical" href="https://www.questpin.nl/" />
     <!-- Shared links show the app big and Mikapp small; crawlers need an absolute image address. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Questpin" />
-    <meta property="og:title" content="Questpin: side quests for the people you love" />
+    <meta property="og:url" content="https://www.questpin.nl/" />
+    <meta property="og:title" content="Questpin: side quests on the map for the people you love" />
     <meta property="og:description" content="Drop a quest on the map for someone you love, and see it done. Free, by Mikapp." />
     <meta property="og:image" content="https://www.questpin.nl/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -23,6 +26,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Questpin" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Questpin",
+        "url": "https://www.questpin.nl/",
+        "description": "Drop a quest on the map for someone you love, and see it done.",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Web, Android",
+        "inLanguage": ["en", "nl"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "creator": { "@type": "Organization", "name": "Mikapp", "url": "https://mikapp.nl" }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

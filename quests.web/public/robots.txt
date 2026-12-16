@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# The Android app's web layer, not a page.
+Disallow: /app-update/
+
+Sitemap: https://www.questpin.nl/sitemap.xml
