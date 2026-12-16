@@ -11,6 +11,7 @@ import { startView } from './map/startView';
 import { Avatar } from './components/account/Avatar';
 import { TopBar } from './components/TopBar';
 import { ProfileSheet } from './components/account/ProfileSheet';
+import { Intro } from './components/account/Intro';
 import { WelcomeCard } from './components/account/WelcomeCard';
 import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
@@ -86,6 +87,8 @@ export function App() {
   const [savedCrew, setSavedCrew] = useState(savedCrewId);
   const crewId = shownCrewId(savedCrew, crews.data ?? []);
   const [crewsOpen, setCrewsOpen] = useState(false);
+  // Someone who opens a link already knows why they came, so only a visit without one starts with the intro.
+  const [introDone, setIntroDone] = useState(invite !== null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: 'browse' });
   const [selectedId, setSelectedId] = useState<string | null>('example');
@@ -239,7 +242,8 @@ export function App() {
         })));
 
   let bottom = null;
-  if (signedOut) bottom = <WelcomeCard invite={preview.data} crewInvite={crewPreview.data} />;
+  if (signedOut && !introDone) bottom = <Intro onStart={() => setIntroDone(true)} />;
+  else if (signedOut) bottom = <WelcomeCard invite={preview.data} crewInvite={crewPreview.data} />;
   else if (join.isError)
     bottom = (
       <div className="w-full max-w-sm border-t-4 border-accent bg-night p-4">
