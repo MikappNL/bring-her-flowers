@@ -22,8 +22,8 @@ npm run dev
 ## Hosting
 
 `render.yaml` describes everything on Render: the API (Docker), its PostgreSQL database and the web app (a static
-site). It starts on Render's free plans, where the API sleeps after 15 minutes without visitors and the database
-expires after 30 days; see the comment at the top of the file.
+site). The API and the database are on Render's cheapest paid plans (`starter` and `basic-256mb`), so the API never
+sleeps and the database never expires; the static site is free. See the comment at the top of the file.
 
 Set by hand in the Render dashboard: `App__FrontendUrl` and `CORS__0` (the web app's address), `Email__ApiKey` (from
 Resend) and `Email__FromEmail` (an address on a domain verified in Resend), and `VITE_API_URL` on the web app. Locally,
