@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { LogOut, ShieldCheck, Trash2 } from 'lucide-react';
+import { FileText, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
 import { confirmAddress, deleteMe, sendAddressCode, signOut, updateMe } from '../../api/me';
 import { meKey } from '../../hooks/useMe';
 import { localized, useText } from '../../i18n/locale';
@@ -9,6 +9,7 @@ import type { Me } from '../../types/api';
 import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
 import { EmailCodeForm } from './EmailCodeForm';
+import { Sheet } from '../ui/Sheet';
 import { SignInMethods } from './SignInMethods';
 
 const texts = {
@@ -31,6 +32,7 @@ const texts = {
     en: 'E-mail me when someone makes a quest for me',
     nl: 'Mail me als iemand een quest voor me maakt',
   }),
+  signInMethods: localized({ en: 'Ways to sign in', nl: 'Manieren om in te loggen' }),
   signOut: localized({ en: 'Sign out on this device', nl: 'Uitloggen op dit apparaat' }),
   delete: localized({ en: 'Delete my account', nl: 'Mijn account verwijderen' }),
   sureDelete: localized({
@@ -62,6 +64,7 @@ export function AccountSection({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [methods, setMethods] = useState(false);
 
   function leave() {
     clearSessionKey();
@@ -118,7 +121,6 @@ export function AccountSection({ me }: { me: Me }) {
             <span>{t(texts.mailOnQuest)}</span>
           </label>
           <FormError error={mail.error} />
-          <SignInMethods me={me} />
         </>
       ) : (
         <>
@@ -128,6 +130,11 @@ export function AccountSection({ me }: { me: Me }) {
       )}
 
       <div className="mt-6 border-t border-night-line pt-2">
+        {me.email && (
+          <Row icon={<ShieldCheck className={icon} aria-hidden="true" />} onClick={() => setMethods(true)}>
+            {t(texts.signInMethods)}
+          </Row>
+        )}
         {me.email && (
           <Row icon={<LogOut className={icon} aria-hidden="true" />} onClick={() => out.mutate()} disabled={out.isPending}>
             {t(texts.signOut)}
@@ -148,10 +155,15 @@ export function AccountSection({ me }: { me: Me }) {
           </Row>
         )}
         <a href="/privacy" className={rowLook}>
-          <ShieldCheck className={icon} aria-hidden="true" />
+          <FileText className={icon} aria-hidden="true" />
           {t(texts.privacy)}
         </a>
       </div>
+      {methods && (
+        <Sheet title={t(texts.signInMethods)} onClose={() => setMethods(false)}>
+          <SignInMethods me={me} />
+        </Sheet>
+      )}
     </section>
   );
 }

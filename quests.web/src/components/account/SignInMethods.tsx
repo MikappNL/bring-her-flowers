@@ -11,7 +11,6 @@ import { FormError } from '../ui/FormError';
 import { AuthenticatorSetup } from './AuthenticatorSetup';
 
 const texts = {
-  title: localized({ en: 'Signing in', nl: 'Inloggen' }),
   lead: localized({
     en: 'A mailed code always works. These are quicker on a new device.',
     nl: 'Een code per mail werkt altijd. Hiermee gaat het sneller op een nieuw apparaat.',
@@ -31,7 +30,7 @@ const texts = {
   turnOff: localized({ en: 'Turn off', nl: 'Uitzetten' }),
 };
 
-/** Passkeys and the authenticator app, next to the mailed code; only for an account with an address. */
+/** Passkeys and the authenticator app, next to the mailed code; only for an account with an address, in a window of its own. */
 export function SignInMethods({ me }: { me: Me }) {
   const t = useText();
   const queryClient = useQueryClient();
@@ -54,9 +53,8 @@ export function SignInMethods({ me }: { me: Me }) {
   const off = useMutation({ mutationFn: disableAuthenticator, onSuccess: (updated) => queryClient.setQueryData(meKey, updated) });
 
   return (
-    <div className="mt-6">
-      <h3 className="title text-xl">{t(texts.title)}</h3>
-      <p className="mt-1 text-[15px] text-on-night-muted">{t(texts.lead)}</p>
+    <div>
+      <p className="text-[15px] text-on-night-muted">{t(texts.lead)}</p>
 
       {canPasskey && (
         <div className="mt-4 flex gap-3">
