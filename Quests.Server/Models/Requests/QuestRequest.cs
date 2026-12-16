@@ -6,8 +6,10 @@ using Quests.Server.Models.Enums;
 namespace Quests.Server.Models.Requests;
 
 /// <summary>
-/// A new quest, or the whole of an existing one when its maker changes it. <see cref="InviteeIds"/> are people from
-/// the maker's crew who see it; left out, a change keeps whoever sees it now.
+/// A new quest, or the whole of an existing one when its maker changes it. <see cref="CrewId"/> is the crew it
+/// belongs to, fixed once it is made; left out, it goes to the first crew the maker joined (a new one when they have none).
+/// It is for the whole crew (<see cref="ForWholeCrew"/>) or for <see cref="InviteeIds"/> from it; left out, a change
+/// keeps whoever sees it now.
 /// </summary>
 public sealed record QuestRequest(
     string Title,
@@ -17,7 +19,9 @@ public sealed record QuestRequest(
     double Longitude,
     string? Address,
     int Points,
-    IReadOnlyList<Guid>? InviteeIds = null) : IValidatableObject
+    IReadOnlyList<Guid>? InviteeIds = null,
+    Guid? CrewId = null,
+    bool? ForWholeCrew = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

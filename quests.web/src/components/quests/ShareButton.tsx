@@ -1,30 +1,35 @@
 import { useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { localized, useText } from '../../i18n/locale';
-import { questLink } from '../../lib/invite';
+import { crewLink, questLink } from '../../lib/invite';
 import { Button } from '../ui/Button';
 
 const texts = {
   share: localized({ en: 'Share', nl: 'Delen' }),
-  text: localized({ en: 'A quest for you: {title}', nl: 'Een quest voor jou: {title}' }),
-  copied: localized({
+  quest: localized({ en: 'A quest for you: {title}', nl: 'Een quest voor jou: {title}' }),
+  crew: localized({ en: 'Join {title} on Questpin', nl: 'Doe mee met {title} op Questpin' }),
+  questCopied: localized({
     en: 'Link copied. Send it to who should see the quest.',
     nl: 'Link gekopieerd. Stuur hem naar wie de quest moet zien.',
   }),
+  crewCopied: localized({
+    en: 'Link copied. Whoever opens it joins this crew.',
+    nl: 'Link gekopieerd. Wie hem opent, komt in deze crew.',
+  }),
 };
 
-type Props = { title: string; code: string };
+/** A quest's or a crew's link: the phone's share sheet where there is one, else a copy to paste in a chat. */
+type Props = { kind: 'quest' | 'crew'; title: string; code: string };
 
-/** Sends the quest's link: the phone's share sheet where there is one, else a copy to paste in a chat. */
-export function ShareButton({ title, code }: Props) {
+export function ShareButton({ kind, title, code }: Props) {
   const t = useText();
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = questLink(code, location.origin);
+    const url = kind === 'quest' ? questLink(code, location.origin) : crewLink(code, location.origin);
     if (navigator.share) {
       // Closing the share sheet rejects; that is a choice, not an error.
-      await navigator.share({ title, text: t(texts.text).replace('{title}', title), url }).catch(() => {});
+      await navigator.share({ title, text: t(kind === 'quest' ? texts.quest : texts.crew).replace('{title}', title), url }).catch(() => {});
       return;
     }
     await navigator.clipboard.writeText(url);
@@ -38,7 +43,7 @@ export function ShareButton({ title, code }: Props) {
         {t(texts.share)}
       </Button>
       <p aria-live="polite" className="basis-full px-2 text-[15px] text-on-night-muted empty:hidden">
-        {copied ? t(texts.copied) : ''}
+        {copied ? t(kind === 'quest' ? texts.questCopied : texts.crewCopied) : ''}
       </p>
     </>
   );

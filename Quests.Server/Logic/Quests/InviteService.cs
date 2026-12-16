@@ -8,7 +8,7 @@ using Quests.Server.Models.Results;
 
 namespace Quests.Server.Logic.Quests;
 
-/// <summary>A quest's link: whoever opens it sees what it is, and joining adds them to the quest and the maker's crew.</summary>
+/// <summary>A quest's link: whoever opens it sees what it is, and joining adds them to the quest and its crew.</summary>
 public sealed class InviteService
 {
     private readonly ApplicationDbContext _db;
@@ -36,31 +36,17 @@ public sealed class InviteService
     public async Task<QuestResult> JoinAsync(string code, CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
-        var quest = await _db.Quests.SingleOrDefaultAsync(q => q.ShareCode == code, ct)
+        var quest = await _db.Quests.Include(q => q.Crew).SingleOrDefaultAsync(q => q.ShareCode == code, ct)
             ?? throw new EntityNotFoundException(Messages.QuestNotFound);
 
         if (quest.MakerId != userId)
         {
-            await JoinCrewAsync(quest.MakerId, userId, ct);
-            if (!await _db.QuestInvitees.AnyAsync(i => i.QuestId == quest.Id && i.UserId == userId, ct))
+            await CrewMembers.JoinAsync(_db, quest.Crew!, userId, ct);
+            if (!quest.ForWholeCrew && !await _db.QuestInvitees.AnyAsync(i => i.QuestId == quest.Id && i.UserId == userId, ct))
                 _db.QuestInvitees.Add(new QuestInvitee(quest.Id, userId));
             await _db.SaveChangesAsync(ct);
         }
 
         return await _quests.GetAsync(quest.Id, userId, ct);
-    }
-
-    private async Task JoinCrewAsync(Guid makerId, Guid userId, CancellationToken ct)
-    {
-        if (await _db.CrewMembers.AnyAsync(m => m.UserId == makerId && m.MemberId == userId, ct)) return;
-
-        var full = await _db.CrewMembers
-            .Where(m => m.UserId == makerId || m.UserId == userId)
-            .GroupBy(m => m.UserId)
-            .AnyAsync(g => g.Count() >= CrewRules.MaxMembers, ct);
-        if (full) throw new RuleException(Messages.CrewFull);
-
-        _db.CrewMembers.Add(new CrewMember(makerId, userId));
-        _db.CrewMembers.Add(new CrewMember(userId, makerId));
     }
 }

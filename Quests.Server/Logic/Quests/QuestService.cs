@@ -32,9 +32,7 @@ public sealed class QuestService
     public async Task<List<QuestResult>> ListAsync(CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
-        var visible = _db.Quests.AsNoTracking()
-            .Where(q => q.MakerId == userId || q.Invitees.Any(i => i.UserId == userId))
-            .OrderByDescending(q => q.CreatedOn);
+        var visible = Visible(userId).AsNoTracking().OrderByDescending(q => q.CreatedOn);
         return await Project(visible, userId).ToListAsync(ct);
     }
 
@@ -44,11 +42,13 @@ public sealed class QuestService
         if (await _db.Quests.CountAsync(q => q.MakerId == userId && q.CompletedById == null, ct) >= QuestRules.MaxOpenPerMaker)
             throw new RuleException(Messages.TooManyOpenQuests);
 
-        var quest = new Quest(userId, QuestRules.Clean(request));
+        var crewId = request.CrewId is { } chosen ? await RequireCrewAsync(chosen, userId, ct) : await OwnCrewAsync(userId, ct);
+        var quest = new Quest(userId, crewId, request.ForWholeCrew ?? false, QuestRules.Clean(request));
         _db.Quests.Add(quest);
-        var added = request.InviteeIds is null ? [] : await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
+        if (!quest.ForWholeCrew && request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
+        var seeing = await SeeingAsync(quest, userId, ct);
         await _db.SaveChangesAsync(ct);
-        await MailAsync(quest, added, userId, ct);
+        await MailAsync(quest, seeing, userId, ct);
         return await GetAsync(quest.Id, userId, ct);
     }
 
@@ -56,10 +56,17 @@ public sealed class QuestService
     {
         var userId = _currentUser.RequireUserId();
         var quest = await RequireOwnAsync(questId, userId, ct);
+        var seeingBefore = await SeeingAsync(quest, userId, ct);
+
         quest.Update(QuestRules.Clean(request));
-        var added = request.InviteeIds is null ? [] : await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
+        if (request.ForWholeCrew is { } wholeCrew) quest.SetForWholeCrew(wholeCrew);
+        // For the whole crew nobody needs an invitation; kept ones would show again if it went back to a few people.
+        if (quest.ForWholeCrew) _db.QuestInvitees.RemoveRange(quest.Invitees);
+        else if (request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
+        var seeingAfter = await SeeingAsync(quest, userId, ct);
+
         await _db.SaveChangesAsync(ct);
-        await MailAsync(quest, added, userId, ct);
+        await MailAsync(quest, seeingAfter.Except(seeingBefore).ToList(), userId, ct);
         return await GetAsync(quest.Id, userId, ct);
     }
 
@@ -67,8 +74,7 @@ public sealed class QuestService
     public async Task<QuestResult> CompleteAsync(Guid questId, CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
-        var quest = await _db.Quests
-            .SingleOrDefaultAsync(q => q.Id == questId && (q.MakerId == userId || q.Invitees.Any(i => i.UserId == userId)), ct)
+        var quest = await Visible(userId).SingleOrDefaultAsync(q => q.Id == questId, ct)
             ?? throw new EntityNotFoundException(Messages.QuestNotFound);
         if (quest.MakerId == userId) throw new RuleException(Messages.OwnQuest);
         if (quest.IsCompleted) throw new RuleException(Messages.AlreadyCompleted);
@@ -76,6 +82,8 @@ public sealed class QuestService
         var user = await _db.Users.SingleAsync(u => u.Id == userId, ct);
         quest.Complete(userId, _time.GetUtcNow().UtcDateTime);
         user.AddPoints(quest.AwardedPoints!.Value);
+        var membership = await _db.CrewMemberships.SingleOrDefaultAsync(m => m.CrewId == quest.CrewId && m.UserId == userId, ct);
+        membership?.AddPoints(quest.AwardedPoints.Value);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(quest.Id, userId, ct);
     }
@@ -89,6 +97,9 @@ public sealed class QuestService
         {
             var completer = await _db.Users.SingleAsync(u => u.Id == completerId, ct);
             completer.AddPoints(-quest.AwardedPoints!.Value);
+            // Someone who left the crew since took nothing with them there, so there is nothing to take back.
+            var membership = await _db.CrewMemberships.SingleOrDefaultAsync(m => m.CrewId == quest.CrewId && m.UserId == completerId, ct);
+            membership?.AddPoints(-quest.AwardedPoints.Value);
             quest.Reopen();
             await _db.SaveChangesAsync(ct);
         }
@@ -111,20 +122,66 @@ public sealed class QuestService
         return quest;
     }
 
-    /// <summary>Returns who was added, since only they hear of the quest.</summary>
-    private async Task<List<Guid>> SetInviteesAsync(Quest quest, IReadOnlyList<Guid> inviteeIds, Guid userId, CancellationToken ct)
+    /// <summary>The maker, everyone invited, and for a quest for the whole crew everyone in it.</summary>
+    private IQueryable<Quest> Visible(Guid userId) =>
+        _db.Quests.Where(q => q.MakerId == userId
+                              || q.Invitees.Any(i => i.UserId == userId)
+                              || (q.ForWholeCrew && _db.CrewMemberships.Any(m => m.CrewId == q.CrewId && m.UserId == userId)));
+
+    private async Task<Guid> RequireCrewAsync(Guid crewId, Guid userId, CancellationToken ct) =>
+        await _db.CrewMemberships.AnyAsync(m => m.CrewId == crewId && m.UserId == userId, ct)
+            ? crewId
+            : throw new EntityNotFoundException(Messages.CrewNotFound);
+
+    /// <summary>
+    /// The first crew someone joined, which is where their people were before there were several crews, or a new one
+    /// named after them: whoever makes their first quest gets a crew to invite people into.
+    /// </summary>
+    private async Task<Guid> OwnCrewAsync(Guid userId, CancellationToken ct)
     {
-        var wanted = inviteeIds.Distinct().ToList();
-        var inCrew = await _db.CrewMembers.CountAsync(m => m.UserId == userId && wanted.Contains(m.MemberId), ct);
+        var own = await _db.CrewMemberships
+            .Where(m => m.UserId == userId)
+            .OrderBy(m => m.CreatedOn)
+            .Select(m => (Guid?)m.CrewId)
+            .FirstOrDefaultAsync(ct);
+        if (own is { } id) return id;
+
+        var name = await _db.Users.Where(u => u.Id == userId).Select(u => u.Name).SingleAsync(ct);
+        var crew = new Crew(CrewRules.DefaultName(name), userId);
+        _db.Crews.Add(crew);
+        _db.CrewMemberships.Add(new CrewMembership(crew.Id, userId));
+        return crew.Id;
+    }
+
+    private async Task SetInviteesAsync(Quest quest, IReadOnlyList<Guid> inviteeIds, Guid userId, CancellationToken ct)
+    {
+        var wanted = inviteeIds.Distinct().Where(id => id != userId).ToList();
+        var inCrew = await _db.CrewMemberships.CountAsync(m => m.CrewId == quest.CrewId && wanted.Contains(m.UserId), ct);
         if (inCrew != wanted.Count) throw new RuleException(Messages.NotInCrew);
 
         _db.QuestInvitees.RemoveRange(quest.Invitees.Where(i => !wanted.Contains(i.UserId)));
-        var added = wanted.Where(id => quest.Invitees.All(i => i.UserId != id)).ToList();
-        foreach (var id in added) _db.QuestInvitees.Add(new QuestInvitee(quest.Id, id));
-        return added;
+        foreach (var id in wanted.Where(id => quest.Invitees.All(i => i.UserId != id)))
+            _db.QuestInvitees.Add(new QuestInvitee(quest.Id, id));
     }
 
-    /// <summary>A mail to each added person with an address who has not turned it off; it goes after the save.</summary>
+    /// <summary>Who besides the maker sees the quest as it is about to be saved.</summary>
+    private async Task<List<Guid>> SeeingAsync(Quest quest, Guid makerId, CancellationToken ct)
+    {
+        if (!quest.ForWholeCrew)
+        {
+            // The invitations as they will be saved: the loaded ones are tracked too, so the tracker has them all.
+            return _db.ChangeTracker.Entries<QuestInvitee>()
+                .Where(e => e.Entity.QuestId == quest.Id && e.State != EntityState.Deleted)
+                .Select(e => e.Entity.UserId)
+                .ToList();
+        }
+        return await _db.CrewMemberships
+            .Where(m => m.CrewId == quest.CrewId && m.UserId != makerId)
+            .Select(m => m.UserId)
+            .ToListAsync(ct);
+    }
+
+    /// <summary>A mail to each new viewer with an address who has not turned it off; it goes after the save.</summary>
     private async Task MailAsync(Quest quest, List<Guid> userIds, Guid makerId, CancellationToken ct)
     {
         if (userIds.Count == 0) return;
@@ -151,6 +208,8 @@ public sealed class QuestService
             q.Address,
             q.Points,
             new PersonResult(q.Maker!.Id, q.Maker.Name, q.Maker.Colour, q.Maker.Emoji),
+            q.CrewId,
+            q.ForWholeCrew,
             q.MakerId == userId,
             q.MakerId == userId ? q.ShareCode : null,
             q.Invitees

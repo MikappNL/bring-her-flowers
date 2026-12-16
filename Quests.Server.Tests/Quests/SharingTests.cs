@@ -40,7 +40,7 @@ public sealed class SharingTests
     }
 
     [Fact]
-    public async Task Joining_by_the_link_shows_the_quest_and_makes_a_crew()
+    public async Task Joining_by_the_link_shows_the_quest_and_joins_its_crew()
     {
         var world = new TestWorld();
         var jess = await world.SignInAsync("Jess");
@@ -56,14 +56,17 @@ public sealed class SharingTests
             Assert.Equal(questId, quest.Id);
             Assert.False(quest.IsMine);
             Assert.Null(quest.ShareCode); // only the maker decides who else gets the link
-            Assert.Equal("Jess", Assert.Single(await world.Crew(db).ListAsync(TestWorld.Ct)).Name);
+            var crew = Assert.Single(await world.Crew(db).ListAsync(TestWorld.Ct));
+            Assert.Equal(quest.CrewId, crew.Id);
+            Assert.Equal("Jess's crew", crew.Name);
+            Assert.Equal(["Jess", "Sam"], crew.Members.Select(m => m.Name).Order());
         }
 
         world.CurrentUser.UserId = jess.Id;
         await using var check = world.NewContext();
         var mine = Assert.Single(await world.Quests(check).ListAsync(TestWorld.Ct));
         Assert.Equal(sam.Id, Assert.Single(mine.Invitees).Id);
-        Assert.Equal("Sam", Assert.Single(await world.Crew(check).ListAsync(TestWorld.Ct)).Name);
+        Assert.Equal(2, Assert.Single(await world.Crew(check).ListAsync(TestWorld.Ct)).Members.Count);
         Assert.Equal(1, await check.QuestInvitees.CountAsync(TestWorld.Ct));
     }
 
@@ -78,7 +81,7 @@ public sealed class SharingTests
 
         await using var check = world.NewContext();
         Assert.Empty(await check.QuestInvitees.ToListAsync(TestWorld.Ct));
-        Assert.Empty(await check.CrewMembers.ToListAsync(TestWorld.Ct));
+        Assert.Single(await check.CrewMemberships.ToListAsync(TestWorld.Ct));
     }
 
     [Fact]
@@ -127,11 +130,11 @@ public sealed class SharingTests
         world.CurrentUser.UserId = sam.Id;
         await using var check = world.NewContext();
         Assert.Empty(await world.Quests(check).ListAsync(TestWorld.Ct));
-        Assert.Single(await world.Crew(check).ListAsync(TestWorld.Ct)); // still in each other's crew
+        Assert.Equal(2, Assert.Single(await world.Crew(check).ListAsync(TestWorld.Ct)).Members.Count); // still in one crew
     }
 
     [Fact]
-    public async Task Leaving_a_crew_ends_what_both_shared()
+    public async Task Leaving_a_crew_takes_ones_quests_and_invitations_there_along()
     {
         var world = new TestWorld();
         var jess = await world.SignInAsync("Jess");
@@ -141,13 +144,18 @@ public sealed class SharingTests
         await using (var db = world.NewContext())
             await world.Quests(db).CreateAsync(TestWorld.AQuest("For Jess") with { InviteeIds = [jess.Id] }, TestWorld.Ct);
 
+        Guid crewId;
         await using (var db = world.NewContext())
-            await world.Crew(db).RemoveAsync(jess.Id, TestWorld.Ct);
+        {
+            crewId = Assert.Single(await world.Crew(db).ListAsync(TestWorld.Ct)).Id;
+            await world.Crew(db).RemoveMemberAsync(crewId, sam.Id, TestWorld.Ct);
+        }
 
         await using var check = world.NewContext();
-        Assert.Empty(await check.CrewMembers.ToListAsync(TestWorld.Ct));
+        Assert.Empty(await world.Crew(check).ListAsync(TestWorld.Ct));
+        Assert.Empty(await world.Quests(check).ListAsync(TestWorld.Ct));
         Assert.Empty(await check.QuestInvitees.ToListAsync(TestWorld.Ct));
-        Assert.Single(await world.Quests(check).ListAsync(TestWorld.Ct)); // Sam's own quest stays
+        Assert.Equal(jess.Id, (await check.Quests.SingleAsync(TestWorld.Ct)).MakerId); // Jess's own quest stays
     }
 
     [Fact]
@@ -158,12 +166,12 @@ public sealed class SharingTests
         var (_, code) = await MakeQuestAsync(world);
         await using (var seed = world.NewContext())
         {
-            for (var i = 0; i < CrewRules.MaxMembers; i++)
+            var crewId = (await seed.Quests.SingleAsync(TestWorld.Ct)).CrewId;
+            for (var i = 1; i < CrewRules.MaxMembers; i++)
             {
                 var friend = new User($"Friend {i}", Models.Enums.AvatarColour.Blue, Models.Enums.Language.En);
                 seed.Users.Add(friend);
-                seed.CrewMembers.Add(new CrewMember(jess.Id, friend.Id));
-                seed.CrewMembers.Add(new CrewMember(friend.Id, jess.Id));
+                seed.CrewMemberships.Add(new CrewMembership(crewId, friend.Id));
             }
             await seed.SaveChangesAsync(TestWorld.Ct);
         }

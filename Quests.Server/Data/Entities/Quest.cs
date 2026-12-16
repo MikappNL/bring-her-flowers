@@ -3,7 +3,7 @@ using Quests.Server.Models.Enums;
 
 namespace Quests.Server.Data.Entities;
 
-/// <summary>Something to do at a place on the map, made by one person for the people they invite.</summary>
+/// <summary>Something to do at a place on the map, made by one person for their whole crew or some people in it.</summary>
 public sealed class Quest : BaseDbContent
 {
     public const int TitleMaxLength = 60;
@@ -17,9 +17,11 @@ public sealed class Quest : BaseDbContent
         ShareCode = null!;
     }
 
-    public Quest(Guid makerId, QuestDetails details)
+    public Quest(Guid makerId, Guid crewId, bool forWholeCrew, QuestDetails details)
     {
         MakerId = makerId;
+        CrewId = crewId;
+        ForWholeCrew = forWholeCrew;
         Title = details.Title;
         Kind = details.Kind;
         Description = details.Description;
@@ -32,6 +34,13 @@ public sealed class Quest : BaseDbContent
 
     public Guid MakerId { get; private set; }
     public User? Maker { get; private set; }
+
+    /// <summary>The crew it belongs to: only people in it can be invited, and joining by its link joins the crew.</summary>
+    public Guid CrewId { get; private set; }
+    public Crew? Crew { get; private set; }
+
+    /// <summary>Everyone in the crew sees it, also who joins later; otherwise only <see cref="Invitees"/> do.</summary>
+    public bool ForWholeCrew { get; private set; }
     public string Title { get; private set; }
     public QuestKind Kind { get; private set; }
     public string? Description { get; private set; }
@@ -71,6 +80,12 @@ public sealed class Quest : BaseDbContent
         CompletedById = null;
         CompletedOn = null;
         AwardedPoints = null;
+        MarkUpdated();
+    }
+
+    public void SetForWholeCrew(bool forWholeCrew)
+    {
+        ForWholeCrew = forWholeCrew;
         MarkUpdated();
     }
 

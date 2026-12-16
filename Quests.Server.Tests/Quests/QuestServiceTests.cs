@@ -97,7 +97,7 @@ public sealed class QuestServiceTests
         await using (var seed = world.NewContext())
         {
             for (var i = 0; i < QuestRules.MaxOpenPerMaker; i++)
-                seed.Quests.Add(new Quest(jess.Id, QuestRules.Clean(TestWorld.AQuest())));
+                seed.Quests.Add(new Quest(jess.Id, Guid.NewGuid(), false, QuestRules.Clean(TestWorld.AQuest())));
             await seed.SaveChangesAsync(TestWorld.Ct);
         }
 

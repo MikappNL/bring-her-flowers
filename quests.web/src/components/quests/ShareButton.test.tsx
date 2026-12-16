@@ -7,7 +7,7 @@ import { ShareButton } from './ShareButton';
 function renderButton() {
   render(
     <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
-      <ShareButton title="Bring her coffee" code="AbC-12_xyz90" />
+      <ShareButton kind="quest" title="Bring her coffee" code="AbC-12_xyz90" />
     </LocaleContext>,
   );
 }
@@ -38,5 +38,19 @@ describe('ShareButton', () => {
 
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/q/AbC-12_xyz90`);
     expect(await screen.findByText('Link copied. Send it to who should see the quest.')).toBeInTheDocument();
+  });
+
+  it('shares a crew by its own link', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, share });
+    render(
+      <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
+        <ShareButton kind="crew" title="Familie" code="AbC-12_xyz90" />
+      </LocaleContext>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delen' }));
+
+    expect(share).toHaveBeenCalledWith({ title: 'Familie', text: 'Doe mee met Familie op Questpin', url: `${location.origin}/c/AbC-12_xyz90` });
   });
 });

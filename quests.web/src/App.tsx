@@ -4,6 +4,8 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { Plus } from 'lucide-react';
 import { ApiError } from './api/client';
 import { joinInvite, previewInvite } from './api/invites';
+import { joinCrew, previewCrewInvite } from './api/crews';
+import { CrewsSheet } from './components/crews/CrewsSheet';
 import { MapView, type MapMarker } from './map/MapView';
 import { startView } from './map/startView';
 import { Avatar } from './components/account/Avatar';
@@ -19,13 +21,14 @@ import { QuestForm } from './components/quests/QuestForm';
 import { QuestPin } from './components/quests/QuestPin';
 import { Button } from './components/ui/Button';
 import { FormError } from './components/ui/FormError';
-import { crewKey, useCrew } from './hooks/useCrew';
+import { crewsKey, useCrews } from './hooks/useCrews';
+import { inShownCrew, savedCrewId, saveCrewId, shownCrewId } from './lib/crewFilter';
 import { meKey, useMe } from './hooks/useMe';
 import { updateMe } from './api/me';
 import { useMyLocation } from './hooks/useMyLocation';
 import { questsKey, useQuests } from './hooks/useQuests';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
-import { inviteCode } from './lib/invite';
+import { inviteLink } from './lib/invite';
 import { sessionKey } from './lib/session';
 import type { Quest } from './types/api';
 
@@ -52,6 +55,8 @@ const exampleQuest: Localized<Quest> = (() => {
     address: 'Dam, Amsterdam',
     points: 50,
     maker: { id: 'example', name: 'Jess', colour: 'Pink', emoji: null },
+    crewId: 'example',
+    forWholeCrew: false,
     isMine: false,
     shareCode: null,
     invitees: [] as Quest['invitees'],
@@ -76,8 +81,11 @@ export function App() {
   const me = useMe();
   const queryClient = useQueryClient();
   const quests = useQuests(me.data !== undefined);
-  const crew = useCrew(me.data !== undefined);
-  const [invite, setInvite] = useState(() => inviteCode(location.pathname));
+  const crews = useCrews(me.data !== undefined);
+  const [invite, setInvite] = useState(() => inviteLink(location.pathname));
+  const [savedCrew, setSavedCrew] = useState(savedCrewId);
+  const crewId = shownCrewId(savedCrew, crews.data ?? []);
+  const [crewsOpen, setCrewsOpen] = useState(false);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: 'browse' });
   const [selectedId, setSelectedId] = useState<string | null>('example');
@@ -91,7 +99,12 @@ export function App() {
     if (language) setLocale(language === 'Nl' ? 'nl' : 'en');
   }, [language, setLocale]);
 
-  const ownQuests = quests.data ?? [];
+  function showCrew(id: string | null) {
+    saveCrewId(id);
+    setSavedCrew(id);
+  }
+
+  const ownQuests = inShownCrew(quests.data ?? [], crewId);
   const doneCount = ownQuests.filter((quest) => quest.completedBy).length;
   const hideCompleted = me.data?.hideCompleted ?? false;
   // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
@@ -103,7 +116,7 @@ export function App() {
   const { location: myLocation, find } = useMyLocation(signedIn);
 
   // The map moves into place once. A quest's link flies to that quest instead, when the join is done.
-  const started = useRef(invite !== null);
+  const started = useRef(invite?.kind === 'quest');
   const questsLoaded = quests.isFetched;
   useEffect(() => {
     if (!map || started.current || !questsLoaded) return;
@@ -116,11 +129,17 @@ export function App() {
 
   const signedOut = !me.data && (sessionKey() === null || (me.error instanceof ApiError && me.error.status === 401));
 
-  // A quest's link: before a name is chosen it shows what the quest is, after that it joins at once.
+  // A quest's or crew's link: before a name is chosen it shows what it is, after that it joins at once.
   const preview = useQuery({
-    queryKey: ['invite', invite],
-    queryFn: () => previewInvite(invite!),
-    enabled: invite !== null && signedOut,
+    queryKey: ['invite', invite?.kind, invite?.code],
+    queryFn: () => previewInvite(invite!.code),
+    enabled: invite?.kind === 'quest' && signedOut,
+    retry: false,
+  });
+  const crewPreview = useQuery({
+    queryKey: ['crew-invite', invite?.code],
+    queryFn: () => previewCrewInvite(invite!.code),
+    enabled: invite?.kind === 'crew' && signedOut,
     retry: false,
   });
 
@@ -130,14 +149,21 @@ export function App() {
   }
 
   const join = useMutation({
-    mutationFn: joinInvite,
-    onSuccess: async (quest) => {
+    mutationFn: async (link: NonNullable<typeof invite>) => {
+      if (link.kind === 'crew') return { crew: await joinCrew(link.code) };
+      return { quest: await joinInvite(link.code) };
+    },
+    onSuccess: async ({ quest, crew }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: questsKey }),
-        queryClient.invalidateQueries({ queryKey: crewKey }),
+        queryClient.invalidateQueries({ queryKey: crewsKey }),
       ]);
-      setSelectedId(quest.id);
-      map?.flyTo({ center: [quest.longitude, quest.latitude], zoom: 15 });
+      if (quest) {
+        setSelectedId(quest.id);
+        map?.flyTo({ center: [quest.longitude, quest.latitude], zoom: 15 });
+      }
+      // A crew someone just joined is the one they want to see.
+      if (crew) showCrew(crew.id);
       leaveInvite();
     },
   });
@@ -160,6 +186,7 @@ export function App() {
         {quest.isMine && (
           <MakerActions
             quest={quest}
+            crewName={crews.data?.find((crew) => crew.id === quest.crewId)?.name ?? null}
             onEdit={() => setMode({ kind: 'form', quest, place: { latitude: quest.latitude, longitude: quest.longitude, address: quest.address } })}
             onRemoved={() => setSelectedId(null)}
           />
@@ -212,7 +239,7 @@ export function App() {
         })));
 
   let bottom = null;
-  if (signedOut) bottom = <WelcomeCard invite={preview.data} />;
+  if (signedOut) bottom = <WelcomeCard invite={preview.data} crewInvite={crewPreview.data} />;
   else if (join.isError)
     bottom = (
       <div className="w-full max-w-sm border-t-4 border-accent bg-night p-4">
@@ -267,6 +294,10 @@ export function App() {
           onOpenProfile={() => setProfileOpen(true)}
           doneCount={doneCount}
           onToggleHidden={() => toggleHidden.mutate()}
+          crews={crews.data ?? []}
+          crewId={crewId}
+          onShowCrew={showCrew}
+          onOpenCrews={() => setCrewsOpen(true)}
           onLocate={() => find((place) => map?.flyTo({ center: [place.longitude, place.latitude], zoom: 15 }))}
         />
       )}
@@ -281,7 +312,9 @@ export function App() {
       {mode.kind === 'form' && (
         <QuestForm
           quest={mode.quest}
-          crew={crew.data ?? []}
+          crews={crews.data ?? []}
+          crewId={crewId}
+          meId={me.data!.id}
           place={mode.place}
           onDone={(saved) => {
             setSelectedId(saved.id);
@@ -292,6 +325,7 @@ export function App() {
       )}
       {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
       {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
+      {crewsOpen && me.data && <CrewsSheet meId={me.data.id} openCrewId={crewId} onClose={() => setCrewsOpen(false)} />}
     </main>
   );
 }

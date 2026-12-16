@@ -88,15 +88,21 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
 - `PATCH /me` changes only the fields that are sent, so an older app never clears a newer field.
 - **Quests** belong to their maker; only the maker changes or removes one (`PUT`/`DELETE /quests/{id}`), and anyone
   else gets 404. The pin is the place; the address is a line to help find it. Points come from `QuestRules.Points`.
-- **Sharing**: every quest has a secret link (`/q/{code}`, `ShareCodes`). Anyone with it sees what the quest is
-  (`GET /invites/{code}`, no login); joining (`POST /invites/{code}/join`) lets them see it and puts maker and joiner in
-  each other's crew (`CrewMember`, a row each way, at most `CrewRules.MaxMembers`). The maker then picks who sees a new
-  quest from the crew (`QuestRequest.InviteeIds`, left out on a change keeps who sees it). Removing someone from a crew
-  ends it both ways, with every quest the two sent each other. Only the maker gets the code.
+- **Crews**: a crew is a named group (`Crew`, `CrewMembership`); someone can be in up to `CrewRules.MaxCrewsPerPerson`,
+  each with at most `CrewRules.MaxMembers`. Its captain renames it and takes people out; anyone leaves, which takes
+  their quests in that crew and their invitations there along (`CrewMembers.LeaveAsync`, also used when an account
+  goes), passes the captaincy to the longest member and ends a crew nobody is left in. Every crew has a secret link
+  (`/c/{code}`, `GET /crew-invites/{code}` without login, `POST …/join`) that every member may share.
+- **Sharing**: every quest belongs to one crew (`Quest.CrewId`, fixed once made; left out, the first crew the maker
+  joined, or a new one named after them). It is for the whole crew (`ForWholeCrew`, also who joins later) or for
+  invitees from that crew. A quest's secret link (`/q/{code}`, `ShareCodes`, only the maker gets the code) shows what
+  it is without login (`GET /invites/{code}`); joining (`POST /invites/{code}/join`) puts someone in its crew and, for
+  a quest for some people, among them.
 - **Completing**: the first invitee to tick a quest off earns its points (`POST /quests/{id}/complete`); it is then
   done for everyone who sees it. `Quest.CompletedById` is a concurrency token, so two at once cannot both earn it. The
   maker cannot complete their own quest, and can open it again (`/reopen`), which takes back exactly what was earned
-  (`AwardedPoints`). Points are a sum on `User`, so removing a done quest keeps them. Ranks follow from points in the
+  (`AwardedPoints`). Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
+  leaderboard), so removing a done quest keeps them. Ranks follow from points in the
   web app (`lib/ranks.ts`).
 - **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):
   Photon sends no CORS headers, and this way it never sees who searches.
@@ -111,7 +117,7 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   person. `src/types/api.ts` mirrors the C# records.
 - The session key lives in localStorage (`lib/session.ts`): a guest has no other way back in.
 - The app is installable (`public/manifest.webmanifest` and the Apple tags in `index.html`), without a service
-  worker: it needs a connection anyway. `/q/*` and `/privacy` are rewritten to `index.html` in `render.yaml`.
+  worker: it needs a connection anyway. `/q/*`, `/c/*` and `/privacy` are rewritten to `index.html` in `render.yaml`.
 - Map pins are React content in MapLibre markers (`MapView`), so they stay real buttons.
 
 ## Commands

@@ -23,12 +23,14 @@ const texts = {
 
 type Props = {
   quest: Quest;
+  /** The name of the quest's crew, said when the whole crew sees it. */
+  crewName: string | null;
   onEdit: () => void;
   onRemoved: () => void;
 };
 
 /** Who sees the quest and what the maker can do with it; removing asks once more, in place. */
-export function MakerActions({ quest, onEdit, onRemoved }: Props) {
+export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
@@ -60,7 +62,7 @@ export function MakerActions({ quest, onEdit, onRemoved }: Props) {
             ))}
           </span>
         )}
-        <p>{seenByLine(quest.invitees, locale)}</p>
+        <p>{seenByLine(quest.invitees, quest.forWholeCrew ? (crewName ?? '') : null, locale)}</p>
       </div>
       <FormError error={remove.error ?? reopen.error} />
       {confirming === 'remove' && (
@@ -75,7 +77,7 @@ export function MakerActions({ quest, onEdit, onRemoved }: Props) {
       )}
       {confirming === null && (
         <div className="mt-1 flex flex-wrap gap-2">
-          {quest.shareCode && <ShareButton title={quest.title} code={quest.shareCode} />}
+          {quest.shareCode && <ShareButton kind="quest" title={quest.title} code={quest.shareCode} />}
           <Button variant="quiet" onClick={onEdit}>
             {t(texts.edit)}
           </Button>

@@ -1,7 +1,7 @@
-import { Eye, EyeOff, LocateFixed } from 'lucide-react';
+import { Eye, EyeOff, LocateFixed, Users } from 'lucide-react';
 import { localized, useText } from '../i18n/locale';
 import { appName } from '../lib/app';
-import type { Me } from '../types/api';
+import type { Crew, Me } from '../types/api';
 import { Avatar } from './account/Avatar';
 import { LanguageSwitch } from './LanguageSwitch';
 
@@ -11,6 +11,9 @@ const texts = {
   hideDone: localized({ en: 'Hide done ({count})', nl: 'Verberg gedaan ({count})' }),
   showDone: localized({ en: 'Show done ({count})', nl: 'Toon gedaan ({count})' }),
   locate: localized({ en: 'Show where I am', nl: 'Toon waar ik ben' }),
+  crews: localized({ en: 'Crews', nl: 'Crews' }),
+  shownCrew: localized({ en: 'Crew on the map', nl: 'Crew op de kaart' }),
+  allCrews: localized({ en: 'All crews', nl: 'Alle crews' }),
 };
 
 type Props = {
@@ -20,10 +23,15 @@ type Props = {
   doneCount: number;
   onToggleHidden: () => void;
   onLocate: () => void;
+  crews: Crew[];
+  /** The crew the map shows, or null for all. */
+  crewId: string | null;
+  onShowCrew: (id: string | null) => void;
+  onOpenCrews: () => void;
 };
 
 /** The name of the app, and on the right the person's own square and points once they play (the language until then). */
-export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate }: Props) {
+export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate, crews, crewId, onShowCrew, onOpenCrews }: Props) {
   const t = useText();
   const hidden = me?.hideCompleted ?? false;
 
@@ -31,6 +39,21 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate 
     <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex flex-col items-start gap-2">
         <h1 className="title pointer-events-auto bg-night px-3 py-1.5 text-xl">{appName}</h1>
+        {me && crews.length > 1 && (
+          <select
+            aria-label={t(texts.shownCrew)}
+            value={crewId ?? ''}
+            onChange={(event) => onShowCrew(event.target.value || null)}
+            className="pointer-events-auto min-h-11 max-w-48 cursor-pointer truncate bg-night px-3 text-[15px] font-semibold text-on-night"
+          >
+            <option value="">{t(texts.allCrews)}</option>
+            {crews.map((crew) => (
+              <option key={crew.id} value={crew.id}>
+                {crew.name}
+              </option>
+            ))}
+          </select>
+        )}
         {me && doneCount > 0 && (
           <button
             type="button"
@@ -55,6 +78,17 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate 
           </button>
         ) : (
           <LanguageSwitch />
+        )}
+        {me && (
+          <button
+            type="button"
+            onClick={onOpenCrews}
+            aria-label={t(texts.crews)}
+            title={t(texts.crews)}
+            className="grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
+          >
+            <Users size={20} aria-hidden="true" />
+          </button>
         )}
         {me && 'geolocation' in navigator && (
           <button

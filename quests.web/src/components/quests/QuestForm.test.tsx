@@ -17,7 +17,7 @@ describe('QuestForm', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
-          <QuestForm crew={[]} place={{ latitude: 50.89, longitude: 6.02, address: 'Hoofdstraat 1, Landgraaf' }} onDone={onDone} onClose={() => {}} />
+          <QuestForm crews={[]} crewId={null} meId="me" place={{ latitude: 50.89, longitude: 6.02, address: 'Hoofdstraat 1, Landgraaf' }} onDone={onDone} onClose={() => {}} />
         </LocaleContext>
       </QueryClientProvider>,
     );
@@ -38,6 +38,7 @@ describe('QuestForm', () => {
       longitude: 6.02,
       address: 'Hoofdstraat 1, Landgraaf',
       points: 100,
+      forWholeCrew: false,
       inviteeIds: [],
     });
     expect(onDone).toHaveBeenCalledWith(saved);
@@ -46,23 +47,45 @@ describe('QuestForm', () => {
   it('sends it to the people picked from the crew', async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
     vi.stubGlobal('fetch', fetch);
-    const crew = [
-      { id: 'sam', name: 'Sam', colour: 'Teal' as const, emoji: null },
-      { id: 'alex', name: 'Alex', colour: 'Blue' as const, emoji: null },
-    ];
+    const member = (id: string, name: string) => ({ id, name, colour: 'Teal' as const, emoji: null, points: 0, isCaptain: false });
+    const crews = [{ id: 'family', name: 'Family', isCaptain: true, joinCode: 'AbC-12_xyz90', members: [member('me', 'Jess'), member('sam', 'Sam'), member('alex', 'Alex')] }];
 
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
-          <QuestForm crew={crew} place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+          <QuestForm crews={crews} crewId={null} meId="me" place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
         </LocaleContext>
       </QueryClientProvider>,
     );
 
     await userEvent.type(screen.getByLabelText('What is the quest?'), 'Walk the dog');
+    expect(screen.queryByRole('checkbox', { name: 'Jess' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Only who I pick' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Alex' }));
     await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
 
-    expect(JSON.parse(fetch.mock.calls[0][1].body).inviteeIds).toEqual(['alex']);
+    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(body).toMatchObject({ crewId: 'family', forWholeCrew: false, inviteeIds: ['alex'] });
+  });
+
+  it('goes to the whole crew the map shows, or another one picked', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    const crew = (id: string, name: string) => ({ id, name, isCaptain: true, joinCode: 'AbC-12_xyz90', members: [] });
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crews={[crew('family', 'Family'), crew('work', 'Work')]} crewId="work" meId="me" place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('radio', { name: /Everyone in Work/ })).toBeChecked();
+    await userEvent.type(screen.getByLabelText('What is the quest?'), 'Cake on Friday');
+    await userEvent.selectOptions(screen.getByLabelText('Crew'), 'Family');
+    await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ crewId: 'family', forWholeCrew: true, inviteeIds: [] });
   });
 });

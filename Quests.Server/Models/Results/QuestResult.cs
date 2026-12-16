@@ -14,6 +14,9 @@ public sealed record QuestResult(
     string? Address,
     int Points,
     PersonResult Maker,
+    Guid CrewId,
+    /// <summary>Everyone in the crew sees it; <see cref="Invitees"/> is then empty.</summary>
+    bool ForWholeCrew,
     bool IsMine,
     /// <summary>Only for the maker: the code in the quest's link.</summary>
     string? ShareCode,

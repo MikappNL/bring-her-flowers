@@ -15,7 +15,8 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Quest> Quests => Set<Quest>();
     public DbSet<QuestInvitee> QuestInvitees => Set<QuestInvitee>();
-    public DbSet<CrewMember> CrewMembers => Set<CrewMember>();
+    public DbSet<Crew> Crews => Set<Crew>();
+    public DbSet<CrewMembership> CrewMemberships => Set<CrewMembership>();
     public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -52,6 +53,8 @@ public sealed class ApplicationDbContext : DbContext
             quest.HasIndex(q => q.CompletedById);
             quest.HasOne(q => q.CompletedBy).WithMany().HasForeignKey(q => q.CompletedById).OnDelete(DeleteBehavior.SetNull);
             quest.Ignore(q => q.IsCompleted);
+            quest.HasIndex(q => q.CrewId);
+            quest.HasOne(q => q.Crew).WithMany().HasForeignKey(q => q.CrewId).OnDelete(DeleteBehavior.Cascade);
             quest.HasMany(q => q.Invitees).WithOne().HasForeignKey(i => i.QuestId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -71,12 +74,22 @@ public sealed class ApplicationDbContext : DbContext
             code.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<CrewMember>(member =>
+        modelBuilder.Entity<Crew>(crew =>
         {
-            member.HasIndex(m => new { m.UserId, m.MemberId }).IsUnique();
-            member.HasIndex(m => m.MemberId);
-            member.HasOne<User>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
-            member.HasOne(m => m.Member).WithMany().HasForeignKey(m => m.MemberId).OnDelete(DeleteBehavior.Cascade);
+            crew.Property(c => c.Name).HasMaxLength(Crew.NameMaxLength);
+            crew.Property(c => c.JoinCode).HasMaxLength(ShareCodes.Length);
+            crew.HasIndex(c => c.JoinCode).IsUnique();
+            crew.HasIndex(c => c.CaptainId);
+            // The captain passes on in code before an account goes (MeService), so the database refuses a crew without one.
+            crew.HasOne<User>().WithMany().HasForeignKey(c => c.CaptainId).OnDelete(DeleteBehavior.Restrict);
+            crew.HasMany(c => c.Members).WithOne().HasForeignKey(m => m.CrewId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CrewMembership>(member =>
+        {
+            member.HasIndex(m => new { m.CrewId, m.UserId }).IsUnique();
+            member.HasIndex(m => m.UserId);
+            member.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

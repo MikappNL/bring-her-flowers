@@ -4,7 +4,7 @@ import { createQuest, updateQuest } from '../../api/quests';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
 import { questKindIcons, questKindNames, questKinds, questPoints } from '../../lib/questKinds';
-import { QuestKind, type Person, type Quest, type QuestRequest } from '../../types/api';
+import { QuestKind, type Crew, type Quest, type QuestRequest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
@@ -25,8 +25,17 @@ const texts = {
   pointsUnit: localized({ en: 'points', nl: 'punten' }),
   seenBy: localized({ en: 'Who sees it?', nl: 'Wie ziet hem?' }),
   noCrew: localized({
-    en: 'Only you for now. Once it is on the map, share its link with who should do it.',
-    nl: 'Voor nu alleen jij. Staat hij op de kaart, deel dan de link met wie hem moet doen.',
+    en: 'Only you for now. Once it is on the map, share its link: whoever opens it joins your new crew.',
+    nl: 'Voor nu alleen jij. Staat hij op de kaart, deel dan de link: wie hem opent, komt in je nieuwe crew.',
+  }),
+  crew: localized({ en: 'Crew', nl: 'Crew' }),
+  inCrew: localized({ en: 'In {crew}', nl: 'In {crew}' }),
+  wholeCrew: localized({ en: 'Everyone in {crew}', nl: 'Iedereen in {crew}' }),
+  wholeCrewHint: localized({ en: 'Also who joins later.', nl: 'Ook wie er later bij komt.' }),
+  picked: localized({ en: 'Only who I pick', nl: 'Alleen wie ik kies' }),
+  alone: localized({
+    en: 'Nobody else is in this crew yet. Share the quest, or the crew under Crews.',
+    nl: 'Er zit nog niemand anders in deze crew. Deel de quest, of de crew onder Crews.',
   }),
   create: localized({ en: 'Drop the quest', nl: 'Zet de quest neer' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
@@ -35,14 +44,17 @@ const texts = {
 type Props = {
   /** The quest to change; without it a new one is made at `place`. */
   quest?: Quest;
-  /** The people this quest can go to; someone new joins through the quest's link. */
-  crew: Person[];
+  /** The crews a quest can go to; someone new joins through the quest's or the crew's link. */
+  crews: Crew[];
+  /** The crew the map shows, where a new quest goes unless another is picked. */
+  crewId: string | null;
+  meId: string;
   place: { latitude: number; longitude: number; address: string | null };
   onDone: (quest: Quest) => void;
   onClose: () => void;
 };
 
-export function QuestForm({ quest, crew, place, onDone, onClose }: Props) {
+export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDone, onClose }: Props) {
   const t = useText();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(quest?.title ?? '');
@@ -50,7 +62,11 @@ export function QuestForm({ quest, crew, place, onDone, onClose }: Props) {
   const [description, setDescription] = useState(quest?.description ?? '');
   const [address, setAddress] = useState(quest?.address ?? place.address ?? '');
   const [points, setPoints] = useState(quest?.points ?? 25);
+  const [crewId, setCrewId] = useState<string | undefined>(quest?.crewId ?? shownCrewId ?? crews[0]?.id);
+  const [forWholeCrew, setForWholeCrew] = useState(quest?.forWholeCrew ?? crews.length > 0);
   const [inviteeIds, setInviteeIds] = useState<string[]>(quest?.invitees.map((person) => person.id) ?? []);
+  const crew = crews.find((option) => option.id === crewId);
+  const others = crew?.members.filter((member) => member.id !== meId) ?? [];
 
   function toggle(id: string) {
     setInviteeIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
@@ -74,7 +90,10 @@ export function QuestForm({ quest, crew, place, onDone, onClose }: Props) {
       longitude: quest?.longitude ?? place.longitude,
       address: address || null,
       points,
-      inviteeIds,
+      // The crew is fixed once a quest is made.
+      crewId: quest ? undefined : crewId,
+      forWholeCrew,
+      inviteeIds: forWholeCrew ? [] : inviteeIds,
     });
   }
 
@@ -141,23 +160,65 @@ export function QuestForm({ quest, crew, place, onDone, onClose }: Props) {
         </fieldset>
         <fieldset>
           <legend className="mb-2 text-[15px] text-on-night-muted">{t(texts.seenBy)}</legend>
-          {crew.length === 0 ? (
+          {!crew ? (
             <p className="text-[15px]">{t(texts.noCrew)}</p>
           ) : (
-            <div className="flex flex-wrap gap-2">
-              {crew.map((person) => {
-                const picked = inviteeIds.includes(person.id);
-                return (
-                  <label
-                    key={person.id}
-                    className={`flex min-h-11 cursor-pointer items-center gap-2 border py-1 pr-3 pl-1 has-focus-visible:outline-3 has-focus-visible:outline-accent ${picked ? 'border-accent bg-night-raised' : 'border-night-line'}`}
-                  >
-                    <input type="checkbox" checked={picked} onChange={() => toggle(person.id)} className="sr-only" />
-                    <Avatar name={person.name} colour={person.colour} emoji={person.emoji} className="size-8 text-lg" />
-                    {person.name}
+            <div className="flex flex-col gap-3">
+              {quest || crews.length === 1 ? (
+                <p className="text-[15px]">{t(texts.inCrew).replace('{crew}', crew.name)}</p>
+              ) : (
+                <div>
+                  <label htmlFor="quest-crew" className="mb-1 block text-[15px] text-on-night-muted">
+                    {t(texts.crew)}
                   </label>
-                );
-              })}
+                  <select
+                    id="quest-crew"
+                    value={crew.id}
+                    onChange={(event) => {
+                      setCrewId(event.target.value);
+                      setInviteeIds([]);
+                    }}
+                    className="min-h-12 w-full border border-night-line bg-night-raised px-3 text-base text-on-night focus-visible:border-accent"
+                  >
+                    {crews.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input type="radio" name="audience" checked={forWholeCrew} onChange={() => setForWholeCrew(true)} className="size-5 shrink-0 accent-accent" />
+                <span>
+                  {t(texts.wholeCrew).replace('{crew}', crew.name)}
+                  <span className="block text-[15px] text-on-night-muted">{t(texts.wholeCrewHint)}</span>
+                </span>
+              </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input type="radio" name="audience" checked={!forWholeCrew} onChange={() => setForWholeCrew(false)} className="size-5 shrink-0 accent-accent" />
+                {t(texts.picked)}
+              </label>
+              {!forWholeCrew &&
+                (others.length === 0 ? (
+                  <p className="text-[15px] text-on-night-muted">{t(texts.alone)}</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {others.map((person) => {
+                      const picked = inviteeIds.includes(person.id);
+                      return (
+                        <label
+                          key={person.id}
+                          className={`flex min-h-11 cursor-pointer items-center gap-2 border py-1 pr-3 pl-1 has-focus-visible:outline-3 has-focus-visible:outline-accent ${picked ? 'border-accent bg-night-raised' : 'border-night-line'}`}
+                        >
+                          <input type="checkbox" checked={picked} onChange={() => toggle(person.id)} className="sr-only" />
+                          <Avatar name={person.name} colour={person.colour} emoji={person.emoji} className="size-8 text-lg" />
+                          {person.name}
+                        </label>
+                      );
+                    })}
+                  </div>
+                ))}
             </div>
           )}
         </fieldset>

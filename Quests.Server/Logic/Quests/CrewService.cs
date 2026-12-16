@@ -1,6 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
+using Quests.Server.Data.Entities;
+using Quests.Server.Helpers.Exceptions;
+using Quests.Server.Helpers.Localization;
 using Quests.Server.Logic.Interfaces;
+using Quests.Server.Models.Requests;
 using Quests.Server.Models.Results;
 
 namespace Quests.Server.Logic.Quests;
@@ -16,30 +20,89 @@ public sealed class CrewService
         _currentUser = currentUser;
     }
 
-    public async Task<List<PersonResult>> ListAsync(CancellationToken ct)
+    /// <summary>Every crew the person is in, oldest first, each with its members by points.</summary>
+    public async Task<List<CrewResult>> ListAsync(CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
-        return await _db.CrewMembers.AsNoTracking()
-            .Where(m => m.UserId == userId)
-            .OrderBy(m => m.Member!.Name)
-            .Select(m => new PersonResult(m.Member!.Id, m.Member.Name, m.Member.Colour, m.Member.Emoji))
+        return await Project(_db.Crews.AsNoTracking().Where(c => c.Members.Any(m => m.UserId == userId)), userId)
             .ToListAsync(ct);
     }
 
-    /// <summary>Ends a crew both ways, and with it every quest the two sent each other.</summary>
-    public async Task RemoveAsync(Guid memberId, CancellationToken ct)
+    public async Task<CrewResult> CreateAsync(CrewRequest request, CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
-        var rows = await _db.CrewMembers
-            .Where(m => (m.UserId == userId && m.MemberId == memberId) || (m.UserId == memberId && m.MemberId == userId))
-            .ToListAsync(ct);
-        var shared = await _db.QuestInvitees
-            .Where(i => _db.Quests.Any(q => q.Id == i.QuestId
-                && ((q.MakerId == userId && i.UserId == memberId) || (q.MakerId == memberId && i.UserId == userId))))
-            .ToListAsync(ct);
+        if (await _db.CrewMemberships.CountAsync(m => m.UserId == userId, ct) >= CrewRules.MaxCrewsPerPerson)
+            throw new RuleException(Messages.TooManyCrews);
 
-        _db.CrewMembers.RemoveRange(rows);
-        _db.QuestInvitees.RemoveRange(shared);
+        var crew = new Crew(CrewRules.CleanName(request.Name)!, userId);
+        _db.Crews.Add(crew);
+        _db.CrewMemberships.Add(new CrewMembership(crew.Id, userId));
+        await _db.SaveChangesAsync(ct);
+        return await GetAsync(crew.Id, userId, ct);
+    }
+
+    public async Task<CrewResult> RenameAsync(Guid crewId, CrewRequest request, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var crew = await RequireMemberAsync(crewId, userId, ct);
+        if (crew.CaptainId != userId) throw new ForbiddenException(Messages.OnlyCaptain);
+
+        crew.Rename(CrewRules.CleanName(request.Name)!);
+        await _db.SaveChangesAsync(ct);
+        return await GetAsync(crew.Id, userId, ct);
+    }
+
+    /// <summary>Anyone leaves a crew; only its captain takes someone else out.</summary>
+    public async Task RemoveMemberAsync(Guid crewId, Guid memberId, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var crew = await RequireMemberAsync(crewId, userId, ct);
+        if (memberId != userId && crew.CaptainId != userId) throw new ForbiddenException(Messages.OnlyCaptain);
+        if (!await _db.CrewMemberships.AnyAsync(m => m.CrewId == crewId && m.UserId == memberId, ct))
+            throw new EntityNotFoundException(Messages.CrewNotFound);
+
+        await CrewMembers.LeaveAsync(_db, crew, memberId, ct);
         await _db.SaveChangesAsync(ct);
     }
+
+    public async Task<CrewInvitePreview> PreviewAsync(string code, CancellationToken ct) =>
+        await _db.Crews.AsNoTracking()
+            .Where(c => c.JoinCode == code)
+            .Select(c => new CrewInvitePreview(
+                c.Name,
+                _db.Users.Where(u => u.Id == c.CaptainId).Select(u => new PersonResult(u.Id, u.Name, u.Colour, u.Emoji)).Single(),
+                c.Members.Count))
+            .SingleOrDefaultAsync(ct)
+        ?? throw new EntityNotFoundException(Messages.CrewNotFound);
+
+    public async Task<CrewResult> JoinAsync(string code, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var crew = await _db.Crews.SingleOrDefaultAsync(c => c.JoinCode == code, ct)
+                   ?? throw new EntityNotFoundException(Messages.CrewNotFound);
+        await CrewMembers.JoinAsync(_db, crew, userId, ct);
+        await _db.SaveChangesAsync(ct);
+        return await GetAsync(crew.Id, userId, ct);
+    }
+
+    private async Task<Crew> RequireMemberAsync(Guid crewId, Guid userId, CancellationToken ct) =>
+        await _db.Crews.SingleOrDefaultAsync(c => c.Id == crewId && c.Members.Any(m => m.UserId == userId), ct)
+        ?? throw new EntityNotFoundException(Messages.CrewNotFound);
+
+    private async Task<CrewResult> GetAsync(Guid crewId, Guid userId, CancellationToken ct) =>
+        await Project(_db.Crews.AsNoTracking().Where(c => c.Id == crewId), userId).SingleAsync(ct);
+
+    private static IQueryable<CrewResult> Project(IQueryable<Crew> crews, Guid userId) =>
+        crews
+            .OrderBy(c => c.CreatedOn)
+            .Select(c => new CrewResult(
+                c.Id,
+                c.Name,
+                c.CaptainId == userId,
+                c.JoinCode,
+                c.Members
+                    .OrderByDescending(m => m.Points)
+                    .ThenBy(m => m.User!.Name)
+                    .Select(m => new CrewMemberResult(m.User!.Id, m.User.Name, m.User.Colour, m.User.Emoji, m.Points, m.UserId == c.CaptainId))
+                    .ToList()));
 }
