@@ -1,18 +1,36 @@
 import type { PoiKind } from './poi';
 
 /*
- * Questpin's own map icons, drawn on a 24-unit grid with round 2-unit lines like the rest of the app. They are SVG
- * path data, so the map can draw them on a canvas with Path2D in the colours of its theme.
+ * Questpin's own map icons on a 24-unit grid: solid shapes (`fill`) with bold lines (`line`), so they read at a glance
+ * on a small tile. They are SVG path data, so the map draws them on a canvas with Path2D in its theme's colours.
  */
-export const poiIcons: Record<PoiKind, string> = {
-  supermarket: 'M2.5 5h2.5l2.2 10.5h10.3l2.3-7.5H6 M9 19.5a1 1 0 1 0 0.01 0 M16.5 19.5a1 1 0 1 0 0.01 0',
-  florist: 'M12 21.5V12 M12 17.5c-2.8 0-4.8-1.6-5-4 2.8 0 4.8 1.6 5 4z M7.5 3.5l2.5 2 2-2.5 2 2.5 2.5-2V8a4.5 4.5 0 0 1-9 0z',
-  luxury: 'M6.5 4h11l3.5 5-9 11.5L3 9z M3 9h18 M9 4l-0.5 5L12 20.5 15.5 9 15 4',
-  adult: 'M8 2.5h5.5v11l5.3 3.3c1.4.9 2.2 1.9 2.2 3.2v1H13l-1.6-2.3L11 21H8.5L8 18z',
-  food: 'M6.5 3v5.5a2.5 2.5 0 0 0 5 0V3 M9 11v10 M16.5 21V3c2.2 1.2 3 4.5 3 8h-3',
-  drink: 'M4.5 9h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z M15.5 10.5h1.8a2.5 2.5 0 0 1 0 5h-1.8 M8 3.5v2.5 M12 3.5v2.5',
-  sight: 'M2.5 9.5 12 3l9.5 6.5z M5 21V12.5 M9.7 21V12.5 M14.3 21V12.5 M19 21V12.5 M2.5 21h19',
-  worship: 'M12 1.5v3.5 M10.3 3h3.4 M7.5 10.5 12 5l4.5 5.5 M8.5 10.5V21 M15.5 10.5V21 M4.5 21h15 M10.5 21v-4a1.5 1.5 0 0 1 3 0v4',
-  green: 'M12 21.5V16 M12 2.5l6.5 8.5h-3l3.5 5H5l3.5-5h-3z',
-  peak: 'M1.5 20.5 8.5 7l4.2 7.5L15.5 10l7 10.5z M6.3 11.3l2.2 1.5 2-1.6',
+export const poiIcons: Record<PoiKind, { fill?: string; line?: string }> = {
+  supermarket: {
+    fill: 'M5.5 7h15l-2.6 8.5H7.3z M8.8 19.5a1.8 1.8 0 1 0 0.01 0z M16.8 19.5a1.8 1.8 0 1 0 0.01 0z',
+    line: 'M2.5 4.5h2.4L7.3 15.5h10.6',
+  },
+  florist: {
+    fill: 'M7 3.5l2.7 2.2L12 3l2.3 2.7L17 3.5V8a5 5 0 0 1-10 0z M12 17.5c-3 0-5.2-1.7-5.4-4.3 3 0 5.2 1.7 5.4 4.3z',
+    line: 'M12 12v9.5',
+  },
+  luxury: { fill: 'M6.5 4h11l4 5.2L12 21 2.5 9.2z' },
+  adult: { fill: 'M7.5 2h6.5v11.2l5.2 3.2c1.5.9 2.3 2 2.3 3.3V21h-8.2l-1.4-2.2-.5 2.2H7.9L7.5 18z' },
+  food: {
+    fill: 'M16 2.5c2.8 1.2 4 5 4 9h-2.5V21.5H15V3z',
+    line: 'M4.5 3v5 M11.5 3v5 M4.5 8a3.5 3.5 0 0 0 7 0 M8 3v5 M8 11.5v10',
+  },
+  drink: {
+    fill: 'M4 9h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 13.5z',
+    line: 'M16 10.5h1.5a2.6 2.6 0 0 1 0 5.2H16 M7.5 3v3 M12.5 3v3',
+  },
+  sight: {
+    fill: 'M2 9.5 12 2.5l10 7z M2 19.5h20V22H2z',
+    line: 'M5.5 12.5v5 M10 12.5v5 M14 12.5v5 M18.5 12.5v5',
+  },
+  worship: {
+    fill: 'M7.5 11 12 5l4.5 6v10.5h-3.2v-4a1.3 1.3 0 0 0-2.6 0v4H7.5z',
+    line: 'M12 1v4 M10.2 2.7h3.6 M4 21.5h16',
+  },
+  green: { fill: 'M12 2l7 9.5h-3.2l3.7 5.5h-15l3.7-5.5H5z', line: 'M12 16.5v5.5' },
+  peak: { fill: 'M1 21 8.5 6.5l4.3 7.5 2.9-4.5L23 21z' },
 };

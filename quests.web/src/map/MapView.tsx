@@ -6,7 +6,8 @@ import { useMapTheme } from '../hooks/useMapTheme';
 import { questMapStyle } from './mapStyle';
 import { drawPoiIcon } from './drawPoiIcon';
 import { mapThemes } from './palette';
-import { readPoiImageId } from './poi';
+import { poiKinds, poiImageId, type PoiKind } from './poi';
+import type { MapPalette } from './palette';
 
 // MapLibre finds its worker next to its own file, which Vite's bundling moves; this points it at Vite's copy.
 setWorkerUrl(workerUrl);
@@ -52,11 +53,9 @@ export function MapView({ center, zoom, markers, label, onReady }: Props) {
       attributionControl: { compact: true },
     });
     created.touchZoomRotate.disableRotation();
-    // Our icons are drawn when the map first needs one, in the colours its name carries, so no sprite sheet is needed.
-    created.on('styleimagemissing', ({ id }) => {
-      const icon = readPoiImageId(id);
-      if (icon && !created.hasImage(id)) created.addImage(id, drawPoiIcon(icon), { pixelRatio: 2 });
-    });
+    // Our icons are drawn on a canvas, so no sprite sheet is needed. They go in before the tiles are laid out: a
+    // symbol laid out while its icon was missing stays without it.
+    created.on('style.load', () => addPoiIcons(created, mapThemes[shownTheme.current]));
     setMap(created);
     onReady?.(created);
     return () => created.remove();
@@ -67,6 +66,7 @@ export function MapView({ center, zoom, markers, label, onReady }: Props) {
   useEffect(() => {
     if (!map || shownTheme.current === theme) return;
     // Markers are our own elements on top, so only the painted map changes and every pin stays where it is.
+    addPoiIcons(map, mapThemes[theme]);
     map.setStyle(questMapStyle(mapThemes[theme]));
     shownTheme.current = theme;
   }, [map, theme]);
@@ -93,4 +93,11 @@ function MapMarkerPortal({ map, marker }: { map: MapLibreMap; marker: MapMarker 
   }, [map, element, lng, lat, anchor]);
 
   return createPortal(marker.content, element);
+}
+
+function addPoiIcons(map: MapLibreMap, palette: MapPalette) {
+  for (const kind of Object.keys(poiKinds) as PoiKind[]) {
+    const id = poiImageId(kind, palette);
+    if (!map.hasImage(id)) map.addImage(id, drawPoiIcon({ kind, ink: palette.streetLabel, halo: palette.street }), { pixelRatio: 2 });
+  }
 }

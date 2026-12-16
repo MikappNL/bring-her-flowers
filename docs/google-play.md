@@ -70,7 +70,7 @@ Both change native parts, so they come with `versionName` 1.1 and a new store up
 | Privacy policy | `https://www.questpin.nl/privacy` |
 | App access | All functionality is available without special access: anyone starts with only a name. |
 | Ads | No ads |
-| Content rating | Category: "All other app types". No violence, sexuality, bad language, drugs or gambling. Users can interact or exchange content: yes (quests within a crew they joined by link). Shares the user's current location with others: no (a quest has the place its maker chose; the phone's own location never leaves it). No purchases. |
+| Content rating | Category: "All other app types". No violence, bad language, drugs or gambling. Sexuality: the map marks where adult shops are (OpenStreetMap's `shop=erotic`), with a small boot icon and the shop's own name only, never images or other words; answer this honestly in the IARC questionnaire, even if it gives a higher age rating. Users can interact or exchange content: yes (quests within a crew they joined by link). Shares the user's current location with others: no (a quest has the place its maker chose; the phone's own location never leaves it). No purchases. |
 | Target audience | 18 and older. Not meant for children. |
 | News app | No |
 | Government app | No |

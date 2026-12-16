@@ -32,12 +32,6 @@ export function poiImageId(kind: PoiKind, palette: MapPalette): string {
   return [imagePrefix, kind, palette.streetLabel.slice(1), palette.street.slice(1)].join('-');
 }
 
-export function readPoiImageId(id: string): { kind: PoiKind; ink: string; halo: string } | null {
-  const [prefix, kind, ink, halo] = id.split('-');
-  if (prefix !== imagePrefix || !(kind in poiKinds) || !ink || !halo) return null;
-  return { kind: kind as PoiKind, ink: `#${ink}`, halo: `#${halo}` };
-}
-
 const shown = Object.entries(poiKinds).filter(([, subclasses]) => subclasses.length > 0);
 
 export const poiSubclasses: string[] = shown.flatMap(([, subclasses]) => [...subclasses]);
