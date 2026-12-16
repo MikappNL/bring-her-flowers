@@ -48,6 +48,8 @@ public sealed class ApplicationDbContext : DbContext
             session.Property(s => s.KeyHash).HasMaxLength(64);
             session.HasIndex(s => s.KeyHash).IsUnique();
             session.HasIndex(s => s.UserId);
+            session.Property(s => s.PushToken).HasMaxLength(Session.PushTokenMaxLength);
+            session.HasIndex(s => s.PushToken);
             session.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 

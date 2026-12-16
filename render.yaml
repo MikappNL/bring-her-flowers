@@ -45,6 +45,9 @@ services:
         sync: false
       - key: Email__FromEmail
         sync: false
+      # Notifications in the Android app: the Firebase service account's JSON key. Without it they go to the log.
+      - key: Firebase__ServiceAccount
+        sync: false
       # Encrypts the secrets of authenticator apps; changing it switches every app off.
       - key: Authenticator__Key
         generateValue: true

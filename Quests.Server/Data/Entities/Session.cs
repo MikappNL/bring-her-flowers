@@ -19,6 +19,16 @@ public sealed class Session : BaseDbContent
     public DateTime ExpiresOn { get; private set; }
     public DateTime LastUsedOn { get; private set; }
 
+    /// <summary>
+    /// Where Firebase delivers notifications for the app on this device; null on the website. It lives on the session,
+    /// so signing out or deleting the account stops the notifications at once.
+    /// </summary>
+    public string? PushToken { get; private set; }
+
+    public const int PushTokenMaxLength = 512;
+
+    public void SetPushToken(string? token) => PushToken = token;
+
     public void Extend(DateTime now, DateTime expiresOn)
     {
         LastUsedOn = now;

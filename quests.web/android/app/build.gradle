@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "nl.questpin.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -43,11 +43,9 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+// Notifications go through Firebase, which needs this file from the Firebase project (docs/google-play.md). Without it
+// the app would close the moment it registers for notifications, so no build goes ahead without it.
+if (!file('google-services.json').exists()) {
+    throw new GradleException("android/app/google-services.json is missing: download it from the Firebase console (docs/google-play.md).")
 }
+apply plugin: 'com.google.gms.google-services'

@@ -46,7 +46,9 @@ Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L
   (`map/poiIcons.ts`, SVG paths drawn as square tiles on a canvas in the theme's colours, added before tiles are
   laid out), adult shops
   included: Questpin is for adults.
-- At most one moment of motion ("Quest complete"), and none for `prefers-reduced-motion`.
+- At most one moment of motion ("Quest complete"), and none for `prefers-reduced-motion`. That moment has the one
+  sound too (`lib/sound.ts`: three notes of our own in Web Audio), which a switch under the profile turns off per
+  device; a new sound needs a reason as good as that one.
 - Works at 360px wide and on a desktop; tap targets of 44px or more, visible focus.
 
 ## Code style
@@ -121,6 +123,12 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   `lib/questDone.ts`. Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
   leaderboard), so removing a done quest keeps them. Ranks follow from points in the
   web app (`lib/ranks.ts`), and each crew's leaderboard from the points earned there (`lib/leaderboard.ts`).
+- **Notifications** (the Android app only): a phone's Firebase token lives on its `Session` (`PushToken`,
+  `PUT /me/push-token`, `PushDevices`), so signing out or deleting the account stops them at once, and a token moves to
+  whoever registers it last. `QuestService` queues one in `PushQueue` when a quest is made for someone (no address
+  needed) and when someone does a maker's quest (`QuestPush`, in the reader's language); `PushSender` sends after the
+  request through `FirebasePushClient` (`Firebase:ServiceAccount`, optional: without it they go to the log) and forgets
+  tokens Firebase no longer knows.
 - **Admin** (`AdminService`, `GET /admin/stats`): counts only, never who someone is, for the one account whose address
   is `Admin:Email`; anyone else gets 404, and the web app shows the chart button only when the counts come back.
 - **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot), so it
@@ -147,7 +155,8 @@ Ooitlijst does it. Releasing and the store texts: [`docs/google-play.md`](docs/g
 
 - **One codebase.** No app-only screens; where the app differs, that is a small branch through `isApp()`.
 - **Native code stays behind `src/native/`**, each part with the website's own behaviour as fallback: the back button
-  (closes the open sheet, else puts the app away), links to other sites (the phone's browser), the share sheet.
+  (closes the open sheet, else puts the app away), links to other sites (the phone's browser), the share sheet,
+  notifications (`native/push.ts`; the status bar icon is `ic_stat_questpin`, and a build needs `google-services.json`).
   Components never import `@capacitor/*` themselves.
 - **Live updates** come from questpin.nl: every `npm run build` also builds the app's web layer into `dist/app-update`
   (`scripts/build-live-update.js`), and the app takes one built for its own `versionName` and later than its own

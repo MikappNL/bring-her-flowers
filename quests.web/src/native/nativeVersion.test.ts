@@ -7,12 +7,13 @@ import { describe, expect, it } from 'vitest';
 // calls. So this is what the native parts were at the current versionName: when it fails, raise versionName (and
 // versionCode) in android/app/build.gradle, update this list, and upload a store build once it is merged.
 const nativeParts = {
-  versionName: '1.0',
+  versionName: '1.1',
   plugins: {
     '@capacitor/android': '9.2.0',
     '@capacitor/app': '9.0.2',
     '@capacitor/browser': '9.0.2',
     '@capacitor/core': '9.2.0',
+    '@capacitor/push-notifications': '9.0.2',
     '@capacitor/share': '9.0.2',
     '@capawesome/capacitor-live-update': '9.0.2',
   },

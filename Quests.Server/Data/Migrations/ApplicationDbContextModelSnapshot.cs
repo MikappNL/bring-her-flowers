@@ -295,6 +295,10 @@ namespace Quests.Server.Data.Migrations
                     b.Property<DateTime>("LastUsedOn")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PushToken")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -302,6 +306,8 @@ namespace Quests.Server.Data.Migrations
 
                     b.HasIndex("KeyHash")
                         .IsUnique();
+
+                    b.HasIndex("PushToken");
 
                     b.HasIndex("UserId");
 
