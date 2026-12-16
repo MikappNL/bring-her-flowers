@@ -233,7 +233,7 @@ export function App() {
 
   function card(quest: Quest) {
     return (
-      <QuestCard quest={quest} tag={quest.id === 'example' ? t(texts.example) : undefined}>
+      <QuestCard quest={quest} tag={quest.id === 'example' ? t(texts.example) : undefined} onClose={() => setSelectedId(null)}>
         {quest.isMine && (
           <MakerActions
             quest={quest}
@@ -346,9 +346,10 @@ export function App() {
         markers={markers}
         onReady={setMap}
         onTap={(place) => {
-          // While placing, any spot moves the pin; otherwise only a place with an icon starts a quest, so a stray tap
-          // on the map never does.
+          // While placing, any spot moves the pin. An open card closes first, so a tap beside it never starts a quest;
+          // otherwise only a place with an icon starts one, so a stray tap on the map never does.
           if (mode.kind === 'placing') setMode({ kind: 'placing', at: place });
+          else if (mode.kind === 'browse' && selected) setSelectedId(null);
           else if (mode.kind === 'browse' && me.data && place.name) {
             setSelectedId(null);
             setMode({ kind: 'placing', at: place });
