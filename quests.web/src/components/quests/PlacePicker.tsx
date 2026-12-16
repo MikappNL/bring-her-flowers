@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { MapPin, Search } from 'lucide-react';
 import { placeAt, searchPlaces, type Place } from '../../api/places';
+import { placeAddress } from '../../lib/placeAddress';
+import type { TappedPlace } from '../../map/tappedPlace';
 import { localized, useText } from '../../i18n/locale';
 import { Button } from '../ui/Button';
 
 const texts = {
   search: localized({ en: 'Search an address or place', nl: 'Zoek een adres of plek' }),
   lead: localized({
-    en: 'Move the map until the pin is on the spot, or search above.',
-    nl: 'Schuif de kaart tot de pin op de plek staat, of zoek hierboven.',
+    en: 'Move the map or tap a spot until the pin is on it, or search above.',
+    nl: 'Schuif de kaart of tik op een plek tot de pin erop staat, of zoek hierboven.',
   }),
   here: localized({ en: 'Put it here', nl: 'Zet hem hier' }),
   cancel: localized({ en: 'Cancel', nl: 'Annuleren' }),
@@ -17,12 +19,14 @@ const texts = {
 
 type Props = {
   map: MapLibreMap;
+  /** A spot or place tapped on the map, which the pin moves to. */
+  at?: TappedPlace;
   onPick: (place: { latitude: number; longitude: number; address: string | null }) => void;
   onCancel: () => void;
 };
 
 /** Choosing the place of a new quest: the map moves under a fixed pin in the middle of the screen. */
-export function PlacePicker({ map, onPick, onCancel }: Props) {
+export function PlacePicker({ map, at, onPick, onCancel }: Props) {
   const t = useText();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[]>([]);
@@ -38,6 +42,10 @@ export function PlacePicker({ map, onPick, onCancel }: Props) {
     return () => clearTimeout(timer);
   }, [query, map]);
 
+  useEffect(() => {
+    if (at) map.easeTo({ center: [at.longitude, at.latitude], zoom: Math.max(map.getZoom(), 17) });
+  }, [at, map]);
+
   function goTo(place: Place) {
     map.jumpTo({ center: [place.longitude, place.latitude], zoom: Math.max(map.getZoom(), 16) });
     setQuery(place.label);
@@ -47,9 +55,11 @@ export function PlacePicker({ map, onPick, onCancel }: Props) {
   async function pick() {
     setPicking(true);
     const center = map.getCenter();
+    // A tapped place keeps its name as long as the pin still stands on it.
+    const name = at?.name && onSpot(map, at) ? at.name : null;
     // Without an address the quest still has its pin; the maker can type one.
     const place = await placeAt(center.lat, center.lng).catch(() => null);
-    onPick({ latitude: center.lat, longitude: center.lng, address: place?.label ?? null });
+    onPick({ latitude: center.lat, longitude: center.lng, address: placeAddress(name, place?.label ?? null) });
   }
 
   return (
@@ -99,4 +109,10 @@ export function PlacePicker({ map, onPick, onCancel }: Props) {
       </div>
     </>
   );
+}
+
+function onSpot(map: MapLibreMap, place: TappedPlace) {
+  const centre = map.project(map.getCenter());
+  const spot = map.project([place.longitude, place.latitude]);
+  return Math.hypot(centre.x - spot.x, centre.y - spot.y) < 4;
 }
