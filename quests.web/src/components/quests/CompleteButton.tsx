@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { completeQuest } from '../../api/quests';
+import { wakeSound } from '../../lib/sound';
 import { meKey } from '../../hooks/useMe';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
@@ -34,7 +35,10 @@ export function CompleteButton({ questId, onCompleted }: Props) {
   return (
     <div className="mt-3 border-t border-night-line pt-3">
       <FormError error={complete.error} />
-      <Button className="mt-1 w-full" onClick={() => complete.mutate()} disabled={complete.isPending}>
+      <Button className="mt-1 w-full" onClick={() => {
+          wakeSound();
+          complete.mutate();
+        }} disabled={complete.isPending}>
         {t(texts.done)}
       </Button>
     </div>

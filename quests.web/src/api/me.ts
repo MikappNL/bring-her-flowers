@@ -21,3 +21,4 @@ export const removePasskey = (id: string) => api<void>('DELETE', `/me/passkeys/$
 export const startPasskeySignIn = () => api<PasskeyOptions>('POST', '/auth/passkey/options');
 export const signInWithPasskey = (state: string, credentialJson: string) =>
   api<SessionResult>('POST', '/auth/passkey/sign-in', { state, credentialJson });
+export const savePushToken = (token: string) => api<void>('PUT', '/me/push-token', { token });

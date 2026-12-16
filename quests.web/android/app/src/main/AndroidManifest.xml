@@ -24,6 +24,18 @@
 
         </activity>
 
+        <!-- Notifications from Firebase: the white pin in the status bar, in pink when opened, on the channel the app
+             makes (src/native/push.ts), also for the ones that arrive before the app has run once. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_questpin" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_accent" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="quests" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

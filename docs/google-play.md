@@ -20,6 +20,14 @@ texts are English first, Dutch second, like everything people read.
   links to other sites open in the phone's browser; sharing a quest or crew opens Android's share sheet with a
   `www.questpin.nl` link (the app's own pages live on `https://localhost`). Passkeys are hidden in the app for now (see
   "After the first upload"); the mailed code and the authenticator app work.
+- **Notifications** (`native/push.ts`): after signing in the app asks once for permission and registers with Firebase
+  Cloud Messaging; the token goes to `PUT /me/push-token` and lives on that session, so signing out stops them. The
+  API sends one when a quest is made for you and when someone does your quest (`QuestPush`, `FirebasePushClient`), on
+  the channel `quests` with the phone's own sound. The status bar shows the white pin (`ic_stat_questpin`); tapping a
+  notification opens that quest, and opening the app clears the ones already there. Turning them off is Android's own
+  switch for the app.
+- **One sound** of our own plays at "Quest complete" (`lib/sound.ts`, Web Audio), on the website too; a switch under the
+  profile turns it off on that device.
 - **The API** allows the app's origin `https://localhost` (`CORS__1` in `render.yaml`).
 - **Location** is asked by the web view when the map wants it (`ACCESS_FINE_LOCATION` in the manifest) and stays on the
   phone, as on the website.
@@ -28,6 +36,17 @@ texts are English first, Dutch second, like everything people read.
 
 The **Mikapp** organisation account in Play Console (D-U-N-S 473411715), the same as Ooitlijst. An organisation account
 skips the closed test with 12 testers for 14 days that new personal accounts need.
+
+## Firebase (once, before the first build)
+
+Notifications go through Firebase Cloud Messaging (free). A build refuses to start without its file.
+
+1. In the [Firebase console](https://console.firebase.google.com), add a project "Questpin" (Google Analytics off).
+2. Add an Android app with package name `nl.questpin.app`, download `google-services.json` and put it in
+   `quests.web/android/app/`. Commit it: it only names the project, and Firebase allows only this app to use it.
+3. Project settings, Service accounts, "Generate new private key". Paste the whole JSON as `Firebase__ServiceAccount`
+   on `quests-api` in the Render dashboard, and keep the file in the password manager; it is a secret, never in git.
+   Without it the API writes notifications to its log instead.
 
 ## The first release
 
@@ -45,7 +64,10 @@ skips the closed test with 12 testers for 14 days that new personal accounts nee
    install the app from the Play Store link. Check at least: starting with a name, the map opening where you are (allow
    location), making a quest, sharing its link to WhatsApp (it must start with `https://www.questpin.nl/q/`), ticking a
    quest off, the back button with a sheet open and without, the privacy link, closing the app completely and opening
-   it again (you stay signed in), and signing in on the phone with a mailed code.
+   it again (you stay signed in), and signing in on the phone with a mailed code. For notifications, with a second
+   account on the website in the same crew: allow them on the phone, make a quest for the phone's account (a
+   notification with the white pin in the status bar), tap it (the quest opens and the notification is gone), then let
+   the phone complete a quest of the website's account and see the sound play.
 6. **App content** forms and **store listing**: see below. Upload the images from the project files
    (`quest-map/google-play/`).
 7. **Production.** Countries: all (Questpin is free and works anywhere). Promote the tested release to production and
@@ -90,13 +112,15 @@ Every answer must match the privacy page (`src/pages/PrivacyPage.tsx`); change b
 - **Not collected:** the phone's location. The map uses it on the phone only.
 - **Encrypted in transit**: yes. **Deletion can be requested**: yes, in the app under the profile, and with the web link
   `https://www.questpin.nl/privacy` ("Your choice").
-- **No** advertising, analytics or crash reporting, so no "App info and performance" and no "Device or other IDs".
+- **No** advertising, analytics or crash reporting, so no "App info and performance".
+- **Firebase Cloud Messaging** delivers notifications for Questpin, so it is a service provider, not sharing.
 
 | Data type | Required | Purpose |
 |---|---|---|
 | Personal info: name | Yes | App functionality (shown to the crews someone is in) |
 | Personal info: email address | No (only to keep the account) | Account management, app functionality (quest mails, which can be switched off) |
 | App activity: other user-generated content | Yes | App functionality (quests with their place on the map, crews, who completed what, points) |
+| Device or other IDs | No (only when notifications are allowed) | App functionality (the push token for notifications) |
 
 A passkey or an authenticator app adds no data type: Questpin keeps a passkey's public key and a device name, and an
 encrypted secret for the app; a fingerprint or face never leaves the phone.
@@ -130,6 +154,10 @@ encrypted secret for the app; a fingerprint or face never leaves the phone.
 > Start in seconds
 > All you need is a name. Add your e-mail address later to keep your account and sign in on another phone, with a code
 > by e-mail or from an authenticator app.
+>
+> Never miss a quest
+> Get a notification when someone makes a quest for you, and when someone does yours. Tap it and the quest opens on the
+> map.
 >
 > Free, without ads
 > Questpin is free, shows no ads and does not track you. Your location stays on your phone: it only opens the map where
@@ -165,6 +193,10 @@ encrypted secret for the app; a fingerprint or face never leaves the phone.
 > Zo begonnen
 > Je hebt alleen een naam nodig. Voeg later je e-mailadres toe om je account te bewaren en op een andere telefoon in te
 > loggen, met een code per e-mail of uit een authenticator-app.
+>
+> Mis geen quest
+> Je krijgt een melding als iemand een quest voor je maakt, en als iemand de jouwe doet. Tik erop en de quest opent op
+> de kaart.
 >
 > Gratis en zonder reclame
 > Questpin is gratis, toont geen reclame en volgt je niet. Je locatie blijft op je telefoon: die opent alleen de kaart
