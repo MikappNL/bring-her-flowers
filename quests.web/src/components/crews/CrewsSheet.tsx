@@ -25,7 +25,7 @@ const texts = {
     nl: 'Je zit nog in geen crew. Maak er een, of maak een quest en deel die.',
   }),
   members: localized({ en: '{count} people', nl: '{count} mensen' }),
-  captain: localized({ en: 'Captain', nl: 'Captain' }),
+  captain: localized({ en: 'Captain', nl: 'Kapitein' }),
   board: localized({ en: 'Leaderboard', nl: 'Ranglijst' }),
   points: localized({ en: '{points} pts', nl: '{points} ptn' }),
   place: localized({ en: 'Place {place}', nl: 'Plek {place}' }),

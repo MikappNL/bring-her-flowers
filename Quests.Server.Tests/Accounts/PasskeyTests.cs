@@ -118,9 +118,9 @@ public sealed class PasskeyTests
     public void The_website_is_the_relying_party()
     {
         var options = new IdentityPasskeyOptions();
-        PasskeySetup.Configure(options, new AppOptions { FrontendUrl = "https://questpin.nl" });
+        PasskeySetup.Configure(options, new AppOptions { FrontendUrl = "https://www.questpin.nl" });
 
-        Assert.Equal("questpin.nl", options.ServerDomain);
+        Assert.Equal("www.questpin.nl", options.ServerDomain);
         Assert.Equal("required", options.UserVerificationRequirement);
     }
 }
