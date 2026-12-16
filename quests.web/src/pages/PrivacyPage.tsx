@@ -29,7 +29,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
           'Everything is stored on servers of Render in Frankfurt, Germany.',
           'Our e-mails go out through Resend, an e-mail service from the United States. It receives only your address and the mail itself: a code, a note that your sign-in changed, or the title of a quest someone made for you with their name. Turn the quest mails off under your profile.',
           'The map is drawn from OpenFreeMap, with data from OpenStreetMap. Your browser asks them for map pieces, so they see your internet address, but not who you are.',
-          'An address you search for goes through our server to Photon by komoot, so they never see who searches.',
+          'An address you search for goes through our server to Photon by komoot, and if that finds nothing, to the Dutch government\'s address register (PDOK). That way they never see who searches.',
         ],
       },
       {
@@ -70,7 +70,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
           'Alles staat op servers van Render in Frankfurt, Duitsland.',
           'Onze mails gaan via Resend, een e-maildienst uit de Verenigde Staten. Die krijgt alleen je adres en de mail zelf: een code, een berichtje dat je manier van inloggen veranderde, of de titel van een quest die iemand voor je maakte, met diens naam. Zet de questmails uit onder je profiel.',
           'De kaart komt van OpenFreeMap, met gegevens van OpenStreetMap. Je browser vraagt hun om stukjes kaart, dus zij zien je internetadres, maar niet wie je bent.',
-          'Een adres dat je zoekt gaat via onze server naar Photon van komoot, zodat zij nooit zien wie er zoekt.',
+          'Een adres dat je zoekt gaat via onze server naar Photon van komoot, en als die niets vindt naar het adressenregister van de overheid (PDOK). Zo zien zij nooit wie er zoekt.',
         ],
       },
       {

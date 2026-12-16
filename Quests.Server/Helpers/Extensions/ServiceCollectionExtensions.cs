@@ -48,10 +48,9 @@ public static class ServiceCollectionExtensions
             services.AddHttpClient<IEmailClient, ResendEmailClient>(http => http.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient<PlaceSearch>(http =>
         {
-            http.BaseAddress = new Uri(PlaceSearch.BaseAddress);
             http.Timeout = TimeSpan.FromSeconds(5);
-            // Photon asks clients to say who they are.
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("Questpin/1.0");
+            // Free services ask clients to say who they are and where to find them.
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Questpin/1.0 (+https://www.questpin.nl)");
         });
     }
 }
