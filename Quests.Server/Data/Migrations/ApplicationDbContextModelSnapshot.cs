@@ -280,6 +280,15 @@ namespace Quests.Server.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<long?>("AuthenticatorLastStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("AuthenticatorOnSince")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AuthenticatorSecret")
+                        .HasColumnType("text");
+
                     b.Property<string>("Colour")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -298,6 +307,12 @@ namespace Quests.Server.Data.Migrations
                     b.Property<string>("Emoji")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<int>("FailedCodes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("FailedCodesOn")
+                        .HasColumnType("date");
 
                     b.Property<bool>("HideCompleted")
                         .HasColumnType("boolean");
@@ -324,6 +339,71 @@ namespace Quests.Server.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.UserPasskey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("AttestationObject")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<byte[]>("ClientDataJson")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("CredentialId")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<bool>("IsBackedUp")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsBackupEligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUserVerified")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("LastUpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastUsedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<byte[]>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<long>("SignCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Transports")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserPasskeys");
                 });
 
             modelBuilder.Entity("Quests.Server.Data.Entities.Crew", b =>
@@ -404,6 +484,17 @@ namespace Quests.Server.Data.Migrations
                 });
 
             modelBuilder.Entity("Quests.Server.Data.Entities.Session", b =>
+                {
+                    b.HasOne("Quests.Server.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.UserPasskey", b =>
                 {
                     b.HasOne("Quests.Server.Data.Entities.User", "User")
                         .WithMany()

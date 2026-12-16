@@ -1,4 +1,8 @@
+using Microsoft.AspNetCore.Identity;
+using Quests.Server.Data.Entities;
 using Quests.Server.Logic.Accounts;
+using Quests.Server.Logic.Authenticator;
+using Quests.Server.Logic.Passkeys;
 using Quests.Server.Logic.Email;
 using Quests.Server.Logic.Interfaces;
 using Quests.Server.Logic.Places;
@@ -19,10 +23,20 @@ public static class ServiceCollectionExtensions
         services.AddScoped<InviteService>();
         services.AddScoped<CrewService>();
         services.AddScoped<EmailCodeService>();
+        services.AddScoped<AuthenticatorService>();
+        services.AddScoped<PasskeyService>();
+        services.AddSingleton(new AuthenticatorKeys(configuration.GetSection("Authenticator").Get<AuthenticatorOptions>() ?? new AuthenticatorOptions()));
 
         var email = configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions();
         services.AddSingleton(email);
-        services.AddSingleton(configuration.GetSection("App").Get<AppOptions>() ?? new AppOptions());
+        var app = configuration.GetSection("App").Get<AppOptions>() ?? new AppOptions();
+        services.AddSingleton(app);
+
+        // Identity's passkey checks without the rest of Identity: PasskeyStore reads Questpin's own tables.
+        services.AddDataProtection();
+        services.AddIdentityCore<User>().AddUserStore<PasskeyStore>();
+        services.AddScoped<IPasskeyHandler<User>, PasskeyHandler<User>>();
+        services.Configure<IdentityPasskeyOptions>(options => PasskeySetup.Configure(options, app));
         services.AddSingleton<MailQueue>();
         services.AddHostedService<MailSender>();
         if (string.IsNullOrWhiteSpace(email.ApiKey))

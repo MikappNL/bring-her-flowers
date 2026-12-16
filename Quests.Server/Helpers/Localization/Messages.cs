@@ -134,4 +134,76 @@ public static class Messages
     public static readonly Text TooManyOpenQuests = new(
         "You have a lot of open quests already. Finish or remove a few first.",
         "Je hebt al heel veel open quests. Rond er eerst een paar af of haal ze weg.");
+
+    public static readonly Text WrongSignInCode = new(
+        "That code is not right, or it is too old. Check the latest e-mail or your authenticator app, and try again.",
+        "Die code klopt niet, of hij is te oud. Kijk in de nieuwste mail of in je authenticator-app, en probeer het opnieuw.");
+
+    public static readonly Text NeedsEmail = new(
+        "Add your e-mail address first, so there is always a way back into your account.",
+        "Voeg eerst je e-mailadres toe, zodat je altijd terug in je account kunt.");
+
+    public static readonly Text SameAddress = new(
+        "That is already your address.",
+        "Dat is al je adres.");
+
+    public static readonly Text AuthenticatorAlreadyOn = new(
+        "Signing in with an authenticator app is already on.",
+        "Inloggen met een authenticator-app staat al aan.");
+
+    public static readonly Text AuthenticatorStartAgain = new(
+        "Start setting up the app again.",
+        "Begin opnieuw met het instellen van de app.");
+
+    public static readonly Text AuthenticatorWrongCode = new(
+        "That code is not right. Check the code for Questpin in your authenticator app and try again.",
+        "Die code klopt niet. Kijk bij Questpin in je authenticator-app en probeer het opnieuw.");
+
+    public static readonly Text PasskeyLimit = new(
+        "You have 10 passkeys already. Remove one you no longer use first.",
+        "Je hebt al 10 toegangssleutels. Haal er eerst een weg die je niet meer gebruikt.");
+
+    public static readonly Text PasskeyAddFailed = new(
+        "This passkey could not be added. Try again.",
+        "Deze toegangssleutel kon niet worden toegevoegd. Probeer het opnieuw.");
+
+    public static readonly Text PasskeySignInFailed = new(
+        "Signing in with this passkey did not work. Try again, or sign in with your e-mail.",
+        "Inloggen met deze toegangssleutel lukte niet. Probeer het opnieuw, of log in met je e-mail.");
+
+    public static readonly Text PasskeyNotFound = new(
+        "This passkey is no longer there.",
+        "Deze toegangssleutel is er niet meer.");
+
+    public static readonly Text PasskeyNameRequired = new(
+        "Give the passkey a name of at most 40 characters, like the name of your phone.",
+        "Geef de toegangssleutel een naam van hoogstens 40 tekens, zoals de naam van je telefoon.");
+
+    public static readonly Text AccountMailFooter = new(
+        "Did you not do this yourself? Sign in to Questpin and check your profile.",
+        "Heb je dit niet zelf gedaan? Log in bij Questpin en kijk in je profiel.");
+
+    public static readonly Text EmailChangedSubject = new(
+        "Your Questpin account has a new e-mail address",
+        "Je Questpin-account heeft een nieuw e-mailadres");
+
+    public static readonly Text EmailChangedBody = new(
+        "Your Questpin account now uses {email}. Codes and news go there from now on; this address is no longer used.",
+        "Je Questpin-account gebruikt nu {email}. Codes en berichten gaan voortaan daarheen; dit adres gebruiken we niet meer.");
+
+    public static readonly Text AuthenticatorOnSubject = new(
+        "You can now sign in to Questpin with an authenticator app",
+        "Je kunt nu bij Questpin inloggen met een authenticator-app");
+
+    public static readonly Text AuthenticatorOnBody = new(
+        "An authenticator app was set up for your Questpin account. Its codes now work as well as the codes we mail.",
+        "Er is een authenticator-app ingesteld voor je Questpin-account. De codes uit de app werken nu net als de codes die we mailen.");
+
+    public static readonly Text PasskeyAddedSubject = new(
+        "A passkey was added to your Questpin account",
+        "Er is een toegangssleutel toegevoegd aan je Questpin-account");
+
+    public static readonly Text PasskeyAddedBody = new(
+        "The passkey \"{name}\" can now sign in to your Questpin account.",
+        "Met de toegangssleutel \"{name}\" kun je nu inloggen op je Questpin-account.");
 }

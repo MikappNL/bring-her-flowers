@@ -30,6 +30,7 @@ public sealed class ConfigurationValidationTests
                 ["Email:ApiKey"] = "re_test",
                 ["Email:FromEmail"] = "quests@example.org",
                 ["Email:FromName"] = "Questpin",
+                ["Authenticator:Key"] = "a-long-random-key",
             })
             .Build();
 

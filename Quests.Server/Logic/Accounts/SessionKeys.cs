@@ -16,5 +16,13 @@ public static class SessionKeys
     public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
         .TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
+    /// <summary>Adds a session for the user to the context, for the caller to save, and gives the key to hand out.</summary>
+    public static Models.Results.SessionResult Start(Data.ApplicationDbContext db, Data.Entities.User user, DateTime now)
+    {
+        var key = NewKey();
+        db.Sessions.Add(new Data.Entities.Session(user.Id, Hash(key), now + Lifetime));
+        return new Models.Results.SessionResult(key, Models.Results.MeResult.From(user));
+    }
+
     public static string Hash(string key) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
 }

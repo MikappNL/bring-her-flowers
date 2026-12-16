@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { LogOut, ShieldCheck, Trash2 } from 'lucide-react';
 import { confirmAddress, deleteMe, sendAddressCode, signOut, updateMe } from '../../api/me';
 import { meKey } from '../../hooks/useMe';
 import { localized, useText } from '../../i18n/locale';
@@ -8,6 +9,7 @@ import type { Me } from '../../types/api';
 import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
 import { EmailCodeForm } from './EmailCodeForm';
+import { SignInMethods } from './SignInMethods';
 
 const texts = {
   keepTitle: localized({ en: 'Keep your account', nl: 'Bewaar je account' }),
@@ -17,7 +19,14 @@ const texts = {
   }),
   keep: localized({ en: 'Keep my account', nl: 'Bewaar mijn account' }),
   keptTitle: localized({ en: 'Your account', nl: 'Je account' }),
-  kept: localized({ en: 'Kept with {email}.', nl: 'Bewaard met {email}.' }),
+  email: localized({ en: 'E-mail address', nl: 'E-mailadres' }),
+  change: localized({ en: 'Change', nl: 'Wijzigen' }),
+  changeLead: localized({
+    en: 'Fill in your new address. We send a code to it, and a note to the old one.',
+    nl: 'Vul je nieuwe adres in. We sturen er een code naartoe, en een berichtje naar het oude.',
+  }),
+  changeButton: localized({ en: 'Change my address', nl: 'Wijzig mijn adres' }),
+  cancel: localized({ en: 'Cancel', nl: 'Annuleren' }),
   mailOnQuest: localized({
     en: 'E-mail me when someone makes a quest for me',
     nl: 'Mail me als iemand een quest voor me maakt',
@@ -36,11 +45,23 @@ const texts = {
   yesDelete: localized({ en: 'Yes, delete everything', nl: 'Ja, verwijder alles' }),
 };
 
-/** Keeping the account with an address, signing out and deleting it, at the bottom of the profile. */
+const rowLook = 'flex min-h-11 w-full cursor-pointer items-center gap-3 text-left text-on-night-muted hover:text-on-night disabled:cursor-wait';
+
+function Row({ icon, children, ...props }: { icon: ReactNode; children: ReactNode; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" className={rowLook} {...props}>
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/** The address, how to sign in, signing out and deleting the account, at the bottom of the profile. */
 export function AccountSection({ me }: { me: Me }) {
   const t = useText();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
+  const [changing, setChanging] = useState(false);
 
   function leave() {
     clearSessionKey();
@@ -54,14 +75,39 @@ export function AccountSection({ me }: { me: Me }) {
     mutationFn: (on: boolean) => updateMe({ emailOnNewQuest: on }),
     onSuccess: (updated) => queryClient.setQueryData(meKey, updated),
   });
+  const keepAddress = (email: string, code: string) =>
+    confirmAddress(email, code).then((updated) => {
+      queryClient.setQueryData(meKey, updated);
+      setChanging(false);
+    });
+
+  const icon = 'size-5 shrink-0';
 
   return (
     <section className="mt-6 border-t border-night-line pt-4">
       <h3 className="title text-xl">{t(me.email ? texts.keptTitle : texts.keepTitle)}</h3>
       {me.email ? (
         <>
-          <p className="mt-1 text-[15px] break-words">{t(texts.kept).replace('{email}', me.email)}</p>
-          <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+          {changing ? (
+            <div className="mt-2">
+              <p className="mb-3 text-[15px] text-on-night-muted">{t(texts.changeLead)}</p>
+              <EmailCodeForm send={sendAddressCode} confirm={keepAddress} submitLabel={t(texts.changeButton)} />
+              <Button variant="quiet" className="mt-1 -ml-2" onClick={() => setChanging(false)}>
+                {t(texts.cancel)}
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[15px] text-on-night-muted">{t(texts.email)}</p>
+                <p className="break-words">{me.email}</p>
+              </div>
+              <Button variant="quiet" className="shrink-0 border border-night-line" onClick={() => setChanging(true)}>
+                {t(texts.change)}
+              </Button>
+            </div>
+          )}
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               className="size-5 shrink-0 cursor-pointer accent-accent"
@@ -72,39 +118,40 @@ export function AccountSection({ me }: { me: Me }) {
             <span>{t(texts.mailOnQuest)}</span>
           </label>
           <FormError error={mail.error} />
-          <Button variant="quiet" className="mt-1 -ml-2" onClick={() => out.mutate()} disabled={out.isPending}>
-            {t(texts.signOut)}
-          </Button>
+          <SignInMethods me={me} />
         </>
       ) : (
         <>
           <p className="mt-1 mb-3 text-[15px] text-on-night-muted">{t(texts.keepLead)}</p>
-          <EmailCodeForm
-            send={sendAddressCode}
-            confirm={(email, code) => confirmAddress(email, code).then((updated) => queryClient.setQueryData(meKey, updated))}
-            submitLabel={t(texts.keep)}
-          />
+          <EmailCodeForm send={sendAddressCode} confirm={keepAddress} submitLabel={t(texts.keep)} />
         </>
       )}
-      <div className="mt-6">
+
+      <div className="mt-6 border-t border-night-line pt-2">
+        {me.email && (
+          <Row icon={<LogOut className={icon} aria-hidden="true" />} onClick={() => out.mutate()} disabled={out.isPending}>
+            {t(texts.signOut)}
+          </Row>
+        )}
         {confirming ? (
-          <div role="alert">
+          <div role="alert" className="py-2">
             <p className="text-[15px]">{t(texts.sureDelete)}</p>
             {!me.email && <p className="mt-1 text-[15px] font-semibold">{t(texts.sureGuest)}</p>}
             <FormError error={remove.error} />
-            <Button variant="quiet" className="-ml-2" onClick={() => remove.mutate()} disabled={remove.isPending}>
+            <Button variant="quiet" className="mt-1 border border-night-line" onClick={() => remove.mutate()} disabled={remove.isPending}>
               {t(texts.yesDelete)}
             </Button>
           </div>
         ) : (
-          <Button variant="quiet" className="-ml-2" onClick={() => setConfirming(true)}>
+          <Row icon={<Trash2 className={icon} aria-hidden="true" />} onClick={() => setConfirming(true)}>
             {t(texts.delete)}
-          </Button>
+          </Row>
         )}
+        <a href="/privacy" className={rowLook}>
+          <ShieldCheck className={icon} aria-hidden="true" />
+          {t(texts.privacy)}
+        </a>
       </div>
-      <a href="/privacy" className="mt-2 inline-flex min-h-11 items-center text-on-night-muted underline underline-offset-4 hover:text-on-night">
-        {t(texts.privacy)}
-      </a>
     </section>
   );
 }

@@ -60,6 +60,7 @@ public sealed class MeService
 
         _db.Sessions.RemoveRange(await _db.Sessions.Where(s => s.UserId == userId).ToListAsync(ct));
         _db.LoginCodes.RemoveRange(await _db.LoginCodes.Where(c => c.UserId == userId).ToListAsync(ct));
+        _db.UserPasskeys.RemoveRange(await _db.UserPasskeys.Where(p => p.UserId == userId).ToListAsync(ct));
         foreach (var crew in await _db.Crews.Where(c => c.Members.Any(m => m.UserId == userId)).ToListAsync(ct))
             await CrewMembers.LeaveAsync(_db, crew, userId, ct);
         _db.QuestInvitees.RemoveRange(await _db.QuestInvitees
