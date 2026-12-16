@@ -17,12 +17,14 @@ public sealed class Quest : BaseDbContent
         ShareCode = null!;
     }
 
-    public Quest(Guid makerId, Guid crewId, bool forWholeCrew, QuestDetails details, bool everyoneCompletes = false)
+    public Quest(Guid makerId, Guid crewId, bool forWholeCrew, QuestDetails details, bool everyoneCompletes = false, bool isPublic = false)
     {
         MakerId = makerId;
-        EveryoneCompletes = everyoneCompletes;
+        IsPublic = isPublic;
+        // A poster cannot say who may do it, so everyone does it on their own, the maker's crew included.
+        EveryoneCompletes = everyoneCompletes || isPublic;
         CrewId = crewId;
-        ForWholeCrew = forWholeCrew;
+        ForWholeCrew = forWholeCrew || isPublic;
         Title = details.Title;
         Kind = details.Kind;
         Description = details.Description;
@@ -49,6 +51,12 @@ public sealed class Quest : BaseDbContent
     /// coaster; otherwise the first one does it for all, like the shopping. Fixed once made.
     /// </summary>
     public bool EveryoneCompletes { get; private set; }
+
+    /// <summary>
+    /// Behind a QR code: whoever opens its link may do it without joining the crew, and is kept as an invitee so it
+    /// stays on their map. Strangers never see each other's names. Fixed once made.
+    /// </summary>
+    public bool IsPublic { get; private set; }
 
     public List<QuestCompletion> Completions { get; private set; } = [];
 

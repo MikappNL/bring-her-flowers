@@ -28,9 +28,13 @@ public sealed record QuestResult(
     bool EveryoneCompletes,
     List<CompletionResult> Completions,
     /// <summary>The person asking did it: the first one for a quest for one, or they themselves for a quest for everyone.</summary>
-    bool DoneByMe);
+    bool DoneByMe,
+    /// <summary>Anyone with the link may do it; <see cref="Completions"/> then holds only the crew and the person asking.</summary>
+    bool IsPublic,
+    /// <summary>How many did it on their own, strangers included.</summary>
+    int CompletionCount);
 
 public sealed record CompletionResult(PersonResult Person, DateTime CompletedOn);
 
 /// <summary>What someone sees of a quest before they join it through its link.</summary>
-public sealed record InvitePreview(string Title, QuestKind Kind, int Points, PersonResult Maker);
+public sealed record InvitePreview(string Title, QuestKind Kind, int Points, PersonResult Maker, bool IsPublic);

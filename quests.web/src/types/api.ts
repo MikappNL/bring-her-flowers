@@ -97,11 +97,15 @@ export type Quest = {
   completions: Completion[];
   /** The person looking did it: the first one for a quest for one, or they themselves for a quest for everyone. */
   doneByMe: boolean;
+  /** Anyone with the link or QR code may do it; completions then holds only the crew and the person looking. */
+  isPublic: boolean;
+  /** How many did it on their own, strangers included. */
+  completionCount: number;
 };
 
 export type Completion = { person: Person; completedOn: string };
 
-export type InvitePreview = { title: string; kind: QuestKind; points: number; maker: Person };
+export type InvitePreview = { title: string; kind: QuestKind; points: number; maker: Person; isPublic: boolean };
 
 export type QuestRequest = {
   title: string;
@@ -118,6 +122,8 @@ export type QuestRequest = {
   forWholeCrew?: boolean;
   /** Only for a new quest: everyone does it on their own; fixed once made. */
   everyoneCompletes?: boolean;
+  /** Anyone with the link or QR code may do it, each on their own; counts only for a new quest. */
+  isPublic?: boolean;
 };
 
 export type CrewMember = Person & { points: number; isCaptain: boolean };

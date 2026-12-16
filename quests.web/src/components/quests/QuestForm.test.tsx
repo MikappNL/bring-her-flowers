@@ -41,6 +41,7 @@ describe('QuestForm', () => {
       forWholeCrew: false,
       inviteeIds: [],
       everyoneCompletes: false,
+      isPublic: false,
     });
     expect(onDone).toHaveBeenCalledWith(saved);
   });
@@ -108,5 +109,26 @@ describe('QuestForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
 
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ everyoneCompletes: true });
+  });
+
+  it('makes a quest for anyone with the QR code, which everyone does on their own', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crews={[]} crewId={null} meId="me" place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.type(screen.getByLabelText('What is the quest?'), 'Treat yourself');
+    await userEvent.click(screen.getByRole('radio', { name: /Anyone with the QR code/ }));
+    expect(screen.queryByText('Who completes it?')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
+
+    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(body).toMatchObject({ isPublic: true, everyoneCompletes: true, forWholeCrew: true, inviteeIds: [] });
   });
 });

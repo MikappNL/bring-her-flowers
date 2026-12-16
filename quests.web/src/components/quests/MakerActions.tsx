@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { QrCode } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteQuest, reopenQuest } from '../../api/quests';
 import { questsKey } from '../../hooks/useQuests';
@@ -8,6 +9,7 @@ import type { Quest } from '../../types/api';
 import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
 import { Avatar } from '../account/Avatar';
+import { PosterSheet } from './PosterSheet';
 import { ShareButton } from './ShareButton';
 
 const texts = {
@@ -21,6 +23,12 @@ const texts = {
   sureReopenAll: localized({
     en: 'Yes, open it again (everyone who did it loses {points} points)',
     nl: 'Ja, zet hem weer open (iedereen die hem deed verliest {points} punten)',
+  }),
+  poster: localized({ en: 'Poster', nl: 'Poster' }),
+  publicOnly: localized({ en: 'Anyone with the QR code', nl: 'Iedereen met de QR-code' }),
+  publicSeen: localized({
+    en: 'Anyone with the QR code, and everyone in {crew}',
+    nl: 'Iedereen met de QR-code, en iedereen in {crew}',
   }),
   sure: localized({ en: 'Yes, remove this quest', nl: 'Ja, haal deze quest weg' }),
 };
@@ -39,6 +47,7 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
   const { locale } = useLocale();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<'remove' | 'reopen' | null>(null);
+  const [posterOpen, setPosterOpen] = useState(false);
 
   const reopen = useMutation({
     mutationFn: () => reopenQuest(quest.id),
@@ -66,7 +75,13 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
             ))}
           </span>
         )}
-        <p>{seenByLine(quest.invitees, quest.forWholeCrew ? (crewName ?? '') : null, locale)}</p>
+        <p>
+          {quest.isPublic
+            ? crewName
+              ? t(texts.publicSeen).replace('{crew}', crewName)
+              : t(texts.publicOnly)
+            : seenByLine(quest.invitees, quest.forWholeCrew ? (crewName ?? '') : null, locale)}
+        </p>
       </div>
       <FormError error={remove.error ?? reopen.error} />
       {confirming === 'remove' && (
@@ -81,11 +96,17 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
       )}
       {confirming === null && (
         <div className="mt-1 flex flex-wrap gap-2">
+          {quest.isPublic && quest.shareCode && (
+            <Button variant="quiet" className="inline-flex items-center gap-1.5" onClick={() => setPosterOpen(true)}>
+              <QrCode size={16} aria-hidden="true" />
+              {t(texts.poster)}
+            </Button>
+          )}
           {quest.shareCode && <ShareButton kind="quest" title={quest.title} code={quest.shareCode} />}
           <Button variant="quiet" onClick={onEdit}>
             {t(texts.edit)}
           </Button>
-          {(quest.completedBy || quest.completions.length > 0) && (
+          {(quest.completedBy || quest.completionCount > 0 || quest.completions.length > 0) && (
             <Button variant="quiet" onClick={() => setConfirming('reopen')}>
               {t(texts.reopen)}
             </Button>
@@ -95,6 +116,7 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
           </Button>
         </div>
       )}
+      {posterOpen && <PosterSheet quest={quest} onClose={() => setPosterOpen(false)} />}
     </div>
   );
 }

@@ -8,7 +8,10 @@ using Quests.Server.Models.Results;
 
 namespace Quests.Server.Logic.Quests;
 
-/// <summary>A quest's link: whoever opens it sees what it is, and joining adds them to the quest and its crew.</summary>
+/// <summary>
+/// A quest's link: whoever opens it sees what it is, and joining adds them to the quest and its crew (a public quest's
+/// only to the quest).
+/// </summary>
 public sealed class InviteService
 {
     private readonly ApplicationDbContext _db;
@@ -29,7 +32,8 @@ public sealed class InviteService
                 q.Title,
                 q.Kind,
                 q.Points,
-                new PersonResult(q.Maker!.Id, q.Maker.Name, q.Maker.Colour, q.Maker.Emoji)))
+                new PersonResult(q.Maker!.Id, q.Maker.Name, q.Maker.Colour, q.Maker.Emoji),
+                q.IsPublic))
             .SingleOrDefaultAsync(ct)
         ?? throw new EntityNotFoundException(Messages.QuestNotFound);
 
@@ -39,7 +43,18 @@ public sealed class InviteService
         var quest = await _db.Quests.Include(q => q.Crew).SingleOrDefaultAsync(q => q.ShareCode == code, ct)
             ?? throw new EntityNotFoundException(Messages.QuestNotFound);
 
-        if (quest.MakerId != userId)
+        if (quest.IsPublic)
+        {
+            // A stranger from a poster gets the quest only: the crew and its people stay the maker's own.
+            var sees = await _db.CrewMemberships.AnyAsync(m => m.CrewId == quest.CrewId && m.UserId == userId, ct)
+                       || await _db.QuestInvitees.AnyAsync(i => i.QuestId == quest.Id && i.UserId == userId, ct);
+            if (!sees)
+            {
+                _db.QuestInvitees.Add(new QuestInvitee(quest.Id, userId));
+                await _db.SaveChangesAsync(ct);
+            }
+        }
+        else if (quest.MakerId != userId)
         {
             await CrewMembers.JoinAsync(_db, quest.Crew!, userId, ct);
             if (!quest.ForWholeCrew && !await _db.QuestInvitees.AnyAsync(i => i.QuestId == quest.Id && i.UserId == userId, ct))
