@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LngLatBounds, type Map as MapLibreMap } from 'maplibre-gl';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import { Plus } from 'lucide-react';
 import { ApiError } from './api/client';
 import { joinInvite, previewInvite } from './api/invites';
 import { MapView, type MapMarker } from './map/MapView';
+import { startView } from './map/startView';
+import { Avatar } from './components/account/Avatar';
 import { TopBar } from './components/TopBar';
 import { ProfileSheet } from './components/account/ProfileSheet';
 import { WelcomeCard } from './components/account/WelcomeCard';
@@ -20,6 +22,7 @@ import { FormError } from './components/ui/FormError';
 import { crewKey, useCrew } from './hooks/useCrew';
 import { meKey, useMe } from './hooks/useMe';
 import { updateMe } from './api/me';
+import { useMyLocation } from './hooks/useMyLocation';
 import { questsKey, useQuests } from './hooks/useQuests';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
 import { inviteCode } from './lib/invite';
@@ -35,6 +38,7 @@ const texts = {
     nl: 'We kunnen de quests nu niet bereiken. Controleer je verbinding.',
   }),
   retry: localized({ en: 'Try again', nl: 'Opnieuw proberen' }),
+  you: localized({ en: 'You are here', nl: 'Hier ben jij' }),
   ok: localized({ en: 'OK', nl: 'Oké' }),
 };
 
@@ -95,16 +99,20 @@ export function App() {
   const shown = ownQuests.length > 0 ? visible : [t(exampleQuest)];
   const selected = shown.find((quest) => quest.id === selectedId) ?? null;
 
-  // Show all of someone's quests at once when they first load.
-  const hasQuests = ownQuests.length > 0;
+  const signedIn = me.data !== undefined;
+  const { location: myLocation, find } = useMyLocation(signedIn);
+
+  // The map moves into place once. A quest's link flies to that quest instead, when the join is done.
+  const started = useRef(invite !== null);
+  const questsLoaded = quests.isFetched;
   useEffect(() => {
-    if (!map || !hasQuests) return;
-    const bounds = new LngLatBounds();
-    for (const quest of quests.data ?? []) bounds.extend([quest.longitude, quest.latitude]);
-    map.fitBounds(bounds, { padding: 96, maxZoom: 15, duration: 0 });
-    // Only on the first load: fitting again after every change would pull the map away from where someone looks.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, hasQuests]);
+    if (!map || started.current || !questsLoaded) return;
+    const view = startView({ location: myLocation, quests: quests.data ?? [] });
+    if (!view) return;
+    started.current = true;
+    if (view.kind === 'here') map.jumpTo({ center: view.center, zoom: 14 });
+    if (view.kind === 'quests') map.fitBounds(view.corners, { padding: 96, maxZoom: 15, duration: 0 });
+  }, [map, myLocation, questsLoaded, quests.data]);
 
   const signedOut = !me.data && (sessionKey() === null || (me.error instanceof ApiError && me.error.status === 401));
 
@@ -139,7 +147,6 @@ export function App() {
     onSuccess: (updated) => queryClient.setQueryData(meKey, updated),
   });
 
-  const signedIn = me.data !== undefined;
   const joinIdle = join.isIdle;
   const mutateJoin = join.mutate;
   useEffect(() => {
@@ -164,10 +171,27 @@ export function App() {
     );
   }
 
+  const here: MapMarker[] =
+    me.data && typeof myLocation === 'object'
+      ? [
+          {
+            id: 'me',
+            lng: myLocation.longitude,
+            lat: myLocation.latitude,
+            anchor: 'center',
+            content: (
+              <span role="img" aria-label={t(texts.you)} className="block border-2 border-night shadow-[0_2px_6px_rgb(0_0_0/0.35)]">
+                <Avatar name={me.data.name} colour={me.data.colour} emoji={me.data.emoji} className="size-7 text-base" />
+              </span>
+            ),
+          },
+        ]
+      : [];
+
   const markers: MapMarker[] =
     mode.kind === 'placing'
       ? []
-      : shown.map((quest) => ({
+      : here.concat(shown.map((quest) => ({
           id: quest.id,
           lng: quest.longitude,
           lat: quest.latitude,
@@ -185,7 +209,7 @@ export function App() {
               )}
             </div>
           ),
-        }));
+        })));
 
   let bottom = null;
   if (signedOut) bottom = <WelcomeCard invite={preview.data} />;
@@ -243,6 +267,7 @@ export function App() {
           onOpenProfile={() => setProfileOpen(true)}
           doneCount={doneCount}
           onToggleHidden={() => toggleHidden.mutate()}
+          onLocate={() => find((place) => map?.flyTo({ center: [place.longitude, place.latitude], zoom: 15 }))}
         />
       )}
       {bottom && (

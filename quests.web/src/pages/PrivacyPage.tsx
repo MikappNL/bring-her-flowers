@@ -34,7 +34,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         title: 'What we do not do',
         body: [
           'No advertising, no tracking and no analytics. No cookies: your device only keeps a key that keeps you signed in.',
-          'We do not follow where you are. A quest has the place its maker chose, nothing more.',
+          'We never receive where you are. If you allow it, your device uses your location to open the map where you are and show you on it; it stays on your device. A quest only has the place its maker chose.',
         ],
       },
       {
@@ -73,7 +73,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         title: 'Wat we niet doen',
         body: [
           'Geen reclame, geen tracking en geen statistieken. Geen cookies: je apparaat bewaart alleen een sleutel die je ingelogd houdt.',
-          'We volgen niet waar je bent. Een quest heeft de plek die de maker koos, verder niets.',
+          'We krijgen nooit te zien waar je bent. Als je het toestaat, gebruikt je apparaat je locatie om de kaart te openen waar je bent en jou erop te tonen; die blijft op je apparaat. Een quest heeft alleen de plek die de maker koos.',
         ],
       },
       {

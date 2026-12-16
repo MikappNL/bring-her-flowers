@@ -12,6 +12,8 @@ export type MapMarker = {
   lng: number;
   lat: number;
   content: ReactNode;
+  /** A pin points with its tip (the default); a round marker sits on its place with its middle. */
+  anchor?: 'bottom' | 'center';
 };
 
 type Props = {
@@ -63,14 +65,14 @@ export function MapView({ center, zoom, markers, label, onReady }: Props) {
 
 function MapMarkerPortal({ map, marker }: { map: MapLibreMap; marker: MapMarker }) {
   const [element] = useState(() => document.createElement('div'));
-  const { lng, lat } = marker;
+  const { lng, lat, anchor = 'bottom' } = marker;
 
   useEffect(() => {
-    const instance = new Marker({ element, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(map);
+    const instance = new Marker({ element, anchor }).setLngLat([lng, lat]).addTo(map);
     return () => {
       instance.remove();
     };
-  }, [map, element, lng, lat]);
+  }, [map, element, lng, lat, anchor]);
 
   return createPortal(marker.content, element);
 }
