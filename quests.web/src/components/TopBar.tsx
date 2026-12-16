@@ -1,4 +1,4 @@
-import { Eye, EyeOff, LocateFixed, Users } from 'lucide-react';
+import { ChartColumn, Eye, EyeOff, LocateFixed, Users } from 'lucide-react';
 import { localized, useText } from '../i18n/locale';
 import { appName } from '../lib/app';
 import type { Crew, Me } from '../types/api';
@@ -11,6 +11,7 @@ const texts = {
   hideDone: localized({ en: 'Hide done ({count})', nl: 'Verberg gedaan ({count})' }),
   showDone: localized({ en: 'Show done ({count})', nl: 'Toon gedaan ({count})' }),
   locate: localized({ en: 'Show where I am', nl: 'Toon waar ik ben' }),
+  admin: localized({ en: 'Admin: how many play', nl: 'Admin: hoeveel mensen spelen' }),
   crews: localized({ en: 'Crews', nl: 'Crews' }),
   shownCrew: localized({ en: 'Crew on the map', nl: 'Crew op de kaart' }),
   allCrews: localized({ en: 'All crews', nl: 'Alle crews' }),
@@ -28,10 +29,12 @@ type Props = {
   crewId: string | null;
   onShowCrew: (id: string | null) => void;
   onOpenCrews: () => void;
+  /** Only for the admin: opens the counts. */
+  onOpenAdmin?: () => void;
 };
 
 /** The name of the app, and on the right the person's own square and points once they play (the language until then). */
-export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate, crews, crewId, onShowCrew, onOpenCrews }: Props) {
+export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate, crews, crewId, onShowCrew, onOpenCrews, onOpenAdmin }: Props) {
   const t = useText();
   const hidden = me?.hideCompleted ?? false;
 
@@ -99,6 +102,17 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate,
             className="grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
           >
             <LocateFixed size={20} aria-hidden="true" />
+          </button>
+        )}
+        {onOpenAdmin && (
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            aria-label={t(texts.admin)}
+            title={t(texts.admin)}
+            className="grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
+          >
+            <ChartColumn size={20} aria-hidden="true" />
           </button>
         )}
       </div>

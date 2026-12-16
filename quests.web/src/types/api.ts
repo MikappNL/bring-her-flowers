@@ -133,3 +133,14 @@ export type Crew = {
 };
 
 export type CrewInvitePreview = { name: string; captain: Person; memberCount: number };
+
+/** Counts for the admin only, never who someone is. questsDone counts every completion. */
+export type AdminStats = {
+  people: number;
+  withEmail: number;
+  newThisWeek: number;
+  activeThisWeek: number;
+  crews: number;
+  quests: number;
+  questsDone: number;
+};

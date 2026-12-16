@@ -115,6 +115,8 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   `lib/questDone.ts`. Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
   leaderboard), so removing a done quest keeps them. Ranks follow from points in the
   web app (`lib/ranks.ts`), and each crew's leaderboard from the points earned there (`lib/leaderboard.ts`).
+- **Admin** (`AdminService`, `GET /admin/stats`): counts only, never who someone is, for the one account whose address
+  is `Admin:Email`; anyone else gets 404, and the web app shows the chart button only when the counts come back.
 - **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):
   Photon sends no CORS headers, and this way it never sees who searches.
 - Configuration that production needs goes into `ConfigurationValidationExtensions.RequiredKeys` and `render.yaml`.
