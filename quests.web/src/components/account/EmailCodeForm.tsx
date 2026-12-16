@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { localized, useText } from '../../i18n/locale';
 import { Button } from '../ui/Button';
@@ -8,11 +8,18 @@ import { TextField } from '../ui/TextField';
 const texts = {
   email: localized({ en: 'Your e-mail address', nl: 'Je e-mailadres' }),
   send: localized({ en: 'Send me a code', nl: 'Stuur me een code' }),
+  useApp: localized({ en: 'Use my authenticator app', nl: 'Gebruik mijn authenticator-app' }),
   sent: localized({
     en: 'We sent a code to {email}. It can take a minute; check the spam folder too.',
     nl: 'We hebben een code gestuurd naar {email}. Dat kan een minuutje duren; kijk ook bij spam.',
   }),
+  appLead: localized({
+    en: 'Open your authenticator app and type the code it shows for Questpin.',
+    nl: 'Open je authenticator-app en typ de code die hij bij Questpin laat zien.',
+  }),
   code: localized({ en: 'Code from the e-mail', nl: 'Code uit de mail' }),
+  appCode: localized({ en: 'Code from your authenticator app', nl: 'Code uit je authenticator-app' }),
+  mailInstead: localized({ en: 'Mail me a code instead', nl: 'Mail me toch een code' }),
   other: localized({ en: 'Use another address', nl: 'Ander adres gebruiken' }),
 };
 
@@ -21,14 +28,17 @@ type Props = {
   confirm: (email: string, code: string) => Promise<unknown>;
   /** What the second step's button does, like "Keep my account". */
   submitLabel: string;
+  /** Signing in also takes a code from an authenticator app, which needs no mail. */
+  appCode?: boolean;
 };
 
-/** Two steps in one place: the address, then the six digits mailed to it. */
-export function EmailCodeForm({ send, confirm, submitLabel }: Props) {
+/** Two steps in one place: the address, then the six digits mailed to it (or shown by the app). */
+export function EmailCodeForm({ send, confirm, submitLabel, appCode = false }: Props) {
   const t = useText();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [step, setStep] = useState<'email' | 'code' | 'app'>('email');
+  const form = useRef<HTMLFormElement>(null);
 
   const sending = useMutation({ mutationFn: () => send(email.trim()), onSuccess: () => setStep('code') });
   const confirming = useMutation({ mutationFn: () => confirm(email.trim(), code.trim()) });
@@ -39,8 +49,15 @@ export function EmailCodeForm({ send, confirm, submitLabel }: Props) {
     else confirming.mutate();
   }
 
+  function useApp() {
+    // The address field's own check, since this button skips the form's submit.
+    if (!form.current?.reportValidity()) return;
+    confirming.reset();
+    setStep('app');
+  }
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
       {step === 'email' ? (
         <>
           <TextField
@@ -52,15 +69,22 @@ export function EmailCodeForm({ send, confirm, submitLabel }: Props) {
             required
           />
           <FormError error={sending.error} />
-          <Button type="submit" variant="quiet" className="self-start border border-night-line no-underline" disabled={sending.isPending}>
-            {t(texts.send)}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="quiet" className="border border-night-line" disabled={sending.isPending}>
+              {t(texts.send)}
+            </Button>
+            {appCode && (
+              <Button variant="quiet" onClick={useApp}>
+                {t(texts.useApp)}
+              </Button>
+            )}
+          </div>
         </>
       ) : (
         <>
-          <p className="text-[15px]">{t(texts.sent).replace('{email}', email.trim())}</p>
+          <p className="text-[15px]">{step === 'app' ? t(texts.appLead) : t(texts.sent).replace('{email}', email.trim())}</p>
           <TextField
-            label={t(texts.code)}
+            label={t(step === 'app' ? texts.appCode : texts.code)}
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="[0-9]{6}"
@@ -69,14 +93,20 @@ export function EmailCodeForm({ send, confirm, submitLabel }: Props) {
             onChange={(event) => setCode(event.target.value)}
             required
           />
-          <FormError error={confirming.error} />
+          <FormError error={confirming.error ?? sending.error} />
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" variant="quiet" className="border border-night-line no-underline" disabled={confirming.isPending}>
+            <Button type="submit" variant="quiet" className="border border-night-line" disabled={confirming.isPending}>
               {submitLabel}
             </Button>
-            <Button variant="quiet" onClick={() => setStep('email')}>
-              {t(texts.other)}
-            </Button>
+            {step === 'app' ? (
+              <Button variant="quiet" onClick={() => sending.mutate()} disabled={sending.isPending}>
+                {t(texts.mailInstead)}
+              </Button>
+            ) : (
+              <Button variant="quiet" onClick={() => setStep('email')}>
+                {t(texts.other)}
+              </Button>
+            )}
           </div>
         </>
       )}

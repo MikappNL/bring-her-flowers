@@ -9,6 +9,7 @@ public static class ConfigurationValidationExtensions
         "Email:ApiKey",
         "Email:FromEmail",
         "Email:FromName",
+        "Authenticator:Key",
     ];
 
     /// <summary>

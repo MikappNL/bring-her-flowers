@@ -79,6 +79,14 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   (`/me/email`, `/me/email/confirm`), and signs in with it on another device (`/auth/email`, `/auth/email/sign-in`),
   which answers the same for an unknown address. Only a hash of a code is kept; limits are in `EmailCodeRules`. The
   mail goes out during the request through Resend (`ResendEmailClient`), or to the log without `Email:ApiKey`.
+  Changing the address is the same flow: the code goes to the new one and `AccountMail` tells the old one.
+- **Signing in again** has three ways, all next to each other and never a second step, so a mailed code always works:
+  the mailed code, a code from an authenticator app (TOTP with Otp.NET, `AuthenticatorService`; the secret encrypted
+  with `Authenticator:Key`, wrong app codes capped per account per day on `User`), which `/auth/email/sign-in` takes in
+  place of the mailed one, and a passkey (`PasskeyService`, .NET's `PasskeyHandler<User>` without the rest of Identity:
+  `PasskeyStore` only reads; the ceremony state goes to the browser sealed with DataProtection for five minutes, and
+  the relying party is the website's host). Both need an address first. Every wrong sign-in code gets the same answer,
+  so nobody learns who plays or who set up an app. Adding an app or a passkey mails the address.
 - **Quest mails**: someone added to a quest gets a short mail (`QuestMail`, in their own language) when they have an
   address and `User.EmailOnNewQuest` is on (the default; a switch under the profile). It waits in `MailQueue` and
   `MailSender` sends it after the request, so a failed mail never undoes the quest; codes still go out in the request.

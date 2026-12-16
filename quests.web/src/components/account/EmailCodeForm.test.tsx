@@ -68,4 +68,28 @@ describe("EmailCodeForm", () => {
       "jess@example.com",
     );
   });
+
+  it("takes a code from the authenticator app without mailing one", async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    const confirm = vi.fn().mockResolvedValue(undefined);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: "en", setLocale: () => {} }}>
+          <EmailCodeForm send={send} confirm={confirm} submitLabel="Sign in" appCode />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.type(screen.getByLabelText("Your e-mail address"), "jess@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Use my authenticator app" }));
+    expect(send).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText("Code from your authenticator app"), "654321");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(confirm).toHaveBeenCalledWith("jess@example.com", "654321");
+
+    await userEvent.click(screen.getByRole("button", { name: "Mail me a code instead" }));
+    expect(send).toHaveBeenCalledWith("jess@example.com");
+    expect(await screen.findByLabelText("Code from the e-mail")).toBeInTheDocument();
+  });
 });

@@ -19,13 +19,15 @@ const content = localized<{ title: string; lead: string; back: string; sections:
           'The quests you make: what to do, the place on the map, the address line and the reward.',
           'The crews you are in and their names, who sees which quest, who completed it, and your points, in total and per crew.',
           'Your e-mail address, only once you add it to keep your account.',
+          'If you add a passkey: its public half and the name of the device. Your fingerprint or face never leaves your device.',
+          'If you set up an authenticator app: its secret key, encrypted, so the codes from the app can be checked.',
         ],
       },
       {
         title: 'Where it goes',
         body: [
           'Everything is stored on servers of Render in Frankfurt, Germany.',
-          'Our e-mails go out through Resend, an e-mail service from the United States. It receives only your address and the mail itself: a code, or the title of a quest someone made for you with their name. Turn the quest mails off under your profile.',
+          'Our e-mails go out through Resend, an e-mail service from the United States. It receives only your address and the mail itself: a code, a note that your sign-in changed, or the title of a quest someone made for you with their name. Turn the quest mails off under your profile.',
           'The map is drawn from OpenFreeMap, with data from OpenStreetMap. Your browser asks them for map pieces, so they see your internet address, but not who you are.',
           'An address you search for goes through our server to Photon by komoot, so they never see who searches.',
         ],
@@ -58,13 +60,15 @@ const content = localized<{ title: string; lead: string; back: string; sections:
           'De quests die je maakt: wat er moet gebeuren, de plek op de kaart, de adresregel en de beloning.',
           'In welke crews je zit en hun namen, wie welke quest ziet, wie hem voltooide, en je punten, in totaal en per crew.',
           'Je e-mailadres, pas als je dat toevoegt om je account te bewaren.',
+          'Als je een toegangssleutel toevoegt: de openbare helft ervan en de naam van het apparaat. Je vingerafdruk of gezicht verlaat je apparaat nooit.',
+          'Als je een authenticator-app instelt: de geheime sleutel ervan, versleuteld, zodat we de codes uit de app kunnen controleren.',
         ],
       },
       {
         title: 'Waar het naartoe gaat',
         body: [
           'Alles staat op servers van Render in Frankfurt, Duitsland.',
-          'Onze mails gaan via Resend, een e-maildienst uit de Verenigde Staten. Die krijgt alleen je adres en de mail zelf: een code, of de titel van een quest die iemand voor je maakte, met diens naam. Zet de questmails uit onder je profiel.',
+          'Onze mails gaan via Resend, een e-maildienst uit de Verenigde Staten. Die krijgt alleen je adres en de mail zelf: een code, een berichtje dat je manier van inloggen veranderde, of de titel van een quest die iemand voor je maakte, met diens naam. Zet de questmails uit onder je profiel.',
           'De kaart komt van OpenFreeMap, met gegevens van OpenStreetMap. Je browser vraagt hun om stukjes kaart, dus zij zien je internetadres, maar niet wie je bent.',
           'Een adres dat je zoekt gaat via onze server naar Photon van komoot, zodat zij nooit zien wie er zoekt.',
         ],

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
 using Quests.Server.Data.Entities;
 using Quests.Server.Logic.Accounts;
+using Quests.Server.Logic.Authenticator;
 using Quests.Server.Logic.Email;
 using Quests.Server.Helpers;
 using Quests.Server.Logic.Quests;
@@ -23,6 +24,7 @@ internal sealed class TestWorld
     public FakeEmailClient Email { get; } = new();
     public MailQueue Mail { get; } = new();
     public AppOptions App { get; } = new() { FrontendUrl = "https://questpin.example" };
+    public AuthenticatorKeys Keys { get; } = new(new AuthenticatorOptions { Key = "test-key" });
 
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -39,7 +41,9 @@ internal sealed class TestWorld
 
     public CrewService Crew(ApplicationDbContext db) => new(db, CurrentUser);
 
-    public EmailCodeService EmailCodes(ApplicationDbContext db) => new(db, CurrentUser, Time, Email);
+    public EmailCodeService EmailCodes(ApplicationDbContext db) => new(db, CurrentUser, Time, Email, Mail, Keys);
+
+    public AuthenticatorService Authenticator(ApplicationDbContext db) => new(db, CurrentUser, Keys, Mail, Time);
 
     public static QuestRequest AQuest(string title = "Bring her flowers", int points = 50) =>
         new(title, QuestKind.Flowers, "Tulips, any colour.", 52.3731, 4.8927, "Dam, Amsterdam", points);

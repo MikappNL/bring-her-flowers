@@ -42,6 +42,9 @@ services:
         sync: false
       - key: Email__FromEmail
         sync: false
+      # Encrypts the secrets of authenticator apps; changing it switches every app off.
+      - key: Authenticator__Key
+        generateValue: true
 
   - type: web
     name: quests-web

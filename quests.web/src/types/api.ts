@@ -28,7 +28,17 @@ export type Me = {
   email: string | null;
   /** Whether a quest made for them sends a mail to their address. */
   emailOnNewQuest: boolean;
+  /** Whether codes from an authenticator app sign them in, next to mailed codes. */
+  hasAuthenticator: boolean;
 };
+
+/** The secret for an authenticator app, as text to type over and as the link a QR code holds. */
+export type AuthenticatorSetup = { secret: string; setupUri: string };
+
+/** WebAuthn's options for the browser, and the sealed state to bring back with its answer. */
+export type PasskeyOptions = { optionsJson: string; state: string };
+
+export type Passkey = { id: string; name: string; createdOn: string; lastUsedOn: string | null };
 
 export type SessionResult = { key: string; me: Me };
 

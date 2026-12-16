@@ -18,6 +18,7 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<Crew> Crews => Set<Crew>();
     public DbSet<CrewMembership> CrewMemberships => Set<CrewMembership>();
     public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
+    public DbSet<UserPasskey> UserPasskeys => Set<UserPasskey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,6 +30,16 @@ public sealed class ApplicationDbContext : DbContext
             user.Property(u => u.Language).HasConversion<string>().HasMaxLength(5);
             user.Property(u => u.Email).HasMaxLength(LoginCode.EmailMaxLength);
             user.HasIndex(u => u.Email).IsUnique();
+            user.Ignore(u => u.HasAuthenticator);
+        });
+
+        modelBuilder.Entity<UserPasskey>(passkey =>
+        {
+            passkey.Property(p => p.Name).HasMaxLength(UserPasskey.NameMaxLength);
+            passkey.Property(p => p.Transports).HasMaxLength(100);
+            passkey.HasIndex(p => p.CredentialId).IsUnique();
+            passkey.HasIndex(p => p.UserId);
+            passkey.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Session>(session =>
