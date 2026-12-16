@@ -120,7 +120,8 @@ encrypted secret for the app; a fingerprint or face never leaves the phone.
 > How it works
 > • Drop a pin where it happens and say what to do.
 > • Choose who sees it: your whole crew, or only the people you pick.
-> • Whoever does it first ticks it off and earns the points.
+> • Done once, or by everyone: "Get the groceries" is done when one person does it, "Ride the roller coaster" by
+>   each of you, for points of your own.
 >
 > Crews
 > Make a crew for your family, your friends or your weekend away, and share its link. Everyone who opens it joins. Each
@@ -154,7 +155,8 @@ encrypted secret for the app; a fingerprint or face never leaves the phone.
 > Zo werkt het
 > • Zet een pin waar het gebeurt en zeg wat er moet gebeuren.
 > • Kies wie hem ziet: je hele crew, of alleen wie jij kiest.
-> • Wie hem als eerste doet, vinkt hem af en verdient de punten.
+> • Eén keer of door iedereen: "Haal boodschappen" is klaar als één iemand het doet, "Een rondje in de achtbaan"
+>   doet ieder van jullie, voor eigen punten.
 >
 > Crews
 > Maak een crew voor je gezin, je vrienden of je weekendje weg, en deel de link. Iedereen die hem opent, doet mee. Elke
