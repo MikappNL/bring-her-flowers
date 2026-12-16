@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 import { mapThemes, type MapPalette } from './palette';
+import { poiIconExpression, poiImageId, poiSubclasses } from './poi';
 
 /*
  * Our own style over OpenFreeMap's vector tiles (the OpenMapTiles schema): free, without a key or a limit on views,
@@ -173,6 +174,44 @@ export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecificatio
         'source-layer': 'water_name',
         layout: { 'text-field': localName, 'text-font': regularFont, 'text-size': 13 },
         paint: { 'text-color': c.waterLabel, 'text-halo-color': c.water, 'text-halo-width': 1 },
+      },
+      {
+        // Only up close, where a quest gets its spot: further out the icons would hide the streets.
+        id: 'poi',
+        type: 'symbol',
+        source: 'openmaptiles',
+        'source-layer': 'poi',
+        minzoom: 16,
+        filter: ['in', ['get', 'subclass'], ['literal', poiSubclasses]],
+        layout: {
+          'icon-image': poiIconExpression(c),
+          'text-field': localName,
+          'text-font': regularFont,
+          'text-size': 12,
+          'text-anchor': 'top',
+          'text-offset': [0, 1.2],
+          'text-max-width': 8,
+          'text-optional': true,
+        },
+        paint: { 'text-color': c.streetLabel, 'text-halo-color': c.street, 'text-halo-width': 1.5 },
+      },
+      {
+        id: 'peak',
+        type: 'symbol',
+        source: 'openmaptiles',
+        'source-layer': 'mountain_peak',
+        minzoom: 11,
+        filter: ['==', ['get', 'class'], 'peak'],
+        layout: {
+          'icon-image': poiImageId('peak', c),
+          'text-field': localName,
+          'text-font': regularFont,
+          'text-size': 12,
+          'text-anchor': 'top',
+          'text-offset': [0, 1.2],
+          'text-optional': true,
+        },
+        paint: { 'text-color': c.label, 'text-halo-color': c.labelHalo, 'text-halo-width': 1.5 },
       },
       {
         id: 'place-name',

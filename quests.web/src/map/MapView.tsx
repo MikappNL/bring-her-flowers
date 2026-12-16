@@ -4,7 +4,9 @@ import { Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useMapTheme } from '../hooks/useMapTheme';
 import { questMapStyle } from './mapStyle';
+import { drawPoiIcon } from './drawPoiIcon';
 import { mapThemes } from './palette';
+import { readPoiImageId } from './poi';
 
 // MapLibre finds its worker next to its own file, which Vite's bundling moves; this points it at Vite's copy.
 setWorkerUrl(workerUrl);
@@ -50,6 +52,11 @@ export function MapView({ center, zoom, markers, label, onReady }: Props) {
       attributionControl: { compact: true },
     });
     created.touchZoomRotate.disableRotation();
+    // Our icons are drawn when the map first needs one, in the colours its name carries, so no sprite sheet is needed.
+    created.on('styleimagemissing', ({ id }) => {
+      const icon = readPoiImageId(id);
+      if (icon && !created.hasImage(id)) created.addImage(id, drawPoiIcon(icon), { pixelRatio: 2 });
+    });
     setMap(created);
     onReady?.(created);
     return () => created.remove();
