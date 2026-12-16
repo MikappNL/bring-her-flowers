@@ -1,0 +1,133 @@
+# Side Quests: repository guide
+
+## What this is
+
+A web app to send someone on a real-life side quest: drop a pin on a map, say what to do ("Bring her flowers"),
+choose who sees it, and the one who does it ticks it off and earns points. It looks like a game's city map, with
+dark mission cards and one pink accent, but it is our own design: never use a game's name, logo, characters, fonts,
+images or sounds (also required for App Store review later). "Side Quests" is a working title (`src/lib/app.ts`).
+
+It is a project of Mikapp (Mika Schmitz) for fun, free for everyone. English first, Dutch second; made for the
+Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L8LsXdFNDCU6H58hNGeppd
+
+- `Quests.Server/`: ASP.NET Core 10 minimal API, EF Core 10, PostgreSQL. The structure follows Ooitlijst.
+- `Quests.Server.Tests/`: xUnit v3 (Microsoft.Testing.Platform, selected in `global.json`).
+- `quests.web/`: React 19, TypeScript, Vite, Tailwind 4, MapLibre GL.
+
+## Language
+
+| Context | Language |
+|---|---|
+| Code, comments, commit messages, README, CLAUDE.md | English |
+| Everything a person reads (UI, API error messages, e-mails) | English and Dutch |
+| Pull request titles and descriptions | Dutch, about what changes for the person using the app |
+
+- Comments explain **why** (a constraint, a workaround, a choice), never what the code does.
+- No em dash (—) in text people read. The en dash in ranges is fine.
+- Dutch addresses the reader with `je`. Write short, plain sentences: say what someone gets and what to do next.
+- Web: every text is `Localized<T>` through `localized({ en, nl })` (`src/i18n/locale.ts`); TypeScript refuses a
+  missing language. The language follows the device until someone picks one.
+- API: every message is a `Text(En, Nl)` (`Helpers/Localization`), read in the language of the request's
+  `Accept-Language`. The server runs without ICU (`InvariantGlobalization`), so never use `CultureInfo` for this.
+
+## Design
+
+- Colours only as tokens in `src/index.css` (the default Tailwind palette is off); a token used for text gets a pair
+  in `theme.contrast.test.ts`. The map's colours live in `src/map/palette.ts`, because MapLibre paints them itself;
+  `mapStyle.test.ts` refuses any colour that is not in the palette.
+- One accent, pink: the main action, what is new, the maker's letter. Cards are night blue with straight corners and
+  a pink line on top. One font, Saira (self-hosted, with a width axis): narrow and heavy for titles (`title`), normal
+  for reading.
+- The map style is ours (`src/map/mapStyle.ts`) over OpenFreeMap's vector tiles (OpenStreetMap data, free, no key).
+  Keep the attribution visible. It shows only what helps find a quest: no shops, bus stops or road numbers.
+- At most one moment of motion ("Quest complete"), and none for `prefers-reduced-motion`.
+- Works at 360px wide and on a desktop; tap targets of 44px or more, visible focus.
+
+## Code style
+
+- Readable over clever. No speculative abstractions, feature flags, commented-out code or compatibility shims.
+- Validate at the edges (HTTP input, outside services); trust internal code.
+- Ask Mika before adding a dependency or doing a large refactor.
+
+## Tests
+
+Every feature starts with a test: write it, watch it fail, then build. Backend rules and edge cases (who may see,
+complete or change a quest, points) get unit tests; logic in `src/lib` and `src/map` gets Vitest tests, and
+non-trivial components Testing Library tests. When behaviour changes, update the test that asserts it in the same
+change.
+
+## Backend conventions
+
+These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
+
+- Endpoints in `Endpoints/*Endpoints.cs`, one static class per resource under `/api/v1`, handlers that call a
+  service, `.Validate<TRequest>()` on every body.
+- Responses use the `ApiResponse<T>` envelope (`{ data, isSuccess, errors[] }`) via `ApiResults.Ok`; commands without
+  data return 204. Errors are thrown, never swallowed: `EntityNotFoundException` 404 (also for what someone may not
+  see, so it does not leak), `ForbiddenException` 403, `RuleException` 400 (never `InvalidOperationException`, which EF Core also throws with
+  internals in its message; it answers 500 with a general message).
+- Services use `ApplicationDbContext` directly, one `SaveChangesAsync` per operation. Read queries use
+  `AsNoTracking()` and project inside the query.
+- Migrations run on startup against production. A migration must keep every existing row working: defaults or
+  backfills for new non-null columns, never drop or rename what the running app uses. CI runs
+  `dotnet ef migrations has-pending-model-changes`.
+- **Accounts** start as a guest with only a name (`POST /auth/guest`, rate limited per IP), so whoever opens a shared
+  quest can join without a form. A device keeps a random session key and sends it as `Authorization: Bearer`;
+  `SessionAuthentication` looks up its SHA-256 hash in `Sessions`, so ending a session ends it at once. A session
+  lasts a year from its last use. `ICurrentUser` gives the signed-in user.
+- **E-mail codes** (`EmailCodeService`): a guest keeps the account by adding an address with a six-digit code
+  (`/me/email`, `/me/email/confirm`), and signs in with it on another device (`/auth/email`, `/auth/email/sign-in`),
+  which answers the same for an unknown address. Only a hash of a code is kept; limits are in `EmailCodeRules`. The
+  mail goes out during the request through Resend (`ResendEmailClient`), or to the log without `Email:ApiKey`.
+- `DELETE /me` removes the account and what it made (`MeService.DeleteAsync`, row by row so tests see the same);
+  points others earned stay theirs. The privacy page (`/privacy`) says only what the app really does: a change in
+  what is kept or where it goes changes that page in the same PR.
+- `PATCH /me` changes only the fields that are sent, so an older app never clears a newer field.
+- **Quests** belong to their maker; only the maker changes or removes one (`PUT`/`DELETE /quests/{id}`), and anyone
+  else gets 404. The pin is the place; the address is a line to help find it. Points come from `QuestRules.Points`.
+- **Sharing**: every quest has a secret link (`/q/{code}`, `ShareCodes`). Anyone with it sees what the quest is
+  (`GET /invites/{code}`, no login); joining (`POST /invites/{code}/join`) lets them see it and puts maker and joiner in
+  each other's crew (`CrewMember`, a row each way, at most `CrewRules.MaxMembers`). The maker then picks who sees a new
+  quest from the crew (`QuestRequest.InviteeIds`, left out on a change keeps who sees it). Removing someone from a crew
+  ends it both ways, with every quest the two sent each other. Only the maker gets the code.
+- **Completing**: the first invitee to tick a quest off earns its points (`POST /quests/{id}/complete`); it is then
+  done for everyone who sees it. `Quest.CompletedById` is a concurrency token, so two at once cannot both earn it. The
+  maker cannot complete their own quest, and can open it again (`/reopen`), which takes back exactly what was earned
+  (`AwardedPoints`). Points are a sum on `User`, so removing a done quest keeps them. Ranks follow from points in the
+  web app (`lib/ranks.ts`).
+- **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):
+  Photon sends no CORS headers, and this way it never sees who searches.
+- Configuration that production needs goes into `ConfigurationValidationExtensions.RequiredKeys` and `render.yaml`.
+
+## Web conventions
+
+- MapLibre's stylesheet sits outside Tailwind's layers, so it wins over utilities on its own elements: the map fills a
+  wrapper (`MapView`), and `index.css` resets its font. Its worker is pointed at Vite's copy with `setWorkerUrl`.
+- API calls live in `src/api/` (`api()` unwraps the envelope and throws `ApiError` with the API's own messages,
+  which are already in the person's language). Server state goes through TanStack Query; `useMe` is the signed-in
+  person. `src/types/api.ts` mirrors the C# records.
+- The session key lives in localStorage (`lib/session.ts`): a guest has no other way back in.
+- The app is installable (`public/manifest.webmanifest` and the Apple tags in `index.html`), without a service
+  worker: it needs a connection anyway. `/q/*` and `/privacy` are rewritten to `index.html` in `render.yaml`.
+- Map pins are React content in MapLibre markers (`MapView`), so they stay real buttons.
+
+## Commands
+
+```bash
+dotnet build Quests.slnx                     # API
+dotnet test --solution Quests.slnx           # API tests
+dotnet run --project Quests.Server           # API on http://localhost:8080 (needs PostgreSQL, see README)
+
+cd quests.web
+npm run dev                                   # web app on http://localhost:5173
+npm run lint
+npm test
+npm run build                                 # types and production build
+```
+
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request; run them yourself first.
+
+## Git
+
+The default branch is `main`. Work on a short-lived branch and open a pull request; never push to `main`. Small
+commits, one subject per pull request.

@@ -1,0 +1,119 @@
+import { ArrowLeft } from 'lucide-react';
+import { LanguageSwitch } from '../components/LanguageSwitch';
+import { localized, useText } from '../i18n/locale';
+import { appName } from '../lib/app';
+
+type Section = { title: string; body: string[] };
+
+// Says only what the app really does. When it starts doing something new with data, this page changes in the same PR.
+const content = localized<{ title: string; lead: string; back: string; sections: Section[] }>({
+  en: {
+    title: 'Privacy',
+    lead: `${appName} is a free project of Mikapp (Mika Schmitz, Landgraaf, the Netherlands). It keeps only what the game needs, and never sells or shares it.`,
+    back: 'Back to the map',
+    sections: [
+      {
+        title: 'What we keep',
+        body: [
+          'Your name, colour and emoji, and your language.',
+          'The quests you make: what to do, the place on the map, the address line and the reward.',
+          'Who is in your crew, who sees which quest, who completed it, and your points.',
+          'Your e-mail address, only once you add it to keep your account.',
+        ],
+      },
+      {
+        title: 'Where it goes',
+        body: [
+          'Everything is stored on servers of Render in Frankfurt, Germany.',
+          'The codes we e-mail you go out through Resend, an e-mail service from the United States. It receives only your address and the code.',
+          'The map is drawn from OpenFreeMap, with data from OpenStreetMap. Your browser asks them for map pieces, so they see your internet address, but not who you are.',
+          'An address you search for goes through our server to Photon by komoot, so they never see who searches.',
+        ],
+      },
+      {
+        title: 'What we do not do',
+        body: [
+          'No advertising, no tracking and no analytics. No cookies: your device only keeps a key that keeps you signed in.',
+          'We do not follow where you are. A quest has the place its maker chose, nothing more.',
+        ],
+      },
+      {
+        title: 'Your choice',
+        body: [
+          'Delete your account under your profile, and everything you made goes at once. Points others earned on your quests stay theirs.',
+          'Questions? Get in touch through mikapp.nl/contact.',
+        ],
+      },
+    ],
+  },
+  nl: {
+    title: 'Privacy',
+    lead: `${appName} is een gratis project van Mikapp (Mika Schmitz, Landgraaf). Het bewaart alleen wat het spel nodig heeft, en verkoopt of deelt dat nooit.`,
+    back: 'Terug naar de kaart',
+    sections: [
+      {
+        title: 'Wat we bewaren',
+        body: [
+          'Je naam, kleur en emoji, en je taal.',
+          'De quests die je maakt: wat er moet gebeuren, de plek op de kaart, de adresregel en de beloning.',
+          'Wie er in je crew zit, wie welke quest ziet, wie hem voltooide, en je punten.',
+          'Je e-mailadres, pas als je dat toevoegt om je account te bewaren.',
+        ],
+      },
+      {
+        title: 'Waar het naartoe gaat',
+        body: [
+          'Alles staat op servers van Render in Frankfurt, Duitsland.',
+          'De codes die we je mailen gaan via Resend, een e-maildienst uit de Verenigde Staten. Die krijgt alleen je adres en de code.',
+          'De kaart komt van OpenFreeMap, met gegevens van OpenStreetMap. Je browser vraagt hun om stukjes kaart, dus zij zien je internetadres, maar niet wie je bent.',
+          'Een adres dat je zoekt gaat via onze server naar Photon van komoot, zodat zij nooit zien wie er zoekt.',
+        ],
+      },
+      {
+        title: 'Wat we niet doen',
+        body: [
+          'Geen reclame, geen tracking en geen statistieken. Geen cookies: je apparaat bewaart alleen een sleutel die je ingelogd houdt.',
+          'We volgen niet waar je bent. Een quest heeft de plek die de maker koos, verder niets.',
+        ],
+      },
+      {
+        title: 'Jij beslist',
+        body: [
+          'Verwijder je account onder je profiel, en alles wat je maakte is meteen weg. Punten die anderen met jouw quests verdienden, blijven van hen.',
+          'Vragen? Neem contact op via mikapp.nl/contact.',
+        ],
+      },
+    ],
+  },
+});
+
+export function PrivacyPage() {
+  const t = useText();
+  const page = t(content);
+
+  return (
+    <main className="min-h-full bg-night px-4 py-6 text-on-night">
+      <div className="mx-auto max-w-2xl">
+        <div className="flex items-center justify-between gap-3">
+          <a href="/" className="flex min-h-11 items-center gap-1.5 text-on-night-muted underline underline-offset-4 hover:text-on-night">
+            <ArrowLeft size={18} aria-hidden="true" />
+            {page.back}
+          </a>
+          <LanguageSwitch />
+        </div>
+        <h1 className="title mt-6 border-t-4 border-accent pt-4 text-5xl">{page.title}</h1>
+        <p className="mt-3 text-lg">{page.lead}</p>
+        {page.sections.map((section) => (
+          <section key={section.title} className="mt-8">
+            <h2 className="title text-2xl">{section.title}</h2>
+            <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 marker:text-accent">
+              {section.body.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,121 @@
+using System.Net;
+using Microsoft.EntityFrameworkCore;
+using Quests.Server.Data;
+using Quests.Server.Data.Entities;
+using Quests.Server.Helpers.Exceptions;
+using Quests.Server.Helpers.Localization;
+using Quests.Server.Logic.Email;
+using Quests.Server.Logic.Interfaces;
+using Quests.Server.Models.Enums;
+using Quests.Server.Models.Results;
+
+namespace Quests.Server.Logic.Accounts;
+
+/// <summary>
+/// An address with a code: a guest keeps the account by adding one, and then signs in with it on another device.
+/// The mail goes out during the request (no outbox), so someone waiting for a code hears at once when it failed.
+/// </summary>
+public sealed class EmailCodeService
+{
+    private readonly ApplicationDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly TimeProvider _time;
+    private readonly IEmailClient _email;
+
+    public EmailCodeService(ApplicationDbContext db, ICurrentUser currentUser, TimeProvider time, IEmailClient email)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _time = time;
+        _email = email;
+    }
+
+    public async Task SendAddressCodeAsync(string email, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var clean = RequireEmail(email);
+        if (await _db.Users.AnyAsync(u => u.Email == clean && u.Id != userId, ct)) throw new RuleException(Messages.AddressTaken);
+        await SendCodeAsync(clean, LoginCodePurpose.AddEmail, userId, ct);
+    }
+
+    public async Task<MeResult> ConfirmAddressAsync(string email, string code, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var clean = RequireEmail(email);
+        await UseCodeAsync(clean, code, LoginCodePurpose.AddEmail, userId, ct);
+
+        if (await _db.Users.AnyAsync(u => u.Email == clean && u.Id != userId, ct)) throw new RuleException(Messages.AddressTaken);
+        var user = await _db.Users.SingleAsync(u => u.Id == userId, ct);
+        user.SetEmail(clean);
+        await _db.SaveChangesAsync(ct);
+        return MeResult.From(user);
+    }
+
+    /// <summary>Mails a code only to an address that has an account, and answers the same either way, so nobody learns who plays.</summary>
+    public async Task SendSignInCodeAsync(string email, CancellationToken ct)
+    {
+        var clean = RequireEmail(email);
+        var userId = await _db.Users.Where(u => u.Email == clean).Select(u => (Guid?)u.Id).SingleOrDefaultAsync(ct);
+        if (userId is null) return;
+        await SendCodeAsync(clean, LoginCodePurpose.SignIn, userId, ct);
+    }
+
+    public async Task<SessionResult> SignInAsync(string email, string code, CancellationToken ct)
+    {
+        var clean = RequireEmail(email);
+        var userId = await UseCodeAsync(clean, code, LoginCodePurpose.SignIn, null, ct);
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.Email == clean, ct)
+                   ?? throw new RuleException(Messages.WrongCode);
+
+        var key = SessionKeys.NewKey();
+        _db.Sessions.Add(new Session(user.Id, SessionKeys.Hash(key), _time.GetUtcNow().UtcDateTime + SessionKeys.Lifetime));
+        await _db.SaveChangesAsync(ct);
+        return new SessionResult(key, MeResult.From(user));
+    }
+
+    private static string RequireEmail(string email) => EmailCodeRules.CleanEmail(email) ?? throw new RuleException(Messages.EmailInvalid);
+
+    private async Task SendCodeAsync(string email, LoginCodePurpose purpose, Guid? userId, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow().UtcDateTime;
+        var recent = await _db.LoginCodes.CountAsync(c => c.Email == email && c.CreatedOn > now - EmailCodeRules.Window, ct);
+        if (recent >= EmailCodeRules.MaxCodesPerWindow) throw new RuleException(Messages.TooManyCodes);
+
+        var code = EmailCodeRules.NewCode();
+        _db.LoginCodes.Add(new LoginCode(email, purpose, userId, EmailCodeRules.Hash(email, code), now + EmailCodeRules.Lifetime));
+        await _db.SaveChangesAsync(ct);
+
+        string Fill(Text text) => text.ToString().Replace("{code}", code);
+        var body = Fill(Messages.CodeMailBody);
+        await _email.SendAsync(new EmailMessage(
+            email,
+            Fill(Messages.CodeMailSubject),
+            $"<p style=\"font-family:sans-serif;font-size:16px\">{WebUtility.HtmlEncode(body)}</p>",
+            body), ct);
+    }
+
+    /// <summary>
+    /// Any open code for the address counts, since a slow mail may arrive after a newer one; a wrong guess counts
+    /// against all of them, and a right one uses them all up.
+    /// </summary>
+    private async Task<Guid?> UseCodeAsync(string email, string code, LoginCodePurpose purpose, Guid? userId, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow().UtcDateTime;
+        var codes = await _db.LoginCodes.Where(c => c.Email == email && c.Purpose == purpose).ToListAsync(ct);
+        var open = codes
+            .Where(c => c.ExpiresOn > now && c.Attempts < EmailCodeRules.MaxAttempts && (userId == null || c.UserId == userId))
+            .ToList();
+
+        var hash = EmailCodeRules.Hash(email, code);
+        var match = open.FirstOrDefault(c => c.CodeHash == hash);
+        if (match is null)
+        {
+            foreach (var attempt in open) attempt.CountAttempt();
+            await _db.SaveChangesAsync(ct);
+            throw new RuleException(Messages.WrongCode);
+        }
+
+        _db.LoginCodes.RemoveRange(codes);
+        return match.UserId;
+    }
+}

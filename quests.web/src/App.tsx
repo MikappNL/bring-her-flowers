@@ -1,0 +1,272 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LngLatBounds, type Map as MapLibreMap } from 'maplibre-gl';
+import { Plus } from 'lucide-react';
+import { ApiError } from './api/client';
+import { joinInvite, previewInvite } from './api/invites';
+import { MapView, type MapMarker } from './map/MapView';
+import { TopBar } from './components/TopBar';
+import { ProfileSheet } from './components/account/ProfileSheet';
+import { WelcomeCard } from './components/account/WelcomeCard';
+import { CompleteButton } from './components/quests/CompleteButton';
+import { MakerActions } from './components/quests/MakerActions';
+import { QuestComplete } from './components/quests/QuestComplete';
+import { PlacePicker } from './components/quests/PlacePicker';
+import { QuestCard } from './components/quests/QuestCard';
+import { QuestForm } from './components/quests/QuestForm';
+import { QuestPin } from './components/quests/QuestPin';
+import { Button } from './components/ui/Button';
+import { FormError } from './components/ui/FormError';
+import { crewKey, useCrew } from './hooks/useCrew';
+import { meKey, useMe } from './hooks/useMe';
+import { updateMe } from './api/me';
+import { questsKey, useQuests } from './hooks/useQuests';
+import { localized, useLocale, useText, type Localized } from './i18n/locale';
+import { inviteCode } from './lib/invite';
+import { sessionKey } from './lib/session';
+import type { Quest } from './types/api';
+
+const texts = {
+  map: localized({ en: 'Quest map', nl: 'Questkaart' }),
+  example: localized({ en: 'Example', nl: 'Voorbeeld' }),
+  newQuest: localized({ en: 'New quest', nl: 'Nieuwe quest' }),
+  unreachable: localized({
+    en: 'We cannot reach the quests right now. Check your connection.',
+    nl: 'We kunnen de quests nu niet bereiken. Controleer je verbinding.',
+  }),
+  retry: localized({ en: 'Try again', nl: 'Opnieuw proberen' }),
+  ok: localized({ en: 'OK', nl: 'Oké' }),
+};
+
+// Shows how a quest looks until someone has quests of their own; it is marked as an example.
+const exampleQuest: Localized<Quest> = (() => {
+  const base = {
+    id: 'example',
+    kind: 'Flowers',
+    latitude: 52.3731,
+    longitude: 4.8927,
+    address: 'Dam, Amsterdam',
+    points: 50,
+    maker: { id: 'example', name: 'Jess', colour: 'Pink', emoji: null },
+    isMine: false,
+    shareCode: null,
+    invitees: [] as Quest['invitees'],
+    completedBy: null,
+    completedOn: null,
+    createdOn: '',
+  } as const;
+  return localized({
+    en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
+    nl: { ...base, title: 'Neem bloemen mee', description: 'Tulpen, maakt niet uit welke kleur. Verras me.' },
+  });
+})();
+
+type Mode =
+  | { kind: 'browse' }
+  | { kind: 'placing' }
+  | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null } };
+
+export function App() {
+  const t = useText();
+  const { setLocale } = useLocale();
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const quests = useQuests(me.data !== undefined);
+  const crew = useCrew(me.data !== undefined);
+  const [invite, setInvite] = useState(() => inviteCode(location.pathname));
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [mode, setMode] = useState<Mode>({ kind: 'browse' });
+  const [selectedId, setSelectedId] = useState<string | null>('example');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [celebrating, setCelebrating] = useState<number | null>(null);
+  const endCelebration = useCallback(() => setCelebrating(null), []);
+
+  const language = me.data?.language;
+  useEffect(() => {
+    // The account's language wins over the device's, so every device of theirs speaks the same.
+    if (language) setLocale(language === 'Nl' ? 'nl' : 'en');
+  }, [language, setLocale]);
+
+  const ownQuests = quests.data ?? [];
+  const doneCount = ownQuests.filter((quest) => quest.completedBy).length;
+  const hideCompleted = me.data?.hideCompleted ?? false;
+  // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
+  const visible = hideCompleted ? ownQuests.filter((quest) => !quest.completedBy || quest.id === selectedId) : ownQuests;
+  const shown = ownQuests.length > 0 ? visible : [t(exampleQuest)];
+  const selected = shown.find((quest) => quest.id === selectedId) ?? null;
+
+  // Show all of someone's quests at once when they first load.
+  const hasQuests = ownQuests.length > 0;
+  useEffect(() => {
+    if (!map || !hasQuests) return;
+    const bounds = new LngLatBounds();
+    for (const quest of quests.data ?? []) bounds.extend([quest.longitude, quest.latitude]);
+    map.fitBounds(bounds, { padding: 96, maxZoom: 15, duration: 0 });
+    // Only on the first load: fitting again after every change would pull the map away from where someone looks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, hasQuests]);
+
+  const signedOut = !me.data && (sessionKey() === null || (me.error instanceof ApiError && me.error.status === 401));
+
+  // A quest's link: before a name is chosen it shows what the quest is, after that it joins at once.
+  const preview = useQuery({
+    queryKey: ['invite', invite],
+    queryFn: () => previewInvite(invite!),
+    enabled: invite !== null && signedOut,
+    retry: false,
+  });
+
+  function leaveInvite() {
+    history.replaceState(null, '', '/');
+    setInvite(null);
+  }
+
+  const join = useMutation({
+    mutationFn: joinInvite,
+    onSuccess: async (quest) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: questsKey }),
+        queryClient.invalidateQueries({ queryKey: crewKey }),
+      ]);
+      setSelectedId(quest.id);
+      map?.flyTo({ center: [quest.longitude, quest.latitude], zoom: 15 });
+      leaveInvite();
+    },
+  });
+
+  const toggleHidden = useMutation({
+    mutationFn: () => updateMe({ hideCompleted: !hideCompleted }),
+    onSuccess: (updated) => queryClient.setQueryData(meKey, updated),
+  });
+
+  const signedIn = me.data !== undefined;
+  const joinIdle = join.isIdle;
+  const mutateJoin = join.mutate;
+  useEffect(() => {
+    if (signedIn && invite && joinIdle) mutateJoin(invite);
+  }, [signedIn, invite, joinIdle, mutateJoin]);
+  const unreachable = !me.data && !signedOut && me.isError;
+
+  function card(quest: Quest) {
+    return (
+      <QuestCard quest={quest} tag={quest.id === 'example' ? t(texts.example) : undefined}>
+        {quest.isMine && (
+          <MakerActions
+            quest={quest}
+            onEdit={() => setMode({ kind: 'form', quest, place: { latitude: quest.latitude, longitude: quest.longitude, address: quest.address } })}
+            onRemoved={() => setSelectedId(null)}
+          />
+        )}
+        {!quest.isMine && !quest.completedBy && quest.id !== 'example' && (
+          <CompleteButton questId={quest.id} onCompleted={(done) => setCelebrating(done.points)} />
+        )}
+      </QuestCard>
+    );
+  }
+
+  const markers: MapMarker[] =
+    mode.kind === 'placing'
+      ? []
+      : shown.map((quest) => ({
+          id: quest.id,
+          lng: quest.longitude,
+          lat: quest.latitude,
+          content: (
+            <div className="relative">
+              <QuestPin
+                kind={quest.kind}
+                done={quest.completedBy !== null}
+                label={quest.title}
+                selected={quest.id === selectedId}
+                onSelect={() => setSelectedId(quest.id === selectedId ? null : quest.id)}
+              />
+              {me.data && quest.id === selectedId && (
+                <div className="absolute bottom-0 left-full ml-2 hidden w-sm md:block">{card(quest)}</div>
+              )}
+            </div>
+          ),
+        }));
+
+  let bottom = null;
+  if (signedOut) bottom = <WelcomeCard invite={preview.data} />;
+  else if (join.isError)
+    bottom = (
+      <div className="w-full max-w-sm border-t-4 border-accent bg-night p-4">
+        <FormError error={join.error} />
+        <Button
+          className="mt-3 w-full"
+          onClick={() => {
+            // In one event, so the join does not start again in between.
+            join.reset();
+            leaveInvite();
+          }}
+        >
+          {t(texts.ok)}
+        </Button>
+      </div>
+    );
+  else if (unreachable)
+    bottom = (
+      <div role="alert" className="w-full max-w-sm border-t-4 border-accent bg-night p-4">
+        <p>{t(texts.unreachable)}</p>
+        <Button className="mt-3 w-full" onClick={() => me.refetch()}>
+          {t(texts.retry)}
+        </Button>
+      </div>
+    );
+  else if (me.data && mode.kind === 'browse')
+    bottom = (
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        {selected && <div className="md:hidden">{card(selected)}</div>}
+        {/* An open quest of someone else has its own main button, "Done it!"; one pink button at a time. */}
+        {!(selected && !selected.isMine && !selected.completedBy && selected.id !== 'example') && (
+        <Button
+          className="flex items-center justify-center gap-2"
+          onClick={() => {
+            setSelectedId(null);
+            setMode({ kind: 'placing' });
+          }}
+        >
+          <Plus size={22} strokeWidth={3} aria-hidden="true" />
+          {t(texts.newQuest)}
+        </Button>
+        )}
+      </div>
+    );
+
+  return (
+    <main className="relative h-full overflow-hidden">
+      <MapView label={t(texts.map)} center={[exampleQuest.en.longitude, exampleQuest.en.latitude]} zoom={15} markers={markers} onReady={setMap} />
+      {mode.kind !== 'placing' && (
+        <TopBar
+          me={me.data}
+          onOpenProfile={() => setProfileOpen(true)}
+          doneCount={doneCount}
+          onToggleHidden={() => toggleHidden.mutate()}
+        />
+      )}
+      {bottom && (
+        <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:justify-start">
+          {bottom}
+        </div>
+      )}
+      {mode.kind === 'placing' && map && (
+        <PlacePicker map={map} onPick={(place) => setMode({ kind: 'form', place })} onCancel={() => setMode({ kind: 'browse' })} />
+      )}
+      {mode.kind === 'form' && (
+        <QuestForm
+          quest={mode.quest}
+          crew={crew.data ?? []}
+          place={mode.place}
+          onDone={(saved) => {
+            setSelectedId(saved.id);
+            setMode({ kind: 'browse' });
+          }}
+          onClose={() => setMode({ kind: 'browse' })}
+        />
+      )}
+      {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
+      {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
+    </main>
+  );
+}

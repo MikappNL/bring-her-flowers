@@ -1,0 +1,98 @@
+using Quests.Server.Logic.Quests;
+using Quests.Server.Models.Enums;
+
+namespace Quests.Server.Data.Entities;
+
+/// <summary>Something to do at a place on the map, made by one person for the people they invite.</summary>
+public sealed class Quest : BaseDbContent
+{
+    public const int TitleMaxLength = 60;
+    public const int DescriptionMaxLength = 300;
+    public const int AddressMaxLength = 150;
+
+    // For EF Core, which cannot bind the details record.
+    private Quest()
+    {
+        Title = null!;
+        ShareCode = null!;
+    }
+
+    public Quest(Guid makerId, QuestDetails details)
+    {
+        MakerId = makerId;
+        Title = details.Title;
+        Kind = details.Kind;
+        Description = details.Description;
+        Latitude = details.Latitude;
+        Longitude = details.Longitude;
+        Address = details.Address;
+        Points = details.Points;
+        ShareCode = ShareCodes.New();
+    }
+
+    public Guid MakerId { get; private set; }
+    public User? Maker { get; private set; }
+    public string Title { get; private set; }
+    public QuestKind Kind { get; private set; }
+    public string? Description { get; private set; }
+    public double Latitude { get; private set; }
+    public double Longitude { get; private set; }
+
+    /// <summary>A line people recognise ("Hudson Street"), from the address search or typed; the pin is the place.</summary>
+    public string? Address { get; private set; }
+
+    public int Points { get; private set; }
+
+    /// <summary>The secret in the quest's link: whoever opens it may join (see <c>InviteService</c>).</summary>
+    public string ShareCode { get; private set; }
+
+    /// <summary>Who did it first; the database refuses a second one (a concurrency token), so only one earns it.</summary>
+    public Guid? CompletedById { get; private set; }
+    public User? CompletedBy { get; private set; }
+    public DateTime? CompletedOn { get; private set; }
+
+    /// <summary>The reward when it was done, so a later change of reward never changes what was earned.</summary>
+    public int? AwardedPoints { get; private set; }
+
+    public bool IsCompleted => CompletedById is not null;
+
+    public List<QuestInvitee> Invitees { get; private set; } = [];
+
+    public void Complete(Guid userId, DateTime now)
+    {
+        CompletedById = userId;
+        CompletedOn = now;
+        AwardedPoints = Points;
+        MarkUpdated();
+    }
+
+    public void Reopen()
+    {
+        CompletedById = null;
+        CompletedOn = null;
+        AwardedPoints = null;
+        MarkUpdated();
+    }
+
+    public void Update(QuestDetails details)
+    {
+        Title = details.Title;
+        Kind = details.Kind;
+        Description = details.Description;
+        Latitude = details.Latitude;
+        Longitude = details.Longitude;
+        Address = details.Address;
+        Points = details.Points;
+        MarkUpdated();
+    }
+}
+
+/// <summary>What the maker fills in, already cleaned (see <c>QuestRules.Clean</c>).</summary>
+public sealed record QuestDetails(
+    string Title,
+    QuestKind Kind,
+    string? Description,
+    double Latitude,
+    double Longitude,
+    string? Address,
+    int Points);

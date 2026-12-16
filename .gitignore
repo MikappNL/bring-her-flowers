@@ -1,0 +1,32 @@
+# .NET build output
+bin/
+obj/
+# The JavaScript project SDK writes these with a literal backslash on Linux and macOS.
+obj?Debug/
+obj?Release/
+TestResults/
+*.user
+*.suo
+.vs/
+
+# Node / Vite
+node_modules/
+dist/
+# Temporary server build for prerendering (scripts/prerender.js removes it).
+dist-server/
+coverage/
+*.tsbuildinfo
+
+# Local environment and secrets
+.env
+.env.local
+.env.*.local
+appsettings.*.local.json
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.log
