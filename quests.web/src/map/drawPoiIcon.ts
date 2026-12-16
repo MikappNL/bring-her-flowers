@@ -1,28 +1,39 @@
 import { poiIcons } from './poiIcons';
-import type { PoiKind } from './poi';
+import { isLandmark, type PoiKind } from './poi';
 
-const size = 48; // 24 CSS pixels at a pixel ratio of 2, sharp on a phone
 const border = 3;
-const glyph = 32;
 
 /**
  * A square tile with straight corners, like Questpin's cards: the theme's light street colour with an ink edge, and
- * the icon in ink, centred on what its drawing really covers.
+ * the icon in ink, centred on what its drawing really covers. A landmark turns that around, a little larger: an ink
+ * tile with a light line inside its edge, like a plaque, so it stands out without the pink that belongs to quests.
  */
 export function drawPoiIcon({ kind, ink, halo }: { kind: PoiKind; ink: string; halo: string }): ImageData {
-  const context = canvas();
+  const landmark = isLandmark(kind);
+  // 24 CSS pixels at a pixel ratio of 2, sharp on a phone; a landmark gets 28.
+  const size = landmark ? 56 : 48;
+  const glyph = landmark ? 34 : 32;
+  const tile = landmark ? ink : halo;
+  const icon = landmark ? halo : ink;
+
+  const context = canvas(size);
   context.fillStyle = ink;
   context.fillRect(0, 0, size, size);
-  context.fillStyle = halo;
+  context.fillStyle = tile;
   context.fillRect(border, border, size - 2 * border, size - 2 * border);
+  if (landmark) {
+    context.strokeStyle = halo;
+    context.lineWidth = 2;
+    context.strokeRect(5, 5, size - 10, size - 10);
+  }
 
-  const shape = drawGlyph(canvas(), kind, ink, 0, 0);
-  const box = coveredBox(shape.getImageData(0, 0, size, size));
-  drawGlyph(context, kind, ink, (size - box.right - box.left) / 2, (size - box.bottom - box.top) / 2);
+  const shape = drawGlyph(canvas(size), kind, icon, size, glyph, 0, 0);
+  const box = coveredBox(shape.getImageData(0, 0, size, size), size);
+  drawGlyph(context, kind, icon, size, glyph, (size - box.right - box.left) / 2, (size - box.bottom - box.top) / 2);
   return context.getImageData(0, 0, size, size);
 }
 
-function drawGlyph(context: CanvasRenderingContext2D, kind: PoiKind, ink: string, dx: number, dy: number) {
+function drawGlyph(context: CanvasRenderingContext2D, kind: PoiKind, ink: string, size: number, glyph: number, dx: number, dy: number) {
   const { fill, line } = poiIcons[kind];
   const offset = (size - glyph) / 2;
   context.setTransform(glyph / 24, 0, 0, glyph / 24, offset + dx, offset + dy);
@@ -37,14 +48,14 @@ function drawGlyph(context: CanvasRenderingContext2D, kind: PoiKind, ink: string
   return context;
 }
 
-function canvas(): CanvasRenderingContext2D {
+function canvas(size: number): CanvasRenderingContext2D {
   const element = document.createElement('canvas');
   element.width = size;
   element.height = size;
   return element.getContext('2d')!;
 }
 
-function coveredBox({ data }: ImageData) {
+function coveredBox({ data }: ImageData, size: number) {
   let left = size;
   let top = size;
   let right = 0;

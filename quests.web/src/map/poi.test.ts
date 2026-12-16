@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { mapThemes } from './palette';
-import { poiIconExpression, poiImageId, poiKinds, poiKindOf, poiTiers } from './poi';
+import { isLandmark, poiIconExpression, poiImageId, poiKinds, poiKindOf, poiTiers } from './poi';
 import { poiIcons } from './poiIcons';
 
 describe('poi icons', () => {
   it('gives each theme its own icon names', () => {
     expect(poiImageId('food', mapThemes.city)).not.toBe(poiImageId('food', mapThemes.oldMap));
+  });
+
+  it('marks only the kinds of the first tier as landmarks', () => {
+    expect(isLandmark('sight')).toBe(true);
+    expect(isLandmark('worship')).toBe(true);
+    expect(isLandmark('green')).toBe(true);
+    expect(isLandmark('supermarket')).toBe(false);
+    expect(isLandmark('peak')).toBe(false);
   });
 
   it('has an icon for every kind', () => {
