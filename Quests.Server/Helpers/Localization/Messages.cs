@@ -95,6 +95,22 @@ public static class Messages
         "Your code is {code}. Type it in the app within 15 minutes. Did you not ask for it? Then you can ignore this e-mail.",
         "Je code is {code}. Typ hem binnen 15 minuten in de app. Heb je hem niet aangevraagd? Dan kun je deze mail negeren.");
 
+    public static readonly Text QuestMailSubject = new(
+        "{maker} made a quest for you: {title}",
+        "{maker} heeft een quest voor je: {title}");
+
+    public static readonly Text QuestMailBody = new(
+        "{maker} made a quest for you: {title}. Do it first and earn {points} points.",
+        "{maker} heeft een quest voor je gemaakt: {title}. Doe hem als eerste en verdien {points} punten.");
+
+    public static readonly Text QuestMailOpen = new(
+        "See where on the map",
+        "Bekijk op de kaart waar");
+
+    public static readonly Text QuestMailFooter = new(
+        "You get this mail because you play Questpin. Turn it off under your profile.",
+        "Je krijgt deze mail omdat je Questpin speelt. Zet hem uit onder je profiel.");
+
     public static readonly Text TooManyOpenQuests = new(
         "You have a lot of open quests already. Finish or remove a few first.",
         "Je hebt al heel veel open quests. Rond er eerst een paar af of haal ze weg.");

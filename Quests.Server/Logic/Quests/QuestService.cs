@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
 using Quests.Server.Data.Entities;
+using Quests.Server.Helpers;
 using Quests.Server.Helpers.Exceptions;
 using Quests.Server.Helpers.Localization;
+using Quests.Server.Logic.Email;
 using Quests.Server.Logic.Interfaces;
 using Quests.Server.Models.Requests;
 using Quests.Server.Models.Results;
@@ -14,12 +16,16 @@ public sealed class QuestService
     private readonly ApplicationDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _time;
+    private readonly MailQueue _mail;
+    private readonly AppOptions _app;
 
-    public QuestService(ApplicationDbContext db, ICurrentUser currentUser, TimeProvider time)
+    public QuestService(ApplicationDbContext db, ICurrentUser currentUser, TimeProvider time, MailQueue mail, AppOptions app)
     {
         _db = db;
         _currentUser = currentUser;
         _time = time;
+        _mail = mail;
+        _app = app;
     }
 
     /// <summary>Every quest the person may see, newest first.</summary>
@@ -40,8 +46,9 @@ public sealed class QuestService
 
         var quest = new Quest(userId, QuestRules.Clean(request));
         _db.Quests.Add(quest);
-        if (request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
+        var added = request.InviteeIds is null ? [] : await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
         await _db.SaveChangesAsync(ct);
+        await MailAsync(quest, added, userId, ct);
         return await GetAsync(quest.Id, userId, ct);
     }
 
@@ -50,8 +57,9 @@ public sealed class QuestService
         var userId = _currentUser.RequireUserId();
         var quest = await RequireOwnAsync(questId, userId, ct);
         quest.Update(QuestRules.Clean(request));
-        if (request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
+        var added = request.InviteeIds is null ? [] : await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
         await _db.SaveChangesAsync(ct);
+        await MailAsync(quest, added, userId, ct);
         return await GetAsync(quest.Id, userId, ct);
     }
 
@@ -103,15 +111,30 @@ public sealed class QuestService
         return quest;
     }
 
-    private async Task SetInviteesAsync(Quest quest, IReadOnlyList<Guid> inviteeIds, Guid userId, CancellationToken ct)
+    /// <summary>Returns who was added, since only they hear of the quest.</summary>
+    private async Task<List<Guid>> SetInviteesAsync(Quest quest, IReadOnlyList<Guid> inviteeIds, Guid userId, CancellationToken ct)
     {
         var wanted = inviteeIds.Distinct().ToList();
         var inCrew = await _db.CrewMembers.CountAsync(m => m.UserId == userId && wanted.Contains(m.MemberId), ct);
         if (inCrew != wanted.Count) throw new RuleException(Messages.NotInCrew);
 
         _db.QuestInvitees.RemoveRange(quest.Invitees.Where(i => !wanted.Contains(i.UserId)));
-        foreach (var id in wanted.Where(id => quest.Invitees.All(i => i.UserId != id)))
-            _db.QuestInvitees.Add(new QuestInvitee(quest.Id, id));
+        var added = wanted.Where(id => quest.Invitees.All(i => i.UserId != id)).ToList();
+        foreach (var id in added) _db.QuestInvitees.Add(new QuestInvitee(quest.Id, id));
+        return added;
+    }
+
+    /// <summary>A mail to each added person with an address who has not turned it off; it goes after the save.</summary>
+    private async Task MailAsync(Quest quest, List<Guid> userIds, Guid makerId, CancellationToken ct)
+    {
+        if (userIds.Count == 0) return;
+        var makerName = await _db.Users.Where(u => u.Id == makerId).Select(u => u.Name).SingleAsync(ct);
+        var recipients = await _db.Users.AsNoTracking()
+            .Where(u => userIds.Contains(u.Id) && u.Email != null && u.EmailOnNewQuest)
+            .Select(u => new { u.Email, u.Language })
+            .ToListAsync(ct);
+        foreach (var recipient in recipients)
+            _mail.Add(QuestMail.For(recipient.Email!, recipient.Language, makerName, quest, _app.FrontendUrl));
     }
 
     internal async Task<QuestResult> GetAsync(Guid questId, Guid userId, CancellationToken ct) =>

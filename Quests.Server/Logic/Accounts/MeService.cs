@@ -40,6 +40,7 @@ public sealed class MeService
         }
         if (request.Language is { } language) user.SetLanguage(language);
         if (request.HideCompleted is { } hide) user.SetHideCompleted(hide);
+        if (request.EmailOnNewQuest is { } mail) user.SetEmailOnNewQuest(mail);
 
         await _db.SaveChangesAsync(ct);
         return MeResult.From(user);

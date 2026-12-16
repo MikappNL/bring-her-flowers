@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { confirmAddress, deleteMe, sendAddressCode, signOut } from '../../api/me';
+import { confirmAddress, deleteMe, sendAddressCode, signOut, updateMe } from '../../api/me';
 import { meKey } from '../../hooks/useMe';
 import { localized, useText } from '../../i18n/locale';
 import { clearSessionKey } from '../../lib/session';
@@ -12,12 +12,16 @@ import { EmailCodeForm } from './EmailCodeForm';
 const texts = {
   keepTitle: localized({ en: 'Keep your account', nl: 'Bewaar je account' }),
   keepLead: localized({
-    en: 'Add your e-mail address to keep your points and play on another device. We only send it codes.',
-    nl: 'Voeg je e-mailadres toe om je punten te bewaren en op een ander apparaat te spelen. We sturen er alleen codes naartoe.',
+    en: 'Add your e-mail address to keep your points and play on another device. We send it codes, and a short mail when someone makes a quest for you.',
+    nl: 'Voeg je e-mailadres toe om je punten te bewaren en op een ander apparaat te spelen. We sturen er codes naartoe, en een korte mail als iemand een quest voor je maakt.',
   }),
   keep: localized({ en: 'Keep my account', nl: 'Bewaar mijn account' }),
   keptTitle: localized({ en: 'Your account', nl: 'Je account' }),
   kept: localized({ en: 'Kept with {email}.', nl: 'Bewaard met {email}.' }),
+  mailOnQuest: localized({
+    en: 'E-mail me when someone makes a quest for me',
+    nl: 'Mail me als iemand een quest voor me maakt',
+  }),
   signOut: localized({ en: 'Sign out on this device', nl: 'Uitloggen op dit apparaat' }),
   delete: localized({ en: 'Delete my account', nl: 'Mijn account verwijderen' }),
   sureDelete: localized({
@@ -46,6 +50,10 @@ export function AccountSection({ me }: { me: Me }) {
 
   const remove = useMutation({ mutationFn: deleteMe, onSuccess: leave });
   const out = useMutation({ mutationFn: signOut, onSettled: leave });
+  const mail = useMutation({
+    mutationFn: (on: boolean) => updateMe({ emailOnNewQuest: on }),
+    onSuccess: (updated) => queryClient.setQueryData(meKey, updated),
+  });
 
   return (
     <section className="mt-6 border-t border-night-line pt-4">
@@ -53,6 +61,17 @@ export function AccountSection({ me }: { me: Me }) {
       {me.email ? (
         <>
           <p className="mt-1 text-[15px] break-words">{t(texts.kept).replace('{email}', me.email)}</p>
+          <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 cursor-pointer accent-accent"
+              checked={me.emailOnNewQuest}
+              disabled={mail.isPending}
+              onChange={(event) => mail.mutate(event.target.checked)}
+            />
+            <span>{t(texts.mailOnQuest)}</span>
+          </label>
+          <FormError error={mail.error} />
           <Button variant="quiet" className="mt-1 -ml-2" onClick={() => out.mutate()} disabled={out.isPending}>
             {t(texts.signOut)}
           </Button>

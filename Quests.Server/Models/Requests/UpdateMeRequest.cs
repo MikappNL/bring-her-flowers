@@ -17,6 +17,7 @@ public sealed record UpdateMeRequest : IValidatableObject
     public bool SetEmoji { get; init; }
     public Language? Language { get; init; }
     public bool? HideCompleted { get; init; }
+    public bool? EmailOnNewQuest { get; init; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

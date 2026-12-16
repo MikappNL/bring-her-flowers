@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
 using Quests.Server.Data.Entities;
 using Quests.Server.Logic.Accounts;
+using Quests.Server.Logic.Email;
+using Quests.Server.Helpers;
 using Quests.Server.Logic.Quests;
 using Quests.Server.Models.Requests;
 using Quests.Server.Models.Enums;
@@ -19,6 +21,8 @@ internal sealed class TestWorld
     public FakeCurrentUser CurrentUser { get; } = new();
     public FakeTimeProvider Time { get; } = new();
     public FakeEmailClient Email { get; } = new();
+    public MailQueue Mail { get; } = new();
+    public AppOptions App { get; } = new() { FrontendUrl = "https://questpin.example" };
 
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -29,7 +33,7 @@ internal sealed class TestWorld
 
     public MeService Me(ApplicationDbContext db) => new(db, CurrentUser);
 
-    public QuestService Quests(ApplicationDbContext db) => new(db, CurrentUser, Time);
+    public QuestService Quests(ApplicationDbContext db) => new(db, CurrentUser, Time, Mail, App);
 
     public InviteService Invites(ApplicationDbContext db) => new(db, CurrentUser, Quests(db));
 

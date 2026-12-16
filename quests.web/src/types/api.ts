@@ -26,6 +26,8 @@ export type Me = {
   points: number;
   /** Added with a code to keep the account; a guest has none. */
   email: string | null;
+  /** Whether a quest made for them sends a mail to their address. */
+  emailOnNewQuest: boolean;
 };
 
 export type SessionResult = { key: string; me: Me };
@@ -40,6 +42,7 @@ export type UpdateMeRequest = {
   setEmoji?: boolean;
   language?: Language;
   hideCompleted?: boolean;
+  emailOnNewQuest?: boolean;
 };
 
 export const QuestKind = {
