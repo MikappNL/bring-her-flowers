@@ -91,7 +91,15 @@ export type Quest = {
   completedBy: Person | null;
   completedOn: string | null;
   createdOn: string;
+  /** Everyone who sees it does it on their own and earns the points; completedBy then stays empty. */
+  everyoneCompletes: boolean;
+  /** Who did a quest that everyone does, first one first. */
+  completions: Completion[];
+  /** The person looking did it: the first one for a quest for one, or they themselves for a quest for everyone. */
+  doneByMe: boolean;
 };
+
+export type Completion = { person: Person; completedOn: string };
 
 export type InvitePreview = { title: string; kind: QuestKind; points: number; maker: Person };
 
@@ -108,6 +116,8 @@ export type QuestRequest = {
   /** The crew it belongs to, fixed once made; left out, the first crew the maker joined (or a new one). */
   crewId?: string;
   forWholeCrew?: boolean;
+  /** Only for a new quest: everyone does it on their own; fixed once made. */
+  everyoneCompletes?: boolean;
 };
 
 export type CrewMember = Person & { points: number; isCaptain: boolean };

@@ -12,6 +12,7 @@ import { Avatar } from './components/account/Avatar';
 import { TopBar } from './components/TopBar';
 import { ProfileSheet } from './components/account/ProfileSheet';
 import { Intro } from './components/account/Intro';
+import { isDone } from './lib/questDone';
 import { WelcomeCard } from './components/account/WelcomeCard';
 import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
@@ -64,6 +65,9 @@ const exampleQuest: Localized<Quest> = (() => {
     completedBy: null,
     completedOn: null,
     createdOn: '',
+    everyoneCompletes: false,
+    completions: [] as Quest['completions'],
+    doneByMe: false,
   } as const;
   return localized({
     en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
@@ -108,10 +112,10 @@ export function App() {
   }
 
   const ownQuests = inShownCrew(quests.data ?? [], crewId);
-  const doneCount = ownQuests.filter((quest) => quest.completedBy).length;
+  const doneCount = ownQuests.filter(isDone).length;
   const hideCompleted = me.data?.hideCompleted ?? false;
   // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
-  const visible = hideCompleted ? ownQuests.filter((quest) => !quest.completedBy || quest.id === selectedId) : ownQuests;
+  const visible = hideCompleted ? ownQuests.filter((quest) => !isDone(quest) || quest.id === selectedId) : ownQuests;
   const signedIn = me.data !== undefined;
   const shown = signedIn ? visible : [t(exampleQuest)];
   const selected = shown.find((quest) => quest.id === selectedId) ?? null;
@@ -194,7 +198,7 @@ export function App() {
             onRemoved={() => setSelectedId(null)}
           />
         )}
-        {!quest.isMine && !quest.completedBy && quest.id !== 'example' && (
+        {!quest.isMine && !isDone(quest) && quest.id !== 'example' && (
           <CompleteButton questId={quest.id} onCompleted={(done) => setCelebrating(done.points)} />
         )}
       </QuestCard>
@@ -229,7 +233,7 @@ export function App() {
             <div className="relative">
               <QuestPin
                 kind={quest.kind}
-                done={quest.completedBy !== null}
+                done={isDone(quest)}
                 label={quest.title}
                 selected={quest.id === selectedId}
                 onSelect={() => setSelectedId(quest.id === selectedId ? null : quest.id)}
@@ -274,7 +278,7 @@ export function App() {
       <div className="flex w-full max-w-sm flex-col gap-3">
         {selected && <div className="md:hidden">{card(selected)}</div>}
         {/* An open quest of someone else has its own main button, "Done it!"; one pink button at a time. */}
-        {!(selected && !selected.isMine && !selected.completedBy && selected.id !== 'example') && (
+        {!(selected && !selected.isMine && !isDone(selected) && selected.id !== 'example') && (
         <Button
           className="flex items-center justify-center gap-2"
           onClick={() => {

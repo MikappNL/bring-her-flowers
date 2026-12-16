@@ -87,6 +87,10 @@ public static class Messages
         "Someone already completed this quest.",
         "Iemand heeft deze quest al voltooid.");
 
+    public static readonly Text AlreadyDoneByYou = new(
+        "You already completed this quest.",
+        "Je hebt deze quest al voltooid.");
+
     public static readonly Text EmailInvalid = new(
         "Fill in an e-mail address, like name@example.com.",
         "Vul een e-mailadres in, zoals naam@voorbeeld.nl.");
