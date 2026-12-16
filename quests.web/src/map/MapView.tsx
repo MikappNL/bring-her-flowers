@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { questMapStyle } from './mapStyle';
+
+// MapLibre finds its worker next to its own file, which Vite's bundling moves; this points it at Vite's copy.
+setWorkerUrl(workerUrl);
+
+export type MapMarker = {
+  id: string;
+  lng: number;
+  lat: number;
+  content: ReactNode;
+};
+
+type Props = {
+  center: [lng: number, lat: number];
+  zoom: number;
+  markers: MapMarker[];
+  label: string;
+};
+
+/**
+ * The full-screen map. Markers are React content rendered into MapLibre's own marker elements, so a pin stays a real
+ * button that the keyboard and screen readers reach.
+ */
+export function MapView({ center, zoom, markers, label }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+
+  useEffect(() => {
+    const created = new MapLibreMap({
+      container: containerRef.current!,
+      style: questMapStyle(),
+      center,
+      zoom,
+      // A flat map, like a game's: turning and tilting only make a pin harder to find.
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      attributionControl: { compact: true },
+    });
+    created.touchZoomRotate.disableRotation();
+    setMap(created);
+    return () => created.remove();
+    // The map is made once; a later centre is flown to, not rebuilt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    // MapLibre's own CSS makes its container `position: relative`, so the container fills a wrapper instead.
+    <div role="region" aria-label={label} className="absolute inset-0">
+      <div ref={containerRef} className="size-full">
+        {map && markers.map((marker) => <MapMarkerPortal key={marker.id} map={map} marker={marker} />)}
+      </div>
+    </div>
+  );
+}
+
+function MapMarkerPortal({ map, marker }: { map: MapLibreMap; marker: MapMarker }) {
+  const [element] = useState(() => document.createElement('div'));
+  const { lng, lat } = marker;
+
+  useEffect(() => {
+    const instance = new Marker({ element, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(map);
+    return () => {
+      instance.remove();
+    };
+  }, [map, element, lng, lat]);
+
+  return createPortal(marker.content, element);
+}

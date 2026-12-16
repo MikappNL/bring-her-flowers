@@ -1,0 +1,34 @@
+using Microsoft.Extensions.Configuration;
+using Quests.Server.Helpers.Extensions;
+
+namespace Quests.Server.Tests.Helpers;
+
+public sealed class ConfigurationValidationTests
+{
+    [Fact]
+    public void Names_every_missing_key_at_once()
+    {
+        var configuration = new ConfigurationBuilder().Build();
+
+        var exception = Assert.Throws<InvalidOperationException>(configuration.EnsureRequiredKeysPresent);
+
+        Assert.Contains("ConnectionStrings:DefaultDatabaseConnection", exception.Message);
+        Assert.Contains("App:FrontendUrl", exception.Message);
+        Assert.Contains("CORS", exception.Message);
+    }
+
+    [Fact]
+    public void Starts_when_everything_is_there()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultDatabaseConnection"] = "Host=db",
+                ["App:FrontendUrl"] = "https://example.org",
+                ["CORS:0"] = "https://example.org",
+            })
+            .Build();
+
+        configuration.EnsureRequiredKeysPresent();
+    }
+}

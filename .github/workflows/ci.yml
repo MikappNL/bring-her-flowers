@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'claude/**'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: API build & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore Quests.slnx
+
+      - name: Build
+        run: dotnet build Quests.slnx -c Release --no-restore
+
+      # global.json opts into Microsoft.Testing.Platform, which the xUnit v3 test project uses.
+      - name: Test
+        run: dotnet test --solution Quests.slnx -c Release --no-build
+
+      - name: Check for pending model changes
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project Quests.Server --no-build --configuration Release
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+
+  web:
+    name: Web lint, typecheck, test & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: quests.web
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: quests.web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      # `npm run build` runs `tsc -b` first, so this covers typechecking too.
+      - name: Build
+        run: npm run build

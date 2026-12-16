@@ -1,0 +1,52 @@
+# Render Blueprint: the API, its database and the web app, so one merge to `main` rolls them out together.
+#
+# The plans are Render's free ones for now: the API sleeps after 15 minutes without visitors (waking takes about a
+# minute) and the free database expires 30 days after it is made. Switch to `starter` and `basic-256mb` before others
+# rely on it. Secrets are never committed: keys with `sync: false` are filled in once in the Render dashboard.
+
+databases:
+  - name: quests-db
+    region: frankfurt
+    plan: free
+    databaseName: quests
+    user: quests
+
+services:
+  - type: web
+    name: quests-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./Quests.Server/Dockerfile
+    # The Dockerfile copies global.json from the repository root, so the root is the build context.
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_HTTP_PORTS
+        value: "8080"
+      - key: ConnectionStrings__DefaultDatabaseConnection
+        fromDatabase:
+          name: quests-db
+          property: connectionString
+      # The web app's address, for links; also its only allowed origin until the domain is chosen.
+      - key: App__FrontendUrl
+        sync: false
+      - key: CORS__0
+        sync: false
+
+  - type: web
+    name: quests-web
+    runtime: static
+    branch: main
+    autoDeploy: true
+    rootDir: quests.web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

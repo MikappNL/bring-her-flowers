@@ -1,0 +1,45 @@
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
+using Quests.Server.Data;
+using Quests.Server.Helpers.HealthChecks;
+
+namespace Quests.Server.Helpers.Extensions;
+
+public static class WebApplicationBuilderExtensions
+{
+    public static void AddApiJson(this WebApplicationBuilder builder) =>
+        builder.Services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+    public static void AddDatabase(this WebApplicationBuilder builder)
+    {
+        var connectionString = DatabaseConnection.ToNpgsql(builder.Configuration.GetConnectionString("DefaultDatabaseConnection"));
+
+        builder.Services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null)));
+    }
+
+    public static void AddAppCors(this WebApplicationBuilder builder)
+    {
+        var origins = builder.Configuration.GetSection("CORS").Get<string[]>() ?? [];
+
+        builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+            .WithOrigins(origins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .SetPreflightMaxAge(TimeSpan.FromHours(1))));
+    }
+
+    public static void AddAppHealthChecks(this WebApplicationBuilder builder) =>
+        builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
+    public static void AddForwardedHeaders(this WebApplicationBuilder builder) =>
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            // Render's load balancer is the only way in, and its addresses are not fixed.
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+}
