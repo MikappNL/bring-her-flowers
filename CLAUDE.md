@@ -1,11 +1,11 @@
-# Side Quests: repository guide
+# Questpin: repository guide
 
 ## What this is
 
 A web app to send someone on a real-life side quest: drop a pin on a map, say what to do ("Bring her flowers"),
 choose who sees it, and the one who does it ticks it off and earns points. It looks like a game's city map, with
 dark mission cards and one pink accent, but it is our own design: never use a game's name, logo, characters, fonts,
-images or sounds (also required for App Store review later). "Side Quests" is a working title (`src/lib/app.ts`).
+images or sounds (also required for App Store review later). The app is Questpin, at questpin.nl (the name lives in `src/lib/app.ts`).
 
 It is a project of Mikapp (Mika Schmitz) for fun, free for everyone. English first, Dutch second; made for the
 Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L8LsXdFNDCU6H58hNGeppd

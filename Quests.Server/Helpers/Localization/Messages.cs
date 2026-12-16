@@ -88,8 +88,8 @@ public static class Messages
         "We konden de mail nu niet versturen. Probeer het zo opnieuw.");
 
     public static readonly Text CodeMailSubject = new(
-        "Your code for Side Quests: {code}",
-        "Je code voor Side Quests: {code}");
+        "Your code for Questpin: {code}",
+        "Je code voor Questpin: {code}");
 
     public static readonly Text CodeMailBody = new(
         "Your code is {code}. Type it in the app within 15 minutes. Did you not ask for it? Then you can ignore this e-mail.",

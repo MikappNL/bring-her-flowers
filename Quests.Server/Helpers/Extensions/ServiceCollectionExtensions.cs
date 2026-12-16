@@ -31,7 +31,7 @@ public static class ServiceCollectionExtensions
             http.BaseAddress = new Uri(PlaceSearch.BaseAddress);
             http.Timeout = TimeSpan.FromSeconds(5);
             // Photon asks clients to say who they are.
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("SideQuests/1.0");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Questpin/1.0");
         });
     }
 }

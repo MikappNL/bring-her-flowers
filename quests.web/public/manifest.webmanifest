@@ -1,6 +1,6 @@
 {
-  "name": "Side Quests",
-  "short_name": "Side Quests",
+  "name": "Questpin",
+  "short_name": "Questpin",
   "description": "Drop a quest on the map for someone you love, and see it done.",
   "start_url": "/",
   "scope": "/",
