@@ -119,8 +119,9 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   web app (`lib/ranks.ts`), and each crew's leaderboard from the points earned there (`lib/leaderboard.ts`).
 - **Admin** (`AdminService`, `GET /admin/stats`): counts only, never who someone is, for the one account whose address
   is `Admin:Email`; anyone else gets 404, and the web app shows the chart button only when the counts come back.
-- **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):
-  Photon sends no CORS headers, and this way it never sees who searches.
+- **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot), so it
+  never sees who searches. When Photon gives nothing (its free server refuses Render at times), PDOK's Locatieserver,
+  the Dutch address register, answers instead.
 - Configuration that production needs goes into `ConfigurationValidationExtensions.RequiredKeys` and `render.yaml`.
 
 ## Web conventions
