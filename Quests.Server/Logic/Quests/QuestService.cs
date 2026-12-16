@@ -47,7 +47,7 @@ public sealed class QuestService
             throw new RuleException(Messages.TooManyOpenQuests);
 
         var crewId = request.CrewId is { } chosen ? await RequireCrewAsync(chosen, userId, ct) : await OwnCrewAsync(userId, ct);
-        var quest = new Quest(userId, crewId, request.ForWholeCrew ?? false, QuestRules.Clean(request), request.EveryoneCompletes);
+        var quest = new Quest(userId, crewId, request.ForWholeCrew ?? false, QuestRules.Clean(request), request.EveryoneCompletes, request.IsPublic);
         _db.Quests.Add(quest);
         if (!quest.ForWholeCrew && request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
         var seeing = await SeeingAsync(quest, userId, ct);
@@ -63,15 +63,21 @@ public sealed class QuestService
         var seeingBefore = await SeeingAsync(quest, userId, ct);
 
         quest.Update(QuestRules.Clean(request));
-        if (request.ForWholeCrew is { } wholeCrew) quest.SetForWholeCrew(wholeCrew);
-        // For the whole crew nobody needs an invitation; kept ones would show again if it went back to a few people.
-        if (quest.ForWholeCrew) _db.QuestInvitees.RemoveRange(quest.Invitees);
-        else if (request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
+        // A public quest stays for the whole crew, and its invitees are the strangers who scanned it.
+        if (!quest.IsPublic) await SetWhoSeesAsync(quest, request, userId, ct);
         var seeingAfter = await SeeingAsync(quest, userId, ct);
 
         await _db.SaveChangesAsync(ct);
         await MailAsync(quest, seeingAfter.Except(seeingBefore).ToList(), userId, ct);
         return await GetAsync(quest.Id, userId, ct);
+    }
+
+    private async Task SetWhoSeesAsync(Quest quest, QuestRequest request, Guid userId, CancellationToken ct)
+    {
+        if (request.ForWholeCrew is { } wholeCrew) quest.SetForWholeCrew(wholeCrew);
+        // For the whole crew nobody needs an invitation; kept ones would show again if it went back to a few people.
+        if (quest.ForWholeCrew) _db.QuestInvitees.RemoveRange(quest.Invitees);
+        else if (request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
     }
 
     /// <summary>
@@ -269,6 +275,7 @@ public sealed class QuestService
             q.MakerId == userId,
             q.MakerId == userId ? q.ShareCode : null,
             q.Invitees
+                .Where(_ => !q.IsPublic)
                 .OrderBy(i => i.CreatedOn)
                 .Select(i => new PersonResult(i.User!.Id, i.User.Name, i.User.Colour, i.User.Emoji))
                 .ToList(),
@@ -277,8 +284,11 @@ public sealed class QuestService
             q.CreatedOn,
             q.EveryoneCompletes,
             q.Completions
+                .Where(c => !q.IsPublic || c.UserId == userId || q.Crew!.Members.Any(m => m.UserId == c.UserId))
                 .OrderBy(c => c.CreatedOn)
                 .Select(c => new CompletionResult(new PersonResult(c.User!.Id, c.User.Name, c.User.Colour, c.User.Emoji), c.CreatedOn))
                 .ToList(),
-            q.CompletedById == userId || q.Completions.Any(c => c.UserId == userId)));
+            q.CompletedById == userId || q.Completions.Any(c => c.UserId == userId),
+            q.IsPublic,
+            q.Completions.Count));
 }

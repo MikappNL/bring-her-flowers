@@ -16,6 +16,11 @@ export function shownCrewId(saved: string | null, crews: { id: string }[]): stri
   return crews.some((crew) => crew.id === saved) ? saved : null;
 }
 
-export function inShownCrew<T extends { crewId: string }>(quests: T[], crewId: string | null): T[] {
-  return crewId === null ? quests : quests.filter((quest) => quest.crewId === crewId);
+/**
+ * The quests of the shown crew, or all of them. A public quest someone scanned belongs to a crew they are not in, so
+ * no pick of theirs could show it: it always shows.
+ */
+export function inShownCrew<T extends { crewId: string; isPublic?: boolean }>(quests: T[], crewId: string | null, crews: { id: string }[] = []): T[] {
+  if (crewId === null) return quests;
+  return quests.filter((quest) => quest.crewId === crewId || (quest.isPublic && !crews.some((crew) => crew.id === quest.crewId)));
 }

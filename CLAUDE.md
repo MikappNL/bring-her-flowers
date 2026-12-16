@@ -121,7 +121,11 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   (`AwardedPoints`). A quest can instead be for everyone on their own (`Quest.EveryoneCompletes`, fixed once made, off
   for every quest from before): each who sees it completes it once (`QuestCompletion`, unique per person) and earns
   its points, `CompletedById` stays empty, and reopening takes back what each earned. Done for the person looking is
-  `lib/questDone.ts`. Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
+  `lib/questDone.ts`. A **public quest** (`Quest.IsPublic`, fixed once made) hangs behind a QR code on a poster
+  (`lib/poster.ts`, drawn on a canvas in the app's colours): it is for the whole crew and everyone does it on their
+  own. Whoever opens its link becomes an invitee of that quest only, never of the crew (`InviteService.JoinAsync`), and
+  earns points without a place on the crew's leaderboard. Strangers never see each other: `Completions` then holds only
+  the crew and the person asking, and `CompletionCount` counts everyone. Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
   leaderboard), so removing a done quest keeps them. Ranks follow from points in the
   web app (`lib/ranks.ts`), and each crew's leaderboard from the points earned there (`lib/leaderboard.ts`).
 - **Notifications** (the Android app only): a phone's Firebase token lives on its `Session` (`PushToken`,

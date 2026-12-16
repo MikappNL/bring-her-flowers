@@ -32,6 +32,11 @@ const texts = {
     en: 'Pick a name and a colour to join. {name} sees them on the quest.',
     nl: 'Kies een naam en een kleur om mee te doen. {name} ziet die bij de quest.',
   }),
+  publicInvited: localized({ en: 'A quest from {name} for anyone', nl: 'Een quest van {name} voor iedereen' }),
+  publicLead: localized({
+    en: 'Pick a name and a colour to join. Only people you play with see them.',
+    nl: 'Kies een naam en een kleur om mee te doen. Alleen wie met je speelt ziet die.',
+  }),
   signIn: localized({ en: 'Played before? Sign in', nl: 'Eerder gespeeld? Log in' }),
   signInTitle: localized({ en: 'Welcome back', nl: 'Welkom terug' }),
   signInLead: localized({
@@ -115,7 +120,7 @@ export function WelcomeCard({ invite, crewInvite }: Props) {
         <div className="mb-4 border-b border-night-line pb-4">
           <p className="flex items-center gap-2 text-[15px] text-on-night-muted">
             <Avatar name={invite.maker.name} colour={invite.maker.colour} emoji={invite.maker.emoji} className="size-7 text-base" />
-            {t(texts.invited).replace('{name}', invite.maker.name)}
+            {t(invite.isPublic ? texts.publicInvited : texts.invited).replace('{name}', invite.maker.name)}
           </p>
           <p className="title mt-2 text-2xl break-words">{invite.title}</p>
           <p className="font-semibold text-accent">{t(texts.points).replace('{points}', String(invite.points))}</p>
@@ -133,7 +138,7 @@ export function WelcomeCard({ invite, crewInvite }: Props) {
       )}
       <h2 className="title text-3xl">{t(texts.title)}</h2>
       <p className="mt-1">
-        {invite ? t(texts.joinLead).replace('{name}', invite.maker.name) : crewInvite ? t(texts.crewLead) : t(texts.lead)}
+        {invite?.isPublic ? t(texts.publicLead) : invite ? t(texts.joinLead).replace('{name}', invite.maker.name) : crewInvite ? t(texts.crewLead) : t(texts.lead)}
       </p>
       <TextField
         className="mt-4"

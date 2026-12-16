@@ -72,6 +72,8 @@ const exampleQuest: Localized<Quest> = (() => {
     everyoneCompletes: false,
     completions: [] as Quest['completions'],
     doneByMe: false,
+    isPublic: false,
+    completionCount: 0,
   } as const;
   return localized({
     en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
@@ -116,7 +118,7 @@ export function App() {
     setSavedCrew(id);
   }
 
-  const ownQuests = inShownCrew(quests.data ?? [], crewId);
+  const ownQuests = inShownCrew(quests.data ?? [], crewId, crews.data ?? []);
   const doneCount = ownQuests.filter(isDone).length;
   const hideCompleted = me.data?.hideCompleted ?? false;
   // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
@@ -181,6 +183,10 @@ export function App() {
       return { quest: await joinInvite(link.code) };
     },
     onSuccess: async ({ quest, crew }) => {
+      // The first load of a new guest's quests can still be on its way from before the join. Without data yet, an
+      // invalidation would wait for that load instead of asking again, and the joined quest would not show.
+      await queryClient.cancelQueries({ queryKey: questsKey });
+      await queryClient.cancelQueries({ queryKey: crewsKey });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: questsKey }),
         queryClient.invalidateQueries({ queryKey: crewsKey }),

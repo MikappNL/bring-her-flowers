@@ -30,4 +30,13 @@ describe('doneByLine', () => {
     expect(doneByLine(done('Sam', 'Alex'), 'en')).toBe('Done by Sam and Alex');
     expect(doneByLine(done('Sam', 'Alex', 'Bo', 'Cy', 'Di'), 'nl')).toBe('Gedaan door Sam, Alex, Bo en nog 2');
   });
+
+  it('counts the strangers of a public quest without naming them', () => {
+    const done = (count: number, ...names: string[]) =>
+      quest({ everyoneCompletes: true, completionCount: count, completions: names.map((name) => ({ person: person(name), completedOn: '' })) });
+    expect(doneByLine(done(3), 'en')).toBe('Done 3 times');
+    expect(doneByLine(done(1), 'nl')).toBe('1 keer gedaan');
+    expect(doneByLine(done(3, 'Sam'), 'nl')).toBe('Gedaan door Sam en nog 2');
+    expect(doneByLine(done(2, 'Sam'), 'en')).toBe('Done by Sam and 1 more');
+  });
 });

@@ -169,6 +169,9 @@ namespace Quests.Server.Data.Migrations
                     b.Property<bool>("ForWholeCrew")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)

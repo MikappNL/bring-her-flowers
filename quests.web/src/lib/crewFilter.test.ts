@@ -21,4 +21,9 @@ describe('inShownCrew', () => {
     expect(inShownCrew(quests, 'work')).toEqual([{ crewId: 'work' }]);
     expect(inShownCrew(quests, null)).toEqual(quests);
   });
+
+  it('always keeps a quest someone scanned from a crew they are not in', () => {
+    const scanned = { crewId: 'café', isPublic: true };
+    expect(inShownCrew([scanned, { crewId: 'family' }], 'work', crews)).toEqual([scanned]);
+  });
 });

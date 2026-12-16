@@ -6,7 +6,8 @@ import type { Quest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 
 type Props = {
-  quest: Pick<Quest, 'title' | 'description' | 'points' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'>;
+  quest: Pick<Quest, 'title' | 'description' | 'points' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'> &
+    Partial<Pick<Quest, 'isPublic' | 'completionCount'>>;
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
   children?: ReactNode;
@@ -17,6 +18,7 @@ type Props = {
 const texts = {
   close: localized({ en: 'Close', nl: 'Sluiten' }),
   everyone: localized({ en: 'Everyone can do this one', nl: 'Iedereen kan deze doen' }),
+  public: localized({ en: 'Anyone with the QR code can do this one', nl: 'Iedereen met de QR-code kan deze doen' }),
   reward: localized({ en: '+{points} points from {name}', nl: '+{points} punten van {name}' }),
 };
 
@@ -46,7 +48,7 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
       <p className="mt-3 font-semibold text-accent">
         {t(texts.reward).replace('{points}', String(quest.points)).replace('{name}', quest.maker.name)}
       </p>
-      {quest.everyoneCompletes && <p className="mt-1 text-[15px] text-on-night-muted">{t(texts.everyone)}</p>}
+      {quest.everyoneCompletes && <p className="mt-1 text-[15px] text-on-night-muted">{t(quest.isPublic ? texts.public : texts.everyone)}</p>}
       {doneBy && (
         <p className="mt-1 flex items-center gap-1.5 font-semibold text-done">
           <CircleCheck size={18} aria-hidden="true" className="shrink-0" />

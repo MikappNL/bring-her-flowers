@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createQuest, updateQuest } from '../../api/quests';
+import { crewsKey } from '../../hooks/useCrews';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
 import { questKindIcons, questKindNames, questKinds, questPoints } from '../../lib/questKinds';
@@ -41,6 +42,11 @@ const texts = {
   firstOne: localized({ en: 'One person, for everyone', nl: 'Eén persoon, voor iedereen' }),
   firstOneHint: localized({ en: 'Like getting the groceries.', nl: 'Zoals boodschappen halen.' }),
   everyone: localized({ en: 'Everyone, each on their own', nl: 'Iedereen, ieder voor zich' }),
+  public: localized({ en: 'Anyone with the QR code', nl: 'Iedereen met de QR-code' }),
+  publicHint: localized({
+    en: 'For a poster. Whoever scans it can do it, each on their own, and so can your crew. Strangers never see your crew.',
+    nl: 'Voor een poster. Wie hem scant kan hem doen, ieder voor zich, en je crew ook. Onbekenden zien je crew nooit.',
+  }),
   everyoneHint: localized({ en: 'Like a ride on the roller coaster. Each earns the points.', nl: 'Zoals een rondje in de achtbaan. Iedereen krijgt de punten.' }),
   create: localized({ en: 'Drop the quest', nl: 'Zet de quest neer' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
@@ -70,9 +76,15 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
   const [crewId, setCrewId] = useState<string | undefined>(quest?.crewId ?? shownCrewId ?? crews[0]?.id);
   const [forWholeCrew, setForWholeCrew] = useState(quest?.forWholeCrew ?? crews.length > 0);
   const [everyoneCompletes, setEveryoneCompletes] = useState(false);
+  const [isPublic, setIsPublic] = useState(quest?.isPublic ?? false);
   const [inviteeIds, setInviteeIds] = useState<string[]>(quest?.invitees.map((person) => person.id) ?? []);
   const crew = crews.find((option) => option.id === crewId);
   const others = crew?.members.filter((member) => member.id !== meId) ?? [];
+
+  function chooseAudience(wholeCrew: boolean) {
+    setForWholeCrew(wholeCrew);
+    setIsPublic(false);
+  }
 
   function toggle(id: string) {
     setInviteeIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
@@ -81,7 +93,8 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
   const save = useMutation({
     mutationFn: (request: QuestRequest) => (quest ? updateQuest(quest.id, request) : createQuest(request)),
     onSuccess: async (saved) => {
-      await queryClient.invalidateQueries({ queryKey: questsKey });
+      // A first quest makes the maker's own crew, which the card then names.
+      await Promise.all([queryClient.invalidateQueries({ queryKey: questsKey }), queryClient.invalidateQueries({ queryKey: crewsKey })]);
       onDone(saved);
     },
   });
@@ -98,10 +111,11 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
       points,
       // The crew is fixed once a quest is made.
       crewId: quest ? undefined : crewId,
-      forWholeCrew,
-      inviteeIds: forWholeCrew ? [] : inviteeIds,
+      forWholeCrew: forWholeCrew || isPublic,
+      inviteeIds: forWholeCrew || isPublic ? [] : inviteeIds,
       // Fixed once made, like the crew.
-      everyoneCompletes: quest ? undefined : everyoneCompletes,
+      everyoneCompletes: quest ? undefined : everyoneCompletes || isPublic,
+      isPublic: quest ? undefined : isPublic,
     });
   }
 
@@ -168,8 +182,13 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
         </fieldset>
         <fieldset>
           <legend className="mb-2 text-[15px] text-on-night-muted">{t(texts.seenBy)}</legend>
-          {!crew ? (
-            <p className="text-[15px]">{t(texts.noCrew)}</p>
+          {quest?.isPublic ? (
+            <p className="text-[15px]">{t(texts.public)}</p>
+          ) : !crew ? (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input type="radio" name="audience" checked={!isPublic} onChange={() => setIsPublic(false)} className="size-5 shrink-0 accent-accent" />
+              <span className="text-[15px]">{t(texts.noCrew)}</span>
+            </label>
           ) : (
             <div className="flex flex-col gap-3">
               {quest || crews.length === 1 ? (
@@ -197,17 +216,18 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
                 </div>
               )}
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input type="radio" name="audience" checked={forWholeCrew} onChange={() => setForWholeCrew(true)} className="size-5 shrink-0 accent-accent" />
+                <input type="radio" name="audience" checked={forWholeCrew && !isPublic} onChange={() => chooseAudience(true)} className="size-5 shrink-0 accent-accent" />
                 <span>
                   {t(texts.wholeCrew).replace('{crew}', crew.name)}
                   <span className="block text-[15px] text-on-night-muted">{t(texts.wholeCrewHint)}</span>
                 </span>
               </label>
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input type="radio" name="audience" checked={!forWholeCrew} onChange={() => setForWholeCrew(false)} className="size-5 shrink-0 accent-accent" />
+                <input type="radio" name="audience" checked={!forWholeCrew && !isPublic} onChange={() => chooseAudience(false)} className="size-5 shrink-0 accent-accent" />
                 {t(texts.picked)}
               </label>
               {!forWholeCrew &&
+                !isPublic &&
                 (others.length === 0 ? (
                   <p className="text-[15px] text-on-night-muted">{t(texts.alone)}</p>
                 ) : (
@@ -229,8 +249,17 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
                 ))}
             </div>
           )}
+          {!quest && (
+            <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
+              <input type="radio" name="audience" checked={isPublic} onChange={() => setIsPublic(true)} className="size-5 shrink-0 accent-accent" />
+              <span>
+                {t(texts.public)}
+                <span className="block text-[15px] text-on-night-muted">{t(texts.publicHint)}</span>
+              </span>
+            </label>
+          )}
         </fieldset>
-        {!quest && (
+        {!quest && !isPublic && (
           <fieldset>
             <legend className="mb-2 text-[15px] text-on-night-muted">{t(texts.completedBy)}</legend>
             <label className="flex min-h-11 cursor-pointer items-center gap-3">
