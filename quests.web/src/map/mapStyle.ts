@@ -11,6 +11,8 @@ const tiles = 'https://tiles.openfreemap.org/planet';
 const glyphs = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 const boldFont = ['Noto Sans Bold'];
 const regularFont = ['Noto Sans Regular'];
+// Places are named in italics, as maps have long done, so a shop's name never reads as the street it is on.
+const placeFont = ['Noto Sans Italic'];
 
 // Widths grow with the zoom, so streets read as a grid when zoomed in and fade to lines when zoomed out.
 function width(stops: [zoom: number, px: number][]): ExpressionSpecification {
@@ -186,14 +188,14 @@ export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecificatio
         layout: {
           'icon-image': poiIconExpression(c),
           'text-field': localName,
-          'text-font': regularFont,
-          'text-size': 12,
+          'text-font': placeFont,
+          'text-size': 11.5,
           'text-anchor': 'top',
           'text-offset': [0, 1.2],
           'text-max-width': 8,
           'text-optional': true,
         },
-        paint: { 'text-color': c.streetLabel, 'text-halo-color': c.street, 'text-halo-width': 1.5 },
+        paint: { 'text-color': c.streetLabel, 'text-halo-color': c.land, 'text-halo-width': 1.5 },
       },
       {
         id: 'peak',
@@ -205,8 +207,8 @@ export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecificatio
         layout: {
           'icon-image': poiImageId('peak', c),
           'text-field': localName,
-          'text-font': regularFont,
-          'text-size': 12,
+          'text-font': placeFont,
+          'text-size': 11.5,
           'text-anchor': 'top',
           'text-offset': [0, 1.2],
           'text-optional': true,
