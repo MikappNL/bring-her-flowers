@@ -15,4 +15,10 @@ public sealed record QuestResult(
     int Points,
     PersonResult Maker,
     bool IsMine,
+    /// <summary>Only for the maker: the code in the quest's link.</summary>
+    string? ShareCode,
+    List<PersonResult> Invitees,
     DateTime CreatedOn);
+
+/// <summary>What someone sees of a quest before they join it through its link.</summary>
+public sealed record InvitePreview(string Title, QuestKind Kind, int Points, PersonResult Maker);

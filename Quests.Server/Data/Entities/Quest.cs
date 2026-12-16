@@ -1,3 +1,4 @@
+using Quests.Server.Logic.Quests;
 using Quests.Server.Models.Enums;
 
 namespace Quests.Server.Data.Entities;
@@ -13,6 +14,7 @@ public sealed class Quest : BaseDbContent
     private Quest()
     {
         Title = null!;
+        ShareCode = null!;
     }
 
     public Quest(Guid makerId, QuestDetails details)
@@ -25,6 +27,7 @@ public sealed class Quest : BaseDbContent
         Longitude = details.Longitude;
         Address = details.Address;
         Points = details.Points;
+        ShareCode = ShareCodes.New();
     }
 
     public Guid MakerId { get; private set; }
@@ -39,6 +42,11 @@ public sealed class Quest : BaseDbContent
     public string? Address { get; private set; }
 
     public int Points { get; private set; }
+
+    /// <summary>The secret in the quest's link: whoever opens it may join (see <c>InviteService</c>).</summary>
+    public string ShareCode { get; private set; }
+
+    public List<QuestInvitee> Invitees { get; private set; } = [];
 
     public void Update(QuestDetails details)
     {

@@ -11,6 +11,7 @@ import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
 import { Avatar } from './Avatar';
 import { ColourPicker } from './ColourPicker';
+import { CrewList } from './CrewList';
 
 const texts = {
   title: localized({ en: 'Your profile', nl: 'Je profiel' }),
@@ -76,6 +77,7 @@ export function ProfileSheet({ me, onClose }: Props) {
           {t(texts.save)}
         </Button>
       </form>
+      <CrewList />
     </Sheet>
   );
 }

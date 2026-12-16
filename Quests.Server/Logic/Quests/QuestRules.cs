@@ -27,5 +27,6 @@ public static class QuestRules
         && request.Latitude is >= -90 and <= 90
         && request.Longitude is >= -180 and <= 180
         && Points.Contains(request.Points)
-        && Enum.IsDefined(request.Kind);
+        && Enum.IsDefined(request.Kind)
+        && (request.InviteeIds?.Count ?? 0) <= CrewRules.MaxMembers;
 }

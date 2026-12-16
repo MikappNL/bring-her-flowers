@@ -9,5 +9,7 @@ public static class ApiEndpoints
         api.MapMeEndpoints();
         api.MapQuestEndpoints();
         api.MapPlaceEndpoints();
+        api.MapInviteEndpoints();
+        api.MapCrewEndpoints();
     }
 }

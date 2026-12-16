@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LngLatBounds, type Map as MapLibreMap } from 'maplibre-gl';
 import { Plus } from 'lucide-react';
 import { ApiError } from './api/client';
+import { joinInvite, previewInvite } from './api/invites';
 import { MapView, type MapMarker } from './map/MapView';
 import { TopBar } from './components/TopBar';
 import { ProfileSheet } from './components/account/ProfileSheet';
@@ -12,9 +14,12 @@ import { QuestCard } from './components/quests/QuestCard';
 import { QuestForm } from './components/quests/QuestForm';
 import { QuestPin } from './components/quests/QuestPin';
 import { Button } from './components/ui/Button';
+import { FormError } from './components/ui/FormError';
+import { crewKey, useCrew } from './hooks/useCrew';
 import { useMe } from './hooks/useMe';
-import { useQuests } from './hooks/useQuests';
+import { questsKey, useQuests } from './hooks/useQuests';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
+import { inviteCode } from './lib/invite';
 import { sessionKey } from './lib/session';
 import type { Quest } from './types/api';
 
@@ -27,6 +32,7 @@ const texts = {
     nl: 'We kunnen de quests nu niet bereiken. Controleer je verbinding.',
   }),
   retry: localized({ en: 'Try again', nl: 'Opnieuw proberen' }),
+  ok: localized({ en: 'OK', nl: 'Oké' }),
 };
 
 // Shows how a quest looks until someone has quests of their own; it is marked as an example.
@@ -40,6 +46,8 @@ const exampleQuest: Localized<Quest> = (() => {
     points: 50,
     maker: { id: 'example', name: 'Jess', colour: 'Pink', emoji: null },
     isMine: false,
+    shareCode: null,
+    invitees: [] as Quest['invitees'],
     createdOn: '',
   } as const;
   return localized({
@@ -57,7 +65,10 @@ export function App() {
   const t = useText();
   const { setLocale } = useLocale();
   const me = useMe();
+  const queryClient = useQueryClient();
   const quests = useQuests(me.data !== undefined);
+  const crew = useCrew(me.data !== undefined);
+  const [invite, setInvite] = useState(() => inviteCode(location.pathname));
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: 'browse' });
   const [selectedId, setSelectedId] = useState<string | null>('example');
@@ -85,6 +96,39 @@ export function App() {
   }, [map, hasQuests]);
 
   const signedOut = !me.data && (sessionKey() === null || (me.error instanceof ApiError && me.error.status === 401));
+
+  // A quest's link: before a name is chosen it shows what the quest is, after that it joins at once.
+  const preview = useQuery({
+    queryKey: ['invite', invite],
+    queryFn: () => previewInvite(invite!),
+    enabled: invite !== null && signedOut,
+    retry: false,
+  });
+
+  function leaveInvite() {
+    history.replaceState(null, '', '/');
+    setInvite(null);
+  }
+
+  const join = useMutation({
+    mutationFn: joinInvite,
+    onSuccess: async (quest) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: questsKey }),
+        queryClient.invalidateQueries({ queryKey: crewKey }),
+      ]);
+      setSelectedId(quest.id);
+      map?.flyTo({ center: [quest.longitude, quest.latitude], zoom: 15 });
+      leaveInvite();
+    },
+  });
+
+  const signedIn = me.data !== undefined;
+  const joinIdle = join.isIdle;
+  const mutateJoin = join.mutate;
+  useEffect(() => {
+    if (signedIn && invite && joinIdle) mutateJoin(invite);
+  }, [signedIn, invite, joinIdle, mutateJoin]);
   const unreachable = !me.data && !signedOut && me.isError;
 
   function card(quest: Quest) {
@@ -124,7 +168,23 @@ export function App() {
         }));
 
   let bottom = null;
-  if (signedOut) bottom = <WelcomeCard />;
+  if (signedOut) bottom = <WelcomeCard invite={preview.data} />;
+  else if (join.isError)
+    bottom = (
+      <div className="w-full max-w-sm border-t-4 border-accent bg-night p-4">
+        <FormError error={join.error} />
+        <Button
+          className="mt-3 w-full"
+          onClick={() => {
+            // In one event, so the join does not start again in between.
+            join.reset();
+            leaveInvite();
+          }}
+        >
+          {t(texts.ok)}
+        </Button>
+      </div>
+    );
   else if (unreachable)
     bottom = (
       <div role="alert" className="w-full max-w-sm border-t-4 border-accent bg-night p-4">
@@ -166,6 +226,7 @@ export function App() {
       {mode.kind === 'form' && (
         <QuestForm
           quest={mode.quest}
+          crew={crew.data ?? []}
           place={mode.place}
           onDone={(saved) => {
             setSelectedId(saved.id);

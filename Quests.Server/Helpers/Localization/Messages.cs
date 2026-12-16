@@ -51,6 +51,14 @@ public static class Messages
         "Only the person who made this quest can change it.",
         "Alleen wie deze quest heeft gemaakt, kan hem aanpassen.");
 
+    public static readonly Text NotInCrew = new(
+        "You can only send a quest to people in your crew. Share its link to invite someone new.",
+        "Je kunt een quest alleen naar mensen in je crew sturen. Deel de link om iemand nieuws uit te nodigen.");
+
+    public static readonly Text CrewFull = new(
+        "This crew is full. Ask the maker to make room first.",
+        "Deze crew is vol. Vraag de maker om eerst ruimte te maken.");
+
     public static readonly Text TooManyOpenQuests = new(
         "You have a lot of open quests already. Finish or remove a few first.",
         "Je hebt al heel veel open quests. Rond er eerst een paar af of haal ze weg.");

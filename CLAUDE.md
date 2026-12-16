@@ -78,6 +78,11 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
 - `PATCH /me` changes only the fields that are sent, so an older app never clears a newer field.
 - **Quests** belong to their maker; only the maker changes or removes one (`PUT`/`DELETE /quests/{id}`), and anyone
   else gets 404. The pin is the place; the address is a line to help find it. Points come from `QuestRules.Points`.
+- **Sharing**: every quest has a secret link (`/q/{code}`, `ShareCodes`). Anyone with it sees what the quest is
+  (`GET /invites/{code}`, no login); joining (`POST /invites/{code}/join`) lets them see it and puts maker and joiner in
+  each other's crew (`CrewMember`, a row each way, at most `CrewRules.MaxMembers`). The maker then picks who sees a new
+  quest from the crew (`QuestRequest.InviteeIds`, left out on a change keeps who sees it). Removing someone from a crew
+  ends it both ways, with every quest the two sent each other. Only the maker gets the code.
 - **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot):
   Photon sends no CORS headers, and this way it never sees who searches.
 - Configuration that production needs goes into `ConfigurationValidationExtensions.RequiredKeys` and `render.yaml`.

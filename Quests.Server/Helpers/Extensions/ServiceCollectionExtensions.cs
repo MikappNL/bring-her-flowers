@@ -15,6 +15,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AccountService>();
         services.AddScoped<MeService>();
         services.AddScoped<QuestService>();
+        services.AddScoped<InviteService>();
+        services.AddScoped<CrewService>();
         services.AddHttpClient<PlaceSearch>(http =>
         {
             http.BaseAddress = new Uri(PlaceSearch.BaseAddress);

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data.Entities;
+using Quests.Server.Logic.Quests;
 
 namespace Quests.Server.Data;
 
@@ -13,6 +14,8 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Quest> Quests => Set<Quest>();
+    public DbSet<QuestInvitee> QuestInvitees => Set<QuestInvitee>();
+    public DbSet<CrewMember> CrewMembers => Set<CrewMember>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -40,6 +43,24 @@ public sealed class ApplicationDbContext : DbContext
             quest.Property(q => q.Kind).HasConversion<string>().HasMaxLength(20);
             quest.HasIndex(q => q.MakerId);
             quest.HasOne(q => q.Maker).WithMany().HasForeignKey(q => q.MakerId).OnDelete(DeleteBehavior.Cascade);
+            quest.Property(q => q.ShareCode).HasMaxLength(ShareCodes.Length);
+            quest.HasIndex(q => q.ShareCode).IsUnique();
+            quest.HasMany(q => q.Invitees).WithOne().HasForeignKey(i => i.QuestId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<QuestInvitee>(invitee =>
+        {
+            invitee.HasIndex(i => new { i.QuestId, i.UserId }).IsUnique();
+            invitee.HasIndex(i => i.UserId);
+            invitee.HasOne(i => i.User).WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CrewMember>(member =>
+        {
+            member.HasIndex(m => new { m.UserId, m.MemberId }).IsUnique();
+            member.HasIndex(m => m.MemberId);
+            member.HasOne<User>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+            member.HasOne(m => m.Member).WithMany().HasForeignKey(m => m.MemberId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

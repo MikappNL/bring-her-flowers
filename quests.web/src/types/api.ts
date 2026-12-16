@@ -64,8 +64,13 @@ export type Quest = {
   points: number;
   maker: Person;
   isMine: boolean;
+  /** Only for the maker: the code in the quest's link. */
+  shareCode: string | null;
+  invitees: Person[];
   createdOn: string;
 };
+
+export type InvitePreview = { title: string; kind: QuestKind; points: number; maker: Person };
 
 export type QuestRequest = {
   title: string;
@@ -75,4 +80,6 @@ export type QuestRequest = {
   longitude: number;
   address: string | null;
   points: number;
+  /** People from the crew who see it; left out, a change keeps whoever sees it now. */
+  inviteeIds?: string[];
 };

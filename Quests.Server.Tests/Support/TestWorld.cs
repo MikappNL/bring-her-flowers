@@ -30,6 +30,10 @@ internal sealed class TestWorld
 
     public QuestService Quests(ApplicationDbContext db) => new(db, CurrentUser);
 
+    public InviteService Invites(ApplicationDbContext db) => new(db, CurrentUser, Quests(db));
+
+    public CrewService Crew(ApplicationDbContext db) => new(db, CurrentUser);
+
     public static QuestRequest AQuest(string title = "Bring her flowers", int points = 50) =>
         new(title, QuestKind.Flowers, "Tulips, any colour.", 52.3731, 4.8927, "Dam, Amsterdam", points);
 

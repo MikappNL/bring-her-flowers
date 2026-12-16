@@ -4,7 +4,8 @@ import { createQuest, updateQuest } from '../../api/quests';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
 import { questKindIcons, questKindNames, questKinds, questPoints } from '../../lib/questKinds';
-import { QuestKind, type Quest, type QuestRequest } from '../../types/api';
+import { QuestKind, type Person, type Quest, type QuestRequest } from '../../types/api';
+import { Avatar } from '../account/Avatar';
 import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
 import { Sheet } from '../ui/Sheet';
@@ -22,6 +23,11 @@ const texts = {
   addressHint: localized({ en: 'The pin on the map is the place; this line helps to find it.', nl: 'De pin op de kaart is de plek; deze regel helpt om hem te vinden.' }),
   points: localized({ en: 'Reward', nl: 'Beloning' }),
   pointsUnit: localized({ en: 'points', nl: 'punten' }),
+  seenBy: localized({ en: 'Who sees it?', nl: 'Wie ziet hem?' }),
+  noCrew: localized({
+    en: 'Only you for now. Once it is on the map, share its link with who should do it.',
+    nl: 'Voor nu alleen jij. Staat hij op de kaart, deel dan de link met wie hem moet doen.',
+  }),
   create: localized({ en: 'Drop the quest', nl: 'Zet de quest neer' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
 };
@@ -29,12 +35,14 @@ const texts = {
 type Props = {
   /** The quest to change; without it a new one is made at `place`. */
   quest?: Quest;
+  /** The people this quest can go to; someone new joins through the quest's link. */
+  crew: Person[];
   place: { latitude: number; longitude: number; address: string | null };
   onDone: (quest: Quest) => void;
   onClose: () => void;
 };
 
-export function QuestForm({ quest, place, onDone, onClose }: Props) {
+export function QuestForm({ quest, crew, place, onDone, onClose }: Props) {
   const t = useText();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(quest?.title ?? '');
@@ -42,6 +50,11 @@ export function QuestForm({ quest, place, onDone, onClose }: Props) {
   const [description, setDescription] = useState(quest?.description ?? '');
   const [address, setAddress] = useState(quest?.address ?? place.address ?? '');
   const [points, setPoints] = useState(quest?.points ?? 25);
+  const [inviteeIds, setInviteeIds] = useState<string[]>(quest?.invitees.map((person) => person.id) ?? []);
+
+  function toggle(id: string) {
+    setInviteeIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
+  }
 
   const save = useMutation({
     mutationFn: (request: QuestRequest) => (quest ? updateQuest(quest.id, request) : createQuest(request)),
@@ -61,6 +74,7 @@ export function QuestForm({ quest, place, onDone, onClose }: Props) {
       longitude: quest?.longitude ?? place.longitude,
       address: address || null,
       points,
+      inviteeIds,
     });
   }
 
@@ -124,6 +138,28 @@ export function QuestForm({ quest, place, onDone, onClose }: Props) {
               </label>
             ))}
           </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 text-[15px] text-on-night-muted">{t(texts.seenBy)}</legend>
+          {crew.length === 0 ? (
+            <p className="text-[15px]">{t(texts.noCrew)}</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {crew.map((person) => {
+                const picked = inviteeIds.includes(person.id);
+                return (
+                  <label
+                    key={person.id}
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 border py-1 pr-3 pl-1 has-focus-visible:outline-3 has-focus-visible:outline-accent ${picked ? 'border-accent bg-night-raised' : 'border-night-line'}`}
+                  >
+                    <input type="checkbox" checked={picked} onChange={() => toggle(person.id)} className="sr-only" />
+                    <Avatar name={person.name} colour={person.colour} emoji={person.emoji} className="size-8 text-lg" />
+                    {person.name}
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </fieldset>
         <FormError error={save.error} />
         <Button type="submit" disabled={save.isPending}>

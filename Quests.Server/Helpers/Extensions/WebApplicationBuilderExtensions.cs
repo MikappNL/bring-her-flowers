@@ -50,6 +50,12 @@ public static class WebApplicationBuilderExtensions
             options.AddPolicy(RateLimitPolicies.Places, httpContext => RateLimitPartition.GetFixedWindowLimiter(
                 httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+            // A link is a secret of 72 bits; this keeps anyone from trying codes, while a group opening one link
+            // together is never stopped.
+            options.AddPolicy(RateLimitPolicies.Invites, httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
 
     public static void AddAppCors(this WebApplicationBuilder builder)

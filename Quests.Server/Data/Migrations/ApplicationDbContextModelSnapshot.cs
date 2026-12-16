@@ -22,6 +22,34 @@ namespace Quests.Server.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Quests.Server.Data.Entities.CrewMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastUpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("UserId", "MemberId")
+                        .IsUnique();
+
+                    b.ToTable("CrewMembers");
+                });
+
             modelBuilder.Entity("Quests.Server.Data.Entities.Quest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -59,6 +87,11 @@ namespace Quests.Server.Data.Migrations
                     b.Property<int>("Points")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ShareCode")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -68,7 +101,38 @@ namespace Quests.Server.Data.Migrations
 
                     b.HasIndex("MakerId");
 
+                    b.HasIndex("ShareCode")
+                        .IsUnique();
+
                     b.ToTable("Quests");
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.QuestInvitee", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastUpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("QuestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("QuestId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("QuestInvitees");
                 });
 
             modelBuilder.Entity("Quests.Server.Data.Entities.Session", b =>
@@ -146,6 +210,23 @@ namespace Quests.Server.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Quests.Server.Data.Entities.CrewMember", b =>
+                {
+                    b.HasOne("Quests.Server.Data.Entities.User", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Quests.Server.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
             modelBuilder.Entity("Quests.Server.Data.Entities.Quest", b =>
                 {
                     b.HasOne("Quests.Server.Data.Entities.User", "Maker")
@@ -157,6 +238,23 @@ namespace Quests.Server.Data.Migrations
                     b.Navigation("Maker");
                 });
 
+            modelBuilder.Entity("Quests.Server.Data.Entities.QuestInvitee", b =>
+                {
+                    b.HasOne("Quests.Server.Data.Entities.Quest", null)
+                        .WithMany("Invitees")
+                        .HasForeignKey("QuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Quests.Server.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Quests.Server.Data.Entities.Session", b =>
                 {
                     b.HasOne("Quests.Server.Data.Entities.User", "User")
@@ -166,6 +264,11 @@ namespace Quests.Server.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.Quest", b =>
+                {
+                    b.Navigation("Invitees");
                 });
 #pragma warning restore 612, 618
         }

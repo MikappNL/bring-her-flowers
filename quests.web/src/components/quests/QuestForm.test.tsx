@@ -17,7 +17,7 @@ describe('QuestForm', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
-          <QuestForm place={{ latitude: 50.89, longitude: 6.02, address: 'Hoofdstraat 1, Landgraaf' }} onDone={onDone} onClose={() => {}} />
+          <QuestForm crew={[]} place={{ latitude: 50.89, longitude: 6.02, address: 'Hoofdstraat 1, Landgraaf' }} onDone={onDone} onClose={() => {}} />
         </LocaleContext>
       </QueryClientProvider>,
     );
@@ -38,7 +38,31 @@ describe('QuestForm', () => {
       longitude: 6.02,
       address: 'Hoofdstraat 1, Landgraaf',
       points: 100,
+      inviteeIds: [],
     });
     expect(onDone).toHaveBeenCalledWith(saved);
+  });
+
+  it('sends it to the people picked from the crew', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    const crew = [
+      { id: 'sam', name: 'Sam', colour: 'Teal' as const, emoji: null },
+      { id: 'alex', name: 'Alex', colour: 'Blue' as const, emoji: null },
+    ];
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crew={crew} place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.type(screen.getByLabelText('What is the quest?'), 'Walk the dog');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Alex' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body).inviteeIds).toEqual(['alex']);
   });
 });
