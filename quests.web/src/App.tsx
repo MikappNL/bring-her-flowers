@@ -22,6 +22,8 @@ import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
 import { RemovedBar } from './components/quests/RemovedBar';
 import { QuestComplete } from './components/quests/QuestComplete';
+import { MakerCard } from './components/account/MakerNote';
+import { countQuestDone, makerCardDone, showMakerCard } from './lib/makerCard';
 import { PlacePicker } from './components/quests/PlacePicker';
 import { QuestCard } from './components/quests/QuestCard';
 import { QuestForm } from './components/quests/QuestForm';
@@ -111,7 +113,12 @@ export function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [celebrating, setCelebrating] = useState<number | null>(null);
-  const endCelebration = useCallback(() => setCelebrating(null), []);
+  const [makerCard, setMakerCard] = useState(showMakerCard);
+  // The card waits for the celebration to end, so the moment of the quest stays its own.
+  const endCelebration = useCallback(() => {
+    setCelebrating(null);
+    setMakerCard(showMakerCard());
+  }, []);
 
   const language = me.data?.language;
   useEffect(() => {
@@ -271,7 +278,10 @@ export function App() {
           />
         )}
         {!quest.isMine && !isDone(quest) && quest.id !== 'example' && (
-          <CompleteButton questId={quest.id} onCompleted={(done) => setCelebrating(done.points)} />
+          <CompleteButton questId={quest.id} onCompleted={(done) => {
+            countQuestDone();
+            setCelebrating(done.points);
+          }} />
         )}
       </QuestCard>
     );
@@ -395,6 +405,14 @@ export function App() {
             onDismiss={removal.dismiss}
             onHold={removal.hold}
             onRelease={removal.release}
+          />
+        )}
+        {makerCard && !selected && !selectedHangout && (
+          <MakerCard
+            onDone={() => {
+              makerCardDone();
+              setMakerCard(false);
+            }}
           />
         )}
         {selected && <div className="md:hidden">{card(selected)}</div>}

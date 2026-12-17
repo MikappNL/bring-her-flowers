@@ -15,6 +15,7 @@ import { ColourPicker } from './ColourPicker';
 import { MapThemeSwitch } from './MapThemeSwitch';
 import { SoundSwitch } from './SoundSwitch';
 import { AccountSection } from './AccountSection';
+import { MakerNote } from './MakerNote';
 
 const texts = {
   title: localized({ en: 'Your profile', nl: 'Je profiel' }),
@@ -103,6 +104,7 @@ export function ProfileSheet({ me, onClose }: Props) {
         </Button>
       </form>
       <AccountSection me={me} />
+      <MakerNote />
     </Sheet>
   );
 }
