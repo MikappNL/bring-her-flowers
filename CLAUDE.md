@@ -38,7 +38,8 @@ Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L
   Each map theme (`mapThemes`: the city map, "Old map", our own parchment look, and "North", our own snowy northern look with
   dark icon tiles) is a palette with the same keys, the colours of the icon tiles included;
   the choice stays on the device (`lib/mapTheme.ts`) and switches under the profile.
-- One accent, pink: the main action, what is new, the maker's letter. Cards are night blue with straight corners and
+- One accent, pink: the main action, what is new, the maker's letter. On the map pink marks the quests left for you:
+  your own are a light drop with a dark icon (`QuestPin`'s `mine`, Mika, 17 December 2026). Cards are night blue with straight corners and
   a pink line on top. One font, Saira (self-hosted, with a width axis): narrow and heavy for titles (`title`), normal
   for reading.
 - The North theme also dresses the buttons and cards (`followMapTheme` puts `data-theme` on the page): cold stone,

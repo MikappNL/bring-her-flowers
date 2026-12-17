@@ -16,6 +16,8 @@ type Props = {
   onSelect?: () => void;
   /** The quest's crew, for someone in several: its colour on the ring and its emblem on a corner. */
   crew?: CrewLook;
+  /** Made by the person looking: a light drop with a dark icon, so the pink ones are what is left to hunt. */
+  mine?: boolean;
 };
 
 /**
@@ -23,10 +25,21 @@ type Props = {
  * the drop turns to point at the shared spot (`--pin-turn`), while the icon stays upright. The ring is white, or
  * the crew's colour with the crew's emblem on a corner, so the colour never has to tell the crews apart on its own.
  * A quest with a start or an end lights its ring like a loading bar: filling up to the start, running down to the end.
+ * Your own quests are a light drop with a dark icon, so the pink ones are the quests left for you to hunt.
  */
-export function QuestPin({ kind, label, done = false, time = 'open', progress = null, selected = false, onSelect, crew }: Props) {
+export function QuestPin({ kind, label, done = false, time = 'open', progress = null, selected = false, onSelect, crew, mine = false }: Props) {
   const Icon = questKindIcons[kind];
   const Emblem = crew && crewEmblemIcons[crew.emblem];
+  // The done green does not read on the light drop; there the faded pin and the check say it.
+  const iconColour = mine
+    ? time === 'open' || done
+      ? 'text-night'
+      : 'text-night-line'
+    : done
+      ? 'text-done'
+      : time === 'open'
+        ? 'text-accent'
+        : 'text-on-night-muted';
 
   return (
     <button
@@ -69,9 +82,9 @@ export function QuestPin({ kind, label, done = false, time = 'open', progress = 
       </svg>
       <span
         aria-hidden="true"
-        className="relative -mt-1 grid size-9 rotate-[calc(var(--pin-turn,0deg)-45deg)] place-items-center rounded-[50%_50%_50%_0] bg-night shadow-[0_2px_6px_rgb(0_0_0/0.35)]"
+        className={`relative -mt-1 grid size-9 rotate-[calc(var(--pin-turn,0deg)-45deg)] place-items-center rounded-[50%_50%_50%_0] ${mine ? 'bg-on-night' : 'bg-night'} shadow-[0_2px_6px_rgb(0_0_0/0.35)]`}
       >
-        <span className={`rotate-[calc(45deg-var(--pin-turn,0deg))] ${done ? 'text-done' : time === 'open' ? 'text-accent' : 'text-on-night-muted'}`}>
+        <span className={`rotate-[calc(45deg-var(--pin-turn,0deg))] ${iconColour}`}>
           {done ? <Check size={18} strokeWidth={3} /> : time === 'ended' ? <Hourglass size={18} strokeWidth={2.5} /> : <Icon size={18} strokeWidth={2.5} />}
         </span>
       </span>
