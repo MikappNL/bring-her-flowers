@@ -279,6 +279,14 @@ public static class Messages
         "Put your home on the map first, then choose who sees it.",
         "Zet je huis eerst op de kaart, en kies dan wie het ziet.");
 
+    public static readonly Text HomeNotFound = new(
+        "This home is not shared with you exactly.",
+        "Dit huis is niet precies met je gedeeld.");
+
+    public static readonly Text HomeQuestOnlyForWhoSees = new(
+        "A quest at a home is only for people who see that home exactly.",
+        "Een quest bij een huis is alleen voor wie dat huis precies ziet.");
+
     public static readonly Text HomeCrewOnlyRough = new(
         "A crew only sees roughly where you live, because people who join later see it too.",
         "Een crew ziet alleen ongeveer waar je woont, omdat wie later bijkomt het ook ziet.");

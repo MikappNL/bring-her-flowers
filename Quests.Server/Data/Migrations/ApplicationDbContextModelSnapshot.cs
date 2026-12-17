@@ -327,6 +327,9 @@ namespace Quests.Server.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<Guid?>("AtHomeOfId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("AwardedPoints")
                         .HasColumnType("integer");
 
@@ -390,6 +393,8 @@ namespace Quests.Server.Data.Migrations
                         .HasColumnType("character varying(60)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AtHomeOfId");
 
                     b.HasIndex("CompletedById");
 
@@ -773,6 +778,11 @@ namespace Quests.Server.Data.Migrations
 
             modelBuilder.Entity("Quests.Server.Data.Entities.Quest", b =>
                 {
+                    b.HasOne("Quests.Server.Data.Entities.User", "AtHomeOf")
+                        .WithMany()
+                        .HasForeignKey("AtHomeOfId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Quests.Server.Data.Entities.User", "CompletedBy")
                         .WithMany()
                         .HasForeignKey("CompletedById")
@@ -789,6 +799,8 @@ namespace Quests.Server.Data.Migrations
                         .HasForeignKey("MakerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("AtHomeOf");
 
                     b.Navigation("CompletedBy");
 

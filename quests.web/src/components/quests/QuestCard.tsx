@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CircleCheck, LocateFixed, MapPin, X } from 'lucide-react';
+import { CircleCheck, House, LocateFixed, MapPin, X } from 'lucide-react';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { atSpotLine } from '../../lib/atSpot';
 import { doneByLine, isDone } from '../../lib/questDone';
@@ -9,7 +9,7 @@ import { RouteButton } from './RouteButton';
 
 type Props = {
   quest: Pick<Quest, 'title' | 'description' | 'points' | 'latitude' | 'longitude' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'> &
-    Partial<Pick<Quest, 'isPublic' | 'completionCount' | 'onlyAtSpot'>>;
+    Partial<Pick<Quest, 'isPublic' | 'completionCount' | 'onlyAtSpot' | 'atHomeOf'>>;
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
   children?: ReactNode;
@@ -21,6 +21,7 @@ const texts = {
   close: localized({ en: 'Close', nl: 'Sluiten' }),
   everyone: localized({ en: 'Everyone can do this one', nl: 'Iedereen kan deze doen' }),
   public: localized({ en: 'Anyone with the QR code can do this one', nl: 'Iedereen met de QR-code kan deze doen' }),
+  atHome: localized({ en: "At {name}'s home", nl: 'Bij {name} thuis' }),
   reward: localized({ en: '+{points} points from {name}', nl: '+{points} punten van {name}' }),
 };
 
@@ -31,6 +32,8 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
   const doneBy = doneByLine(quest, locale);
   // Once it is done for the person looking there is nowhere left to go.
   const route = !isDone(quest);
+  // A home has no address line here: that stays on its owner's phone, so the card names whose home it is.
+  const place = quest.atHomeOf ? t(texts.atHome).replace('{name}', quest.atHomeOf.name) : quest.address;
 
   return (
     <article className="card-line relative w-full max-w-sm bg-night p-4 text-on-night">
@@ -66,17 +69,17 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
         </p>
       )}
       {quest.description && <p className="mt-1 break-words">{quest.description}</p>}
-      {(quest.address || route) && (
+      {(place || route) && (
         <div className="mt-3 flex items-center gap-3 border-t border-night-line pt-3">
           <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[15px] break-words text-on-night-muted">
-            {quest.address && (
+            {place && (
               <>
-                <MapPin size={16} aria-hidden="true" className="shrink-0" />
-                {quest.address}
+                {quest.atHomeOf ? <House size={16} aria-hidden="true" className="shrink-0" /> : <MapPin size={16} aria-hidden="true" className="shrink-0" />}
+                {place}
               </>
             )}
           </p>
-          {route && <RouteButton latitude={quest.latitude} longitude={quest.longitude} label={quest.address ?? quest.title} />}
+          {route && <RouteButton latitude={quest.latitude} longitude={quest.longitude} label={place ?? quest.title} />}
         </div>
       )}
       {children}

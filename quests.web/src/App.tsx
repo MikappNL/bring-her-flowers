@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 import { ApiError } from './api/client';
 import { joinInvite, previewInvite } from './api/invites';
 import { joinCrew, previewCrewInvite, setHangout } from './api/crews';
-import { acceptFriendLink, previewFriendLink } from './api/friends';
+import { acceptFriendLink, crewForFriend, previewFriendLink } from './api/friends';
 import { CrewsSheet } from './components/crews/CrewsSheet';
 import { HangoutCard, HangoutPin } from './components/crews/Hangout';
 import { HomeCard, HomePin, RoughHomeLabel, SharedHomeCard, homeSize } from './components/home/HomePin';
@@ -52,7 +52,7 @@ import { useQuestRemoval } from './hooks/useQuestRemoval';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
 import { inviteLink } from './lib/invite';
 import { sessionKey } from './lib/session';
-import type { Quest } from './types/api';
+import type { Person, Quest } from './types/api';
 
 const texts = {
   map: localized({ en: 'Quest map', nl: 'Questkaart' }),
@@ -91,6 +91,7 @@ const exampleQuest: Localized<Quest> = (() => {
     isPublic: false,
     completionCount: 0,
     onlyAtSpot: false,
+    atHomeOf: null,
   } as const;
   return localized({
     en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
@@ -102,7 +103,7 @@ type Mode =
   | { kind: 'browse' }
   // hangoutFor: the crew whose hangout the captain is placing, instead of a new quest; home: their own home.
   | { kind: 'placing'; at?: TappedPlace; hangoutFor?: string; home?: boolean; crewId?: string; inviteeId?: string }
-  | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null }; crewId?: string; inviteeId?: string };
+  | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null }; crewId?: string; inviteeId?: string; homeOf?: Person };
 
 export function App() {
   const t = useText();
@@ -174,6 +175,18 @@ export function App() {
       saveHome(meId, { latitude: serverLatitude, longitude: serverLongitude, address: null });
     }
   }, [meId, serverLatitude, serverLongitude, hasHome]);
+
+  // A quest at a friend's home goes to a crew the two share, like any quest for a friend, and starts for that friend.
+  const questAtHome = useMutation({
+    mutationFn: async (tile: HomeTile) => ({ crew: await crewForFriend(tile.owners[0].id), tile }),
+    onSuccess: async ({ crew, tile }) => {
+      await queryClient.invalidateQueries({ queryKey: crewsKey });
+      if (crewId !== null && crewId !== crew.id) showCrew(crew.id);
+      setSelectedId(null);
+      const owner = tile.owners[0];
+      setMode({ kind: 'form', place: { latitude: tile.latitude, longitude: tile.longitude, address: null }, crewId: crew.id, inviteeId: owner.id, homeOf: owner });
+    },
+  });
 
   const moveSharedHome = useMutation({
     mutationFn: ({ latitude, longitude }: { latitude: number; longitude: number }) => shareHome(latitude, longitude, homeShares),
@@ -439,12 +452,16 @@ export function App() {
         })));
 
   function homeCard(tile: HomeTile) {
-    if (!tile.own) return <SharedHomeCard tile={tile} onClose={() => setSelectedId(null)} />;
+    if (!tile.own) return <SharedHomeCard tile={tile} onNewQuest={() => questAtHome.mutate(tile)} onClose={() => setSelectedId(null)} />;
     return (
       <HomeCard
         home={home!}
         tile={tile}
         seenBy={peopleWhoSee(homeShares, crews.data ?? [], me.data!.id)}
+        onNewQuest={() => {
+          setSelectedId(null);
+          setMode({ kind: 'form', place: { latitude: tile.latitude, longitude: tile.longitude, address: home!.address } });
+        }}
         onClose={() => setSelectedId(null)}
         onOpen={() => {
           setSelectedId(null);
@@ -522,13 +539,13 @@ export function App() {
         {selected && <div className="md:hidden">{card(selected)}</div>}
         {selectedHangout && <div className="md:hidden">{hangoutCard(selectedHangout)}</div>}
         {selectedTile && <div className="md:hidden">{homeCard(selectedTile)}</div>}
-        {(placeHangout.isError || moveSharedHome.isError) && (
+        {(placeHangout.isError || moveSharedHome.isError || questAtHome.isError) && (
           <div className="bg-night p-3">
-            <FormError error={placeHangout.error ?? moveSharedHome.error} />
+            <FormError error={placeHangout.error ?? moveSharedHome.error ?? questAtHome.error} />
           </div>
         )}
         {/* An open quest of someone else has its own main button, "Done it!", and a hangout "New quest here"; one pink button at a time. */}
-        {!(selected && !selected.isMine && !isDone(selected) && selected.id !== 'example') && !selectedHangout && (
+        {!(selected && !selected.isMine && !isDone(selected) && selected.id !== 'example') && !selectedHangout && !selectedTile && (
         <Button
           className="flex items-center justify-center gap-2"
           onClick={() => {
@@ -612,6 +629,8 @@ export function App() {
           crewId={mode.crewId ?? crewId}
           meId={me.data!.id}
           inviteeId={mode.inviteeId}
+          homeOf={mode.homeOf}
+          ownHome={home}
           place={mode.place}
           onDone={(saved) => {
             setSelectedId(saved.id);

@@ -133,8 +133,11 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   shares along (`HomeShares`), and a home seen by nobody goes. After `HomeRules.AskAgainAfter` the sheet asks whether
   it is still right. A device without the home takes it from the API when it is shared. On the map exact homes within
   `sameHomeMetres` share one tile with every name (`lib/homes.ts`: living together is two homes, never one household),
-  and rough ones are a faint circle with "X woont hier ergens" in the middle; the two never merge. The privacy page and
-  Data safety say the same.
+  and rough ones are a faint circle with "X woont hier ergens" in the middle; the two never merge. A tile's card has
+  "Nieuwe quest hier": at your own home the form warns that it shows where you live; at a friend's home the quest is
+  tied to them (`Quest.AtHomeOfId`), never for a whole crew or a poster, only for people who see that home exactly or
+  live there, its pin follows the home and it goes once anyone on it no longer sees it that way (`HomeQuests`, also
+  for its link). The privacy page and Data safety say the same.
 - **Sharing**: every quest belongs to one crew (`Quest.CrewId`, fixed once made; left out, the first crew the maker
   joined, or a new one named after them). It is for the whole crew (`ForWholeCrew`, also who joins later) or for
   invitees from that crew. A quest's secret link (`/q/{code}`, `ShareCodes`, only the maker gets the code) shows what

@@ -19,9 +19,14 @@ public static class HomeShares
 
         var goneIds = gone.Select(s => s.Id).ToList();
         var homeIds = gone.Select(s => s.HomeId).Distinct().ToList();
-        db.Homes.RemoveRange(await db.Homes
-            .Where(h => homeIds.Contains(h.Id) && !db.HomeShares.Any(s => s.HomeId == h.Id && !goneIds.Contains(s.Id)))
-            .ToListAsync(ct));
+        var homes = await db.Homes.Include(h => h.Shares).Where(h => homeIds.Contains(h.Id)).ToListAsync(ct);
+        foreach (var home in homes)
+        {
+            var left = home.Shares.Where(s => !goneIds.Contains(s.Id)).ToList();
+            if (left.Count == 0) db.Homes.Remove(home);
+            var exact = left.Where(s => s.Exact && s.FriendId is not null).Select(s => s.FriendId!.Value).ToHashSet();
+            await HomeQuests.FollowAsync(db, home.UserId, left.Count == 0 ? null : home, exact, ct);
+        }
     }
 
     /// <summary>What a friendship let both sides see.</summary>

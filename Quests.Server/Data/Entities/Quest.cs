@@ -92,6 +92,26 @@ public sealed class Quest : BaseDbContent
 
     public List<QuestInvitee> Invitees { get; private set; } = [];
 
+    /// <summary>
+    /// The friend whose home this quest is at: its pin is that home and follows it, and it is only for people who see
+    /// the home exactly (see <c>HomeQuests</c>). Fixed once made.
+    /// </summary>
+    public Guid? AtHomeOfId { get; private set; }
+    public User? AtHomeOf { get; private set; }
+
+    public void PutAtHome(Guid ownerId, double latitude, double longitude)
+    {
+        AtHomeOfId = ownerId;
+        MoveTo(latitude, longitude);
+    }
+
+    public void MoveTo(double latitude, double longitude)
+    {
+        Latitude = latitude;
+        Longitude = longitude;
+        MarkUpdated();
+    }
+
     public void Complete(Guid userId, DateTime now)
     {
         CompletedById = userId;

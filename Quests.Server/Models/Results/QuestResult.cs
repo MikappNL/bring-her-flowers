@@ -34,7 +34,9 @@ public sealed record QuestResult(
     /// <summary>How many did it on their own, strangers included.</summary>
     int CompletionCount,
     /// <summary>Ticked off only near the pin, which the phone of whoever does it checks.</summary>
-    bool OnlyAtSpot);
+    bool OnlyAtSpot,
+    /// <summary>Whose home the quest is at; its pin follows that home.</summary>
+    PersonResult? AtHomeOf);
 
 public sealed record CompletionResult(PersonResult Person, DateTime CompletedOn);
 

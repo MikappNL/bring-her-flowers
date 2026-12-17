@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { LocateFixed, LocateOff } from 'lucide-react';
+import { House, LocateFixed, LocateOff } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createQuest, updateQuest } from '../../api/quests';
 import { crewsKey } from '../../hooks/useCrews';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
-import { spotRadius } from '../../lib/atSpot';
+import { distanceInMetres, spotRadius, type Place } from '../../lib/atSpot';
+import { sameHomeMetres } from '../../lib/homes';
 import { questKindIcons, questKindNames, questKinds, questPoints } from '../../lib/questKinds';
-import { QuestKind, type Crew, type Quest, type QuestRequest } from '../../types/api';
+import { QuestKind, type Crew, type Person, type Quest, type QuestRequest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
@@ -53,6 +54,12 @@ const texts = {
   create: localized({ en: 'Drop the quest', nl: 'Zet de quest neer' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
   atSpot: localized({ en: 'Only tick off at the spot', nl: 'Alleen afvinken op de plek' }),
+  atHome: localized({ en: "At {name}'s home", nl: 'Bij {name} thuis' }),
+  atHomeHint: localized({
+    en: 'Only people who see this home exactly can get it. The pin moves along when the home moves.',
+    nl: 'Alleen wie dit huis precies ziet, kan hem krijgen. De pin verhuist mee als het huis verhuist.',
+  }),
+  ownHome: localized({ en: 'Whoever sees this quest also sees where you live.', nl: 'Wie deze quest ziet, ziet ook waar je woont.' }),
   atSpotHint: localized({
     en: 'Whoever does it then has to be within {metres} m of the pin. Their own phone checks this: we never see where they are.',
     nl: 'Wie hem doet, moet dan binnen {metres} m van de pin zijn. Dat kijkt hun eigen telefoon na: wij zien niet waar ze zijn.',
@@ -69,12 +76,16 @@ type Props = {
   meId: string;
   /** A quest for a friend starts for that one person. */
   inviteeId?: string;
+  /** A new quest at this friend's home, which the maker sees exactly. */
+  homeOf?: Person;
+  /** Your own home, so a quest dropped on it warns that it shows where you live. */
+  ownHome?: Place | null;
   place: { latitude: number; longitude: number; address: string | null };
   onDone: (quest: Quest) => void;
   onClose: () => void;
 };
 
-export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, place, onDone, onClose }: Props) {
+export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, homeOf, ownHome, place, onDone, onClose }: Props) {
   const t = useText();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(quest?.title ?? '');
@@ -83,7 +94,10 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
   const [address, setAddress] = useState(quest?.address ?? place.address ?? '');
   const [points, setPoints] = useState(quest?.points ?? 25);
   const [crewId, setCrewId] = useState<string | undefined>(quest?.crewId ?? shownCrewId ?? crews[0]?.id);
-  const [forWholeCrew, setForWholeCrew] = useState(quest?.forWholeCrew ?? (crews.length > 0 && !inviteeId));
+  // A home shows where someone lives, so a quest there never goes to a whole crew or a poster.
+  const atHomeOf = quest?.atHomeOf ?? homeOf ?? null;
+  const atOwnHome = !atHomeOf && !!ownHome && distanceInMetres(ownHome, quest ?? place) <= sameHomeMetres;
+  const [forWholeCrew, setForWholeCrew] = useState(quest?.forWholeCrew ?? (crews.length > 0 && !inviteeId && !atHomeOf));
   const [everyoneCompletes, setEveryoneCompletes] = useState(false);
   const [onlyAtSpot, setOnlyAtSpot] = useState(quest?.onlyAtSpot ?? false);
   const [isPublic, setIsPublic] = useState(quest?.isPublic ?? false);
@@ -117,7 +131,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
       description: description || null,
       latitude: quest?.latitude ?? place.latitude,
       longitude: quest?.longitude ?? place.longitude,
-      address: address || null,
+      address: atHomeOf ? null : address || null,
       points,
       // The crew is fixed once a quest is made.
       crewId: quest ? undefined : crewId,
@@ -127,6 +141,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
       everyoneCompletes: quest ? undefined : everyoneCompletes || isPublic,
       isPublic: quest ? undefined : isPublic,
       onlyAtSpot,
+      atHomeOf: quest ? undefined : homeOf?.id,
     });
   }
 
@@ -173,7 +188,17 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
             className="w-full border border-night-line bg-night-raised p-3 text-base text-on-night placeholder:text-on-night-muted focus-visible:border-accent"
           />
         </div>
-        <TextField label={t(texts.address)} hint={t(texts.addressHint)} value={address} onChange={(event) => setAddress(event.target.value)} maxLength={150} />
+        {atHomeOf ? (
+          <div>
+            <p className="flex items-center gap-1.5">
+              <House size={18} aria-hidden="true" className="shrink-0" />
+              {t(texts.atHome).replace('{name}', atHomeOf.name)}
+            </p>
+            <p className="mt-1 text-[15px] text-on-night-muted">{t(texts.atHomeHint)}</p>
+          </div>
+        ) : (
+          <TextField label={t(texts.address)} hint={t(texts.addressHint)} value={address} onChange={(event) => setAddress(event.target.value)} maxLength={150} />
+        )}
         <div>
           <button
             type="button"
@@ -214,6 +239,12 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
         </fieldset>
         <fieldset>
           <legend className="mb-2 text-[15px] text-on-night-muted">{t(texts.seenBy)}</legend>
+          {atOwnHome && (
+            <p className="mb-3 flex items-start gap-2 text-[15px]">
+              <House size={16} aria-hidden="true" className="mt-1 shrink-0" />
+              {t(texts.ownHome)}
+            </p>
+          )}
           {quest?.isPublic ? (
             <p className="text-[15px]">{t(texts.public)}</p>
           ) : !crew ? (
@@ -223,7 +254,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
             </label>
           ) : (
             <div className="flex flex-col gap-3">
-              {quest || crews.length === 1 ? (
+              {quest || atHomeOf || crews.length === 1 ? (
                 <p className="text-[15px]">{t(texts.inCrew).replace('{crew}', crew.name)}</p>
               ) : (
                 <div>
@@ -247,17 +278,21 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
                   </select>
                 </div>
               )}
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input type="radio" name="audience" checked={forWholeCrew && !isPublic} onChange={() => chooseAudience(true)} className="size-5 shrink-0 accent-accent" />
-                <span>
-                  {t(texts.wholeCrew).replace('{crew}', crew.name)}
-                  <span className="block text-[15px] text-on-night-muted">{t(texts.wholeCrewHint)}</span>
-                </span>
-              </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input type="radio" name="audience" checked={!forWholeCrew && !isPublic} onChange={() => chooseAudience(false)} className="size-5 shrink-0 accent-accent" />
-                {t(texts.picked)}
-              </label>
+              {!atHomeOf && (
+                <>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input type="radio" name="audience" checked={forWholeCrew && !isPublic} onChange={() => chooseAudience(true)} className="size-5 shrink-0 accent-accent" />
+                    <span>
+                      {t(texts.wholeCrew).replace('{crew}', crew.name)}
+                      <span className="block text-[15px] text-on-night-muted">{t(texts.wholeCrewHint)}</span>
+                    </span>
+                  </label>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input type="radio" name="audience" checked={!forWholeCrew && !isPublic} onChange={() => chooseAudience(false)} className="size-5 shrink-0 accent-accent" />
+                    {t(texts.picked)}
+                  </label>
+                </>
+              )}
               {!forWholeCrew &&
                 !isPublic &&
                 (others.length === 0 ? (
@@ -281,7 +316,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
                 ))}
             </div>
           )}
-          {!quest && (
+          {!quest && !atHomeOf && (
             <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
               <input type="radio" name="audience" checked={isPublic} onChange={() => setIsPublic(true)} className="size-5 shrink-0 accent-accent" />
               <span>

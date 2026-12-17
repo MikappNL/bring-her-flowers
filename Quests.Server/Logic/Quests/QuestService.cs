@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
 using Quests.Server.Data.Entities;
+using Quests.Server.Logic.Homes;
 using Quests.Server.Helpers;
 using Quests.Server.Helpers.Exceptions;
 using Quests.Server.Helpers.Localization;
@@ -51,6 +52,12 @@ public sealed class QuestService
         _db.Quests.Add(quest);
         if (!quest.ForWholeCrew && request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
         var seeing = await SeeingAsync(quest, userId, ct);
+        if (request.AtHomeOf is { } ownerId)
+        {
+            var home = await HomeQuests.RequireHomeAsync(_db, ownerId, userId, ct);
+            quest.PutAtHome(ownerId, home.Latitude, home.Longitude);
+            await HomeQuests.CheckWhoSeesAsync(_db, quest, seeing, ct);
+        }
         await _db.SaveChangesAsync(ct);
         await MailAsync(quest, seeing, userId, ct);
         return await GetAsync(quest.Id, userId, ct);
@@ -67,6 +74,13 @@ public sealed class QuestService
         // A public quest stays for the whole crew, and its invitees are the strangers who scanned it.
         if (!quest.IsPublic) await SetWhoSeesAsync(quest, request, userId, ct);
         var seeingAfter = await SeeingAsync(quest, userId, ct);
+        if (quest.AtHomeOfId is { } ownerId)
+        {
+            // Whatever place the app sends, the pin stays on the home.
+            var home = await HomeQuests.RequireHomeAsync(_db, ownerId, userId, ct);
+            quest.MoveTo(home.Latitude, home.Longitude);
+            await HomeQuests.CheckWhoSeesAsync(_db, quest, seeingAfter, ct);
+        }
 
         await _db.SaveChangesAsync(ct);
         await MailAsync(quest, seeingAfter.Except(seeingBefore).ToList(), userId, ct);
@@ -283,5 +297,6 @@ public sealed class QuestService
             q.CompletedById == userId || q.Completions.Any(c => c.UserId == userId),
             q.IsPublic,
             q.Completions.Count,
-            q.OnlyAtSpot));
+            q.OnlyAtSpot,
+            q.AtHomeOf == null ? null : new PersonResult(q.AtHomeOf.Id, q.AtHomeOf.Name, q.AtHomeOf.Colour, q.AtHomeOf.Emoji)));
 }

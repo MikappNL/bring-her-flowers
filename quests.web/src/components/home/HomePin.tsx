@@ -1,4 +1,4 @@
-import { Lock, Users, X } from 'lucide-react';
+import { Lock, Plus, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { localized, useText } from '../../i18n/locale';
 import type { Home } from '../../lib/home';
@@ -21,6 +21,7 @@ const texts = {
   shared: localized({ en: 'Shared with you, and only seen by who they pick.', nl: 'Gedeeld met jou, en alleen te zien voor wie zij kiezen.' }),
   somewhere: localized({ en: '{name} lives somewhere here', nl: '{name} woont hier ergens' }),
   open: localized({ en: 'Your home', nl: 'Mijn huis' }),
+  newQuest: localized({ en: 'New quest here', nl: 'Nieuwe quest hier' }),
   close: localized({ en: 'Close', nl: 'Sluiten' }),
 };
 
@@ -64,10 +65,10 @@ function MapName({ children }: { children: ReactNode }) {
   );
 }
 
-type OwnProps = { home: Home; tile: HomeTile; seenBy: number; onOpen: () => void; onClose: () => void };
+type OwnProps = { home: Home; tile: HomeTile; seenBy: number; onOpen: () => void; onNewQuest: () => void; onClose: () => void };
 
 /** What a tap on your home shows: where it is, who sees it, and the way to change it. */
-export function HomeCard({ home, tile, seenBy, onOpen, onClose }: OwnProps) {
+export function HomeCard({ home, tile, seenBy, onOpen, onNewQuest, onClose }: OwnProps) {
   const t = useText();
   const others = tile.owners.slice(1);
   const seen = seenBy === 0 ? t(texts.onlyYou) : seenBy === 1 ? t(texts.onePerson) : t(texts.people).replace('{count}', String(seenBy));
@@ -82,18 +83,31 @@ export function HomeCard({ home, tile, seenBy, onOpen, onClose }: OwnProps) {
       <Button variant="quiet" className="mt-2 -ml-2" onClick={onOpen}>
         {t(texts.open)}
       </Button>
+      <NewQuestHere onClick={onNewQuest} />
     </Card>
   );
 }
 
 /** Someone else's home, which they share with you exactly. */
-export function SharedHomeCard({ tile, onClose }: { tile: HomeTile; onClose: () => void }) {
+export function SharedHomeCard({ tile, onNewQuest, onClose }: { tile: HomeTile; onNewQuest: () => void; onClose: () => void }) {
   const t = useText();
   return (
     <Card icon={<HomeIcon colour={tile.owners[0].colour} size={32} locked={false} />} title={names(tile.owners)} onClose={onClose}>
       <p className="mt-3">{t(tile.owners.length === 1 ? texts.livesHere : texts.liveHere).replace('{names}', names(tile.owners))}</p>
       <p className="mt-1 text-[15px] text-on-night-muted">{t(texts.shared)}</p>
+      <NewQuestHere onClick={onNewQuest} />
     </Card>
+  );
+}
+
+/** The card's one main button, like a hangout's: the map's own "New quest" makes way for it. */
+function NewQuestHere({ onClick }: { onClick: () => void }) {
+  const t = useText();
+  return (
+    <Button className="mt-4 flex w-full items-center justify-center gap-2" onClick={onClick}>
+      <Plus size={22} strokeWidth={3} aria-hidden="true" />
+      {t(texts.newQuest)}
+    </Button>
   );
 }
 
