@@ -33,6 +33,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
           'The map is drawn from OpenFreeMap, with data from OpenStreetMap. Your browser asks them for map pieces, so they see your internet address, but not who you are.',
           'An address you search for goes through our server to Photon by komoot, and if that finds nothing, to the Dutch government\'s address register (PDOK). That way they never see who searches.',
           'Notifications in the Android app go through Firebase Cloud Messaging by Google: it receives your phone\'s notification address and the notification itself, such as the title of a quest and the name of who made it.',
+          'Only when you tap “Route” on a quest, its place (the pin and its address) goes to the maps app you choose, such as Google Maps or Apple Maps, which works out the way. That app has its own privacy rules.',
         ],
       },
       {
@@ -78,6 +79,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
           'De kaart komt van OpenFreeMap, met gegevens van OpenStreetMap. Je browser vraagt hun om stukjes kaart, dus zij zien je internetadres, maar niet wie je bent.',
           'Een adres dat je zoekt gaat via onze server naar Photon van komoot, en als die niets vindt naar het adressenregister van de overheid (PDOK). Zo zien zij nooit wie er zoekt.',
           'Meldingen in de Android-app gaan via Firebase Cloud Messaging van Google: dat krijgt het meldingsadres van je telefoon en de melding zelf, zoals de titel van een quest en de naam van wie hem maakte.',
+          'Alleen als je bij een quest op “Route” tikt, gaat de plek (de pin en het adres) naar de kaarten-app die je kiest, zoals Google Maps of Apple Kaarten, die de weg uitzoekt. Die app heeft zijn eigen privacyregels.',
         ],
       },
       {

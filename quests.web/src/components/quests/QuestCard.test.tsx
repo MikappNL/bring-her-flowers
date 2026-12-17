@@ -8,6 +8,8 @@ const quest = {
   title: 'Bring her coffee',
   description: null,
   points: 50,
+  latitude: 50.8913,
+  longitude: 6.0201,
   address: null,
   maker: { id: 'm', name: 'Mika', colour: 'pink', emoji: null },
   completedBy: null,
@@ -48,5 +50,33 @@ describe('QuestCard', () => {
     );
 
     expect(screen.getByText('Afvinken op de plek zelf, binnen 150 m')).toBeInTheDocument();
+  });
+
+  it('offers a route to the place, named after its address', () => {
+    render(
+      <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
+        <QuestCard quest={{ ...quest, address: 'Markt 4, Hoensbroek' }} />
+      </LocaleContext>,
+    );
+
+    const route = screen.getByRole('link', { name: 'Route naar Markt 4, Hoensbroek in je kaarten-app' });
+    expect(route).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=50.8913,6.0201');
+    expect(route).toHaveAttribute('target', '_blank');
+  });
+
+  it('names the route after the quest when it has no address', () => {
+    renderCard();
+
+    expect(screen.getByRole('link', { name: 'Route to Bring her coffee in your maps app' })).toBeInTheDocument();
+  });
+
+  it('offers no route once the quest is done', () => {
+    render(
+      <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+        <QuestCard quest={{ ...quest, completedBy: quest.maker }} />
+      </LocaleContext>,
+    );
+
+    expect(screen.queryByRole('link', { name: /Route/ })).toBeNull();
   });
 });

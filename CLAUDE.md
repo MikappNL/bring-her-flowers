@@ -182,7 +182,8 @@ Ooitlijst does it. Releasing and the store texts: [`docs/google-play.md`](docs/g
 
 - **One codebase.** No app-only screens; where the app differs, that is a small branch through `isApp()`.
 - **Native code stays behind `src/native/`**, each part with the website's own behaviour as fallback: the back button
-  (closes the open sheet, else puts the app away), links to other sites (the phone's browser), the share sheet,
+  (closes the open sheet, else puts the app away), links to other sites (the phone's browser), a quest's "Route" (a `geo:` link, which Android hands to the navigation
+  app someone picks; Apple Maps on an iPhone and Google Maps elsewhere on the web, `lib/route.ts`), the share sheet,
   notifications (`native/push.ts`; the status bar icon is `ic_stat_questpin`, and a build needs `google-services.json`).
   Components never import `@capacitor/*` themselves.
 - **Live updates** come from questpin.nl: every `npm run build` also builds the app's web layer into `dist/app-update`

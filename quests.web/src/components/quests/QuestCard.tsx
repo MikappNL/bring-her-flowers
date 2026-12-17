@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { CircleCheck, LocateFixed, MapPin, X } from 'lucide-react';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { atSpotLine } from '../../lib/atSpot';
-import { doneByLine } from '../../lib/questDone';
+import { doneByLine, isDone } from '../../lib/questDone';
 import type { Quest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
+import { RouteButton } from './RouteButton';
 
 type Props = {
-  quest: Pick<Quest, 'title' | 'description' | 'points' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'> &
+  quest: Pick<Quest, 'title' | 'description' | 'points' | 'latitude' | 'longitude' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'> &
     Partial<Pick<Quest, 'isPublic' | 'completionCount' | 'onlyAtSpot'>>;
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
@@ -28,6 +29,8 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const doneBy = doneByLine(quest, locale);
+  // Once it is done for the person looking there is nowhere left to go.
+  const route = !isDone(quest);
 
   return (
     <article className="card-line relative w-full max-w-sm bg-night p-4 text-on-night">
@@ -63,11 +66,18 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
         </p>
       )}
       {quest.description && <p className="mt-1 break-words">{quest.description}</p>}
-      {quest.address && (
-        <p className="mt-3 flex items-center gap-1.5 border-t border-night-line pt-3 text-[15px] text-on-night-muted">
-          <MapPin size={16} aria-hidden="true" className="shrink-0" />
-          {quest.address}
-        </p>
+      {(quest.address || route) && (
+        <div className="mt-3 flex items-center gap-3 border-t border-night-line pt-3">
+          <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[15px] break-words text-on-night-muted">
+            {quest.address && (
+              <>
+                <MapPin size={16} aria-hidden="true" className="shrink-0" />
+                {quest.address}
+              </>
+            )}
+          </p>
+          {route && <RouteButton latitude={quest.latitude} longitude={quest.longitude} label={quest.address ?? quest.title} />}
+        </div>
       )}
       {children}
     </article>
