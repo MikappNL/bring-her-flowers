@@ -234,4 +234,44 @@ public static class Messages
     public static readonly Text PasskeyAddedBody = new(
         "The passkey \"{name}\" can now sign in to your Questpin account.",
         "Met de toegangssleutel \"{name}\" kun je nu inloggen op je Questpin-account.");
+
+    public static readonly Text FriendNotFound = new(
+        "You are not friends with this person (any more).",
+        "Je bent niet (meer) bevriend met deze persoon.");
+
+    public static readonly Text PersonNotFound = new(
+        "We cannot find this person. You can ask someone from one of your crews.",
+        "We vinden deze persoon niet. Je kunt iemand uit een van je crews vragen.");
+
+    public static readonly Text FriendLinkNotFound = new(
+        "This friend link no longer works. Ask for a new one.",
+        "Deze vriendlink werkt niet meer. Vraag om een nieuwe.");
+
+    public static readonly Text OwnFriendLink = new(
+        "This is your own friend link. Send it to someone else.",
+        "Dit is je eigen vriendlink. Stuur hem naar iemand anders.");
+
+    public static readonly Text FriendRequestNotFound = new(
+        "This request no longer exists.",
+        "Dit verzoek bestaat niet meer.");
+
+    public static readonly Text TooManyFriends = new(
+        "One of you already has 100 friends. Remove someone first.",
+        "Een van jullie heeft al 100 vrienden. Haal eerst iemand weg.");
+
+    public static readonly Text TooManyAsks = new(
+        "You asked a lot of people today. Try again tomorrow.",
+        "Je hebt vandaag al veel mensen gevraagd. Probeer het morgen weer.");
+
+    public static readonly Text FriendCrewFull = new(
+        "You share no crew yet, and one of you is in a lot of crews already. One of you leaves a crew first.",
+        "Jullie zitten nog niet samen in een crew, en een van jullie zit al in heel veel crews. Verlaat er eerst een.");
+
+    public static readonly Text FriendPushTitle = new(
+        "{name} wants to be friends",
+        "{name} wil vrienden worden");
+
+    public static readonly Text FriendPushBody = new(
+        "Open Questpin to say yes or no.",
+        "Open Questpin om ja of nee te zeggen.");
 }

@@ -115,6 +115,14 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   their quests in that crew and their invitations there along (`CrewMembers.LeaveAsync`, also used when an account
   goes), passes the captaincy to the longest member and ends a crew nobody is left in. Every crew has a secret link
   (`/c/{code}`, `GET /crew-invites/{code}` without login, `POST …/join`) that every member may share.
+- **Friends** (`FriendService`): a friendship is two `Friendship` rows, one per side, and both said yes: through a
+  friend link (`/f/{code}`, `FriendLink`, works once and for `FriendRules.LinkLifetime`; `GET /friend-links/{code}`
+  without login) or a request to someone from a shared crew (`FriendRequest`, `POST /friends/requests`), which they
+  accept or decline. A "no", removing a friend and blocking (`UserBlock`) are never told: the asker sees "asked"
+  forever, asks after a "no" stay silent for `FriendRules.AskAgainAfter`, and a blocked person's asks go nowhere and
+  their links answer as if expired. Limits are in `FriendRules`. A quest for a friend goes to the smallest crew the two share, or
+  a new crew for two (`POST /friends/{id}/crew`); friends are not a way to see each other's quests. The Friends tab
+  sits beside Crews in one sheet ("Mensen").
 - **Sharing**: every quest belongs to one crew (`Quest.CrewId`, fixed once made; left out, the first crew the maker
   joined, or a new one named after them). It is for the whole crew (`ForWholeCrew`, also who joins later) or for
   invitees from that crew. A quest's secret link (`/q/{code}`, `ShareCodes`, only the maker gets the code) shows what
@@ -164,7 +172,7 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   person. `src/types/api.ts` mirrors the C# records.
 - The session key lives in localStorage (`lib/session.ts`): a guest has no other way back in.
 - The app is installable (`public/manifest.webmanifest` and the Apple tags in `index.html`), without a service
-  worker: it needs a connection anyway. `/q/*` and `/c/*` are rewritten to `index.html` in `render.yaml`, with
+  worker: it needs a connection anyway. `/q/*`, `/c/*` and `/f/*` are rewritten to `index.html` in `render.yaml`, with
   `X-Robots-Tag: noindex`, since they are private invitations.
 - **Search engines** see the public pages only: `/` and `/privacy`. Each has its own title, description and canonical
   address in `scripts/seo-pages.js`, which writes `privacy.html` after the build (the host rewrites `/privacy` to it);

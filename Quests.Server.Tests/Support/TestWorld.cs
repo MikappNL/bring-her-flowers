@@ -4,6 +4,7 @@ using Quests.Server.Data.Entities;
 using Quests.Server.Logic.Accounts;
 using Quests.Server.Logic.Authenticator;
 using Quests.Server.Logic.Email;
+using Quests.Server.Logic.Friends;
 using Quests.Server.Logic.Push;
 using Quests.Server.Helpers;
 using Quests.Server.Logic.Quests;
@@ -42,6 +43,8 @@ internal sealed class TestWorld
     public InviteService Invites(ApplicationDbContext db) => new(db, CurrentUser, Quests(db));
 
     public CrewService Crew(ApplicationDbContext db) => new(db, CurrentUser);
+
+    public FriendService Friends(ApplicationDbContext db) => new(db, CurrentUser, Time, Pushes, Crew(db));
 
     public PushDevices PushDevices(ApplicationDbContext db) => new(db, CurrentUser);
 

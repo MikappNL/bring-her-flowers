@@ -124,7 +124,7 @@ public sealed class CrewService
         return crew.CaptainId == userId ? crew : throw new ForbiddenException(Messages.OnlyCaptain);
     }
 
-    private async Task<CrewResult> GetAsync(Guid crewId, Guid userId, CancellationToken ct) =>
+    internal async Task<CrewResult> GetAsync(Guid crewId, Guid userId, CancellationToken ct) =>
         await Project(_db.Crews.AsNoTracking().Where(c => c.Id == crewId), userId).SingleAsync(ct);
 
     private static IQueryable<CrewResult> Project(IQueryable<Crew> crews, Guid userId) =>

@@ -82,7 +82,7 @@ key). A small follow-up change then adds:
 - **Passkeys in the app**, through `@capawesome/capacitor-passkeys` (Android's Credential Manager), as Ooitlijst does:
   `public/.well-known/assetlinks.json` with `delegate_permission/common.get_login_creds`, and the app's origin
   `android:apk-key-hash:…` allowed by the API.
-- **App Links**, so a quest or crew link (`/q/…`, `/c/…`) opens the app when it is installed.
+- **App Links**, so a quest, crew or friend link (`/q/…`, `/c/…`, `/f/…`) opens the app when it is installed.
 
 Both change native parts, so they come with `versionName` 1.1 and a new store upload.
 
@@ -102,7 +102,8 @@ Both change native parts, so they come with `versionName` 1.1 and a new store up
 | Data safety | See below |
 
 People only see quests from crews they joined through a link someone sent them. A captain can take people out of a
-crew and anyone can leave one. If review asks for a way to report content, that becomes its own change.
+crew and anyone can leave one. Friends say yes to each other first (a link that works once, or a request they accept),
+and anyone can remove or block a friend without them being told. If review asks for a way to report content, that becomes its own change.
 
 ### Data safety
 
@@ -118,9 +119,9 @@ Every answer must match the privacy page (`src/pages/PrivacyPage.tsx`); change b
 
 | Data type | Required | Purpose |
 |---|---|---|
-| Personal info: name | Yes | App functionality (shown to the crews someone is in) |
+| Personal info: name | Yes | App functionality (shown to the crews someone is in, and to their friends) |
 | Personal info: email address | No (only to keep the account) | Account management, app functionality (quest mails, which can be switched off) |
-| App activity: other user-generated content | Yes | App functionality (quests with their place on the map, crews, who completed what, points) |
+| App activity: other user-generated content | Yes | App functionality (quests with their place on the map, crews, friends, who completed what, points) |
 | Device or other IDs | No (only when notifications are allowed) | App functionality (the push token for notifications) |
 
 A passkey or an authenticator app adds no data type: Questpin keeps a passkey's public key and a device name, and an

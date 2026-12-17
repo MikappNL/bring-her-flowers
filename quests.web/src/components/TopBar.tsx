@@ -13,7 +13,7 @@ const texts = {
   showDone: localized({ en: 'Show done ({count})', nl: 'Toon gedaan ({count})' }),
   locate: localized({ en: 'Show where I am', nl: 'Toon waar ik ben' }),
   admin: localized({ en: 'Admin: how many play', nl: 'Admin: hoeveel mensen spelen' }),
-  crews: localized({ en: 'Crews', nl: 'Crews' }),
+  people: localized({ en: 'Crews and friends', nl: 'Crews en vrienden' }),
   shownCrew: localized({ en: 'Crew on the map', nl: 'Crew op de kaart' }),
   allCrews: localized({ en: 'All crews', nl: 'Alle crews' }),
 };
@@ -91,8 +91,8 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate,
           <button
             type="button"
             onClick={onOpenCrews}
-            aria-label={t(texts.crews)}
-            title={t(texts.crews)}
+            aria-label={t(texts.people)}
+            title={t(texts.people)}
             className="map-tile grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
           >
             <Users size={20} aria-hidden="true" />

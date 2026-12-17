@@ -21,7 +21,7 @@ public sealed class AdminTests
     }
 
     [Fact]
-    public async Task Counts_people_crews_and_quests_for_the_admin()
+    public async Task Counts_people_crews_quests_and_friendships_for_the_admin()
     {
         var world = new TestWorld();
         await world.SignInAsync("Guest");
@@ -31,7 +31,13 @@ public sealed class AdminTests
             db.Sessions.Add(new Session(world.CurrentUser.UserId!.Value, "hash", world.Time.Now.UtcDateTime.AddDays(365)));
             await db.SaveChangesAsync(TestWorld.Ct);
         }
-        await WithEmailAsync(world, "Mika", "mika@example.com");
+        var guestId = world.CurrentUser.UserId!.Value;
+        var mika = await WithEmailAsync(world, "Mika", "mika@example.com");
+        await using (var db = world.NewContext())
+        {
+            db.Friendships.AddRange(new Friendship(guestId, mika.Id), new Friendship(mika.Id, guestId));
+            await db.SaveChangesAsync(TestWorld.Ct);
+        }
 
         await using var check = world.NewContext();
         var stats = await Admin(world, check).StatsAsync(TestWorld.Ct);
@@ -43,6 +49,7 @@ public sealed class AdminTests
         Assert.Equal(1, stats.Crews);
         Assert.Equal(1, stats.Quests);
         Assert.Equal(0, stats.QuestsDone);
+        Assert.Equal(1, stats.Friendships);
     }
 
     [Fact]

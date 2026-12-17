@@ -67,12 +67,14 @@ type Props = {
   /** The crew the map shows, where a new quest goes unless another is picked. */
   crewId: string | null;
   meId: string;
+  /** A quest for a friend starts for that one person. */
+  inviteeId?: string;
   place: { latitude: number; longitude: number; address: string | null };
   onDone: (quest: Quest) => void;
   onClose: () => void;
 };
 
-export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDone, onClose }: Props) {
+export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, place, onDone, onClose }: Props) {
   const t = useText();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(quest?.title ?? '');
@@ -81,11 +83,11 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
   const [address, setAddress] = useState(quest?.address ?? place.address ?? '');
   const [points, setPoints] = useState(quest?.points ?? 25);
   const [crewId, setCrewId] = useState<string | undefined>(quest?.crewId ?? shownCrewId ?? crews[0]?.id);
-  const [forWholeCrew, setForWholeCrew] = useState(quest?.forWholeCrew ?? crews.length > 0);
+  const [forWholeCrew, setForWholeCrew] = useState(quest?.forWholeCrew ?? (crews.length > 0 && !inviteeId));
   const [everyoneCompletes, setEveryoneCompletes] = useState(false);
   const [onlyAtSpot, setOnlyAtSpot] = useState(quest?.onlyAtSpot ?? false);
   const [isPublic, setIsPublic] = useState(quest?.isPublic ?? false);
-  const [inviteeIds, setInviteeIds] = useState<string[]>(quest?.invitees.map((person) => person.id) ?? []);
+  const [inviteeIds, setInviteeIds] = useState<string[]>(quest?.invitees.map((person) => person.id) ?? (inviteeId ? [inviteeId] : []));
   const crew = crews.find((option) => option.id === crewId);
   const others = crew?.members.filter((member) => member.id !== meId) ?? [];
 

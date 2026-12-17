@@ -1,18 +1,22 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, MapPin, Plus, X } from 'lucide-react';
+import { Check, ChevronRight, MapPin, Plus, UserPlus, X } from 'lucide-react';
 import { createCrew, removeFromCrew, removeHangout, renameCrew } from '../../api/crews';
+import { askFriend } from '../../api/friends';
 import { crewsKey, useCrews } from '../../hooks/useCrews';
+import { friendsKey, useFriends } from '../../hooks/useFriends';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
 import { standings } from '../../lib/leaderboard';
-import type { Crew } from '../../types/api';
+import type { Crew, Friend, Friends } from '../../types/api';
 import { crewLines } from '../../lib/crewLook';
 import { hangoutTier, nextHangoutTier } from '../../lib/hangout';
 import { Avatar } from '../account/Avatar';
 import { CrewLookPicker } from './CrewLookPicker';
 import { CrewMark } from './CrewMark';
 import { HangoutIcon } from './HangoutIcon';
+import { FriendPage } from '../friends/FriendPage';
+import { FriendsTab } from '../friends/FriendsTab';
 import { ShareButton } from '../quests/ShareButton';
 import { InviteSomeone } from './InviteSomeone';
 import { Button } from '../ui/Button';
@@ -21,8 +25,13 @@ import { Sheet } from '../ui/Sheet';
 import { TextField } from '../ui/TextField';
 
 const texts = {
-  title: localized({ en: 'Crews', nl: 'Crews' }),
+  title: localized({ en: 'People', nl: 'Mensen' }),
+  crews: localized({ en: 'Crews', nl: 'Crews' }),
+  friends: localized({ en: 'Friends', nl: 'Vrienden' }),
   allCrews: localized({ en: 'All crews', nl: 'Alle crews' }),
+  allFriends: localized({ en: 'All friends', nl: 'Alle vrienden' }),
+  ask: localized({ en: 'Ask {name} to be friends', nl: 'Vraag {name} als vriend' }),
+  asked: localized({ en: '{name}: asked', nl: '{name}: gevraagd' }),
   lead: localized({
     en: 'A crew is a group that sends each other quests: family, friends, work.',
     nl: 'Een crew is een groep die elkaar quests stuurt: familie, vrienden, werk.',
@@ -82,16 +91,25 @@ type Props = {
   meName: string;
   /** The crew the map shows opens at once; without one, the overview of every crew. */
   openCrewId: string | null;
+  /** A tapped notification about a friend request opens the friends instead. */
+  startOnFriends?: boolean;
   onClose: () => void;
   /** The captain chooses the hangout's place on the map, so the sheet makes way for it. */
   onPlaceHangout: (crewId: string) => void;
+  /** A quest for a friend: the crew it goes to is ready, so the map takes over to pick the place. */
+  onQuestFor: (crew: Crew, friend: Friend) => void;
 };
 
-/** Every crew someone is in as a card of its own; a tap opens that crew's page with its link, leaderboard and actions. */
-export function CrewsSheet({ meId, meName, openCrewId, onClose, onPlaceHangout }: Props) {
+/**
+ * Everyone someone plays with: their crews, each a card that opens its page with link, leaderboard and actions, and
+ * their friends, each opening a page with a quest for them.
+ */
+export function CrewsSheet({ meId, meName, openCrewId, startOnFriends = false, onClose, onPlaceHangout, onQuestFor }: Props) {
   const t = useText();
   const crews = useCrews();
-  const [openId, setOpenId] = useState(openCrewId);
+  const [tab, setTab] = useState<'crews' | 'friends'>(startOnFriends ? 'friends' : 'crews');
+  const [openId, setOpenId] = useState(startOnFriends ? null : openCrewId);
+  const [friend, setFriend] = useState<Friend | null>(null);
   const open = crews.data?.find((crew) => crew.id === openId);
 
   if (open) {
@@ -102,14 +120,45 @@ export function CrewsSheet({ meId, meName, openCrewId, onClose, onPlaceHangout }
     );
   }
 
+  if (friend) {
+    return (
+      <Sheet title={friend.name} onClose={onClose} back={{ label: t(texts.allFriends), onBack: () => setFriend(null) }}>
+        <FriendPage friend={friend} onQuestFor={onQuestFor} onGone={() => setFriend(null)} />
+      </Sheet>
+    );
+  }
+
   return (
     <Sheet title={t(texts.title)} onClose={onClose}>
+      <div role="tablist" className="mb-4 grid grid-cols-2 border-b border-night-line">
+        {(['crews', 'friends'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="tab"
+            aria-selected={tab === option}
+            onClick={() => setTab(option)}
+            className={`title -mb-px min-h-11 cursor-pointer border-b-2 text-xl ${tab === option ? 'border-accent text-on-night' : 'border-transparent text-on-night-muted hover:text-on-night'}`}
+          >
+            {t(texts[option])}
+          </button>
+        ))}
+      </div>
+      {tab === 'friends' ? <FriendsTab onOpen={setFriend} /> : <CrewsTab meName={meName} crews={crews} onOpen={setOpenId} />}
+    </Sheet>
+  );
+}
+
+function CrewsTab({ meName, crews, onOpen }: { meName: string; crews: ReturnType<typeof useCrews>; onOpen: (id: string) => void }) {
+  const t = useText();
+  return (
+    <>
       <p className="text-[15px] text-on-night-muted">{t(texts.lead)}</p>
       {crews.data?.length === 0 && <p className="mt-4">{t(texts.none)}</p>}
       <ul className="mt-4 flex flex-col gap-3">
         {crews.data?.map((crew) => (
           <li key={crew.id}>
-            <CrewCard crew={crew} onOpen={() => setOpenId(crew.id)} />
+            <CrewCard crew={crew} onOpen={() => onOpen(crew.id)} />
           </li>
         ))}
       </ul>
@@ -118,7 +167,7 @@ export function CrewsSheet({ meId, meName, openCrewId, onClose, onPlaceHangout }
         <InviteSomeone meName={meName} />
         <NewCrew />
       </div>
-    </Sheet>
+    </>
   );
 }
 
@@ -209,6 +258,7 @@ function CrewPage({ crew, meId, onLeft, onPlaceHangout }: { crew: Crew; meId: st
   const [newName, setNewName] = useState(crew.name);
   const [confirming, setConfirming] = useState<string | null>(null);
   const alone = crew.members.length === 1;
+  const friends = useFriends();
 
   async function refresh() {
     await Promise.all([
@@ -267,6 +317,7 @@ function CrewPage({ crew, meId, onLeft, onPlaceHangout }: { crew: Crew; meId: st
                 {member.isCaptain && <span className="block text-[15px] text-on-night-muted">{t(texts.captain)}</span>}
               </span>
               <span className="font-semibold tabular-nums">{t(texts.points).replace('{points}', String(member.points))}</span>
+              {member.id !== meId && friends.data && <AskFriend id={member.id} name={member.name} friends={friends.data} />}
               {crew.isCaptain && member.id !== meId && (
                 <button
                   type="button"
@@ -394,5 +445,31 @@ function Hangout({ crew, onPlace, onRefresh }: { crew: Crew; onPlace: () => void
       )}
       <FormError error={takeAway.error} />
     </section>
+  );
+}
+
+/** Ask a crew mate to be friends; once asked it stays asked, also when they said no, which is never shown. */
+function AskFriend({ id, name, friends }: { id: string; name: string; friends: Friends }) {
+  const t = useText();
+  const queryClient = useQueryClient();
+  const ask = useMutation({
+    mutationFn: () => askFriend(id),
+    onSuccess: () => queryClient.setQueryData<Friends>(friendsKey, (old) => old && { ...old, asked: [...old.asked, id] }),
+  });
+
+  if (friends.friends.some((friend) => friend.id === id) || friends.blocked.some((person) => person.id === id)) return null;
+  const asked = friends.asked.includes(id);
+
+  return (
+    <button
+      type="button"
+      onClick={() => ask.mutate()}
+      disabled={asked || ask.isPending}
+      aria-label={t(asked ? texts.asked : texts.ask).replace('{name}', name)}
+      title={t(asked ? texts.asked : texts.ask).replace('{name}', name)}
+      className="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center text-on-night-muted hover:text-on-night disabled:cursor-default disabled:hover:text-on-night-muted"
+    >
+      {asked ? <Check size={18} aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
+    </button>
   );
 }

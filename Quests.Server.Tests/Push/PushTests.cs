@@ -43,7 +43,7 @@ public sealed class PushTests
         Assert.Equal(["sam-phone"], push.Tokens);
         Assert.Equal("Jess heeft een quest voor je", push.Title);
         Assert.Equal("Tulpen (+50 punten)", push.Body);
-        Assert.Equal(questId, push.QuestId);
+        Assert.Equal(questId.ToString(), push.Data["questId"]);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class PushTests
         Assert.Equal(["jess-phone"], push.Tokens);
         Assert.Equal("Sam did your quest", push.Title);
         Assert.Equal("Bring her flowers", push.Body);
-        Assert.Equal(questId, push.QuestId);
+        Assert.Equal(questId.ToString(), push.Data["questId"]);
     }
 
     [Fact]

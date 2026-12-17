@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Quests.Server.Data.Entities;
 using Quests.Server.Logic.Accounts;
 using Quests.Server.Logic.Admin;
+using Quests.Server.Logic.Friends;
 using Quests.Server.Logic.Authenticator;
 using Quests.Server.Logic.Passkeys;
 using Quests.Server.Logic.Email;
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<QuestService>();
         services.AddScoped<InviteService>();
         services.AddScoped<CrewService>();
+        services.AddScoped<FriendService>();
         services.AddScoped<EmailCodeService>();
         services.AddScoped<AuthenticatorService>();
         services.AddScoped<PasskeyService>();

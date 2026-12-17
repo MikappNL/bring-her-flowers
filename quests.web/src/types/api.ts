@@ -178,4 +178,16 @@ export type AdminStats = {
   crews: number;
   quests: number;
   questsDone: number;
+  friendships: number;
 };
+
+export type Friend = Person & { points: number };
+
+/** Someone who asked; crewName is a crew the two share, so you know where they come from. */
+export type FriendRequest = { id: string; from: Person; crewName: string | null };
+
+/** Everything on the Friends tab. `asked` holds whom you asked, also when they said no: that is never shown. */
+export type Friends = { friends: Friend[]; requests: FriendRequest[]; asked: string[]; blocked: Person[] };
+
+export type FriendLink = { code: string; expiresOn: string };
+export type FriendLinkPreview = { from: Person };

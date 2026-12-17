@@ -20,6 +20,10 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<CrewMembership> CrewMemberships => Set<CrewMembership>();
     public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
     public DbSet<UserPasskey> UserPasskeys => Set<UserPasskey>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<FriendRequest> FriendRequests => Set<FriendRequest>();
+    public DbSet<FriendLink> FriendLinks => Set<FriendLink>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -115,6 +119,38 @@ public sealed class ApplicationDbContext : DbContext
             member.HasIndex(m => new { m.CrewId, m.UserId }).IsUnique();
             member.HasIndex(m => m.UserId);
             member.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Friendship>(friendship =>
+        {
+            friendship.HasIndex(f => new { f.UserId, f.FriendId }).IsUnique();
+            friendship.HasIndex(f => f.FriendId);
+            friendship.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+            friendship.HasOne(f => f.Friend).WithMany().HasForeignKey(f => f.FriendId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FriendRequest>(request =>
+        {
+            request.HasIndex(r => new { r.FromId, r.ToId }).IsUnique();
+            request.HasIndex(r => r.ToId);
+            request.HasOne(r => r.From).WithMany().HasForeignKey(r => r.FromId).OnDelete(DeleteBehavior.Cascade);
+            request.HasOne<User>().WithMany().HasForeignKey(r => r.ToId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FriendLink>(link =>
+        {
+            link.Property(l => l.Code).HasMaxLength(ShareCodes.Length);
+            link.HasIndex(l => l.Code).IsUnique();
+            link.HasIndex(l => l.OwnerId);
+            link.HasOne<User>().WithMany().HasForeignKey(l => l.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserBlock>(block =>
+        {
+            block.HasIndex(b => new { b.UserId, b.BlockedId }).IsUnique();
+            block.HasIndex(b => b.BlockedId);
+            block.HasOne<User>().WithMany().HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Cascade);
+            block.HasOne(b => b.Blocked).WithMany().HasForeignKey(b => b.BlockedId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

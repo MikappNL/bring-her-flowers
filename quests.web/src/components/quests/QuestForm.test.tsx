@@ -167,4 +167,24 @@ describe('QuestForm', () => {
     expect(url).toMatch(/\/quests\/q1$/);
     expect(JSON.parse(init.body)).toMatchObject({ onlyAtSpot: false });
   });
+
+  it('starts a quest for a friend with only that friend picked', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    const member = (id: string, name: string) => ({ id, name, colour: 'Teal' as const, emoji: null, points: 0, isCaptain: false });
+    const crews = [{ id: 'duo', name: 'Jess & Sam', isCaptain: true, joinCode: 'AbC-12_xyz90', members: [member('me', 'Jess'), member('sam', 'Sam')] }];
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crews={crews} crewId="duo" inviteeId="sam" meId="me" place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.type(screen.getByLabelText('What is the quest?'), 'Bring her coffee');
+    await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(expect.objectContaining({ crewId: 'duo', forWholeCrew: false, inviteeIds: ['sam'] }));
+  });
 });
