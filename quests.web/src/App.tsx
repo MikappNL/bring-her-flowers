@@ -31,6 +31,7 @@ import { FormError } from './components/ui/FormError';
 import { crewsKey, useCrews } from './hooks/useCrews';
 import { inShownCrew, savedCrewId, saveCrewId, shownCrewId } from './lib/crewFilter';
 import { crewLooks } from './lib/crewLook';
+import { hangoutTier } from './lib/hangout';
 import { meKey, useMe } from './hooks/useMe';
 import { savePushToken, updateMe } from './api/me';
 import { startPush } from './native/push';
@@ -284,6 +285,7 @@ export function App() {
             lng: myLocation.longitude,
             lat: myLocation.latitude,
             anchor: 'center',
+            fixed: true,
             content: (
               <span role="img" aria-label={t(texts.you)} className="block border-2 border-night shadow-[0_2px_6px_rgb(0_0_0/0.35)]">
                 <Avatar name={me.data.name} colour={me.data.colour} emoji={me.data.emoji} className="size-7 text-base" />
@@ -303,6 +305,8 @@ export function App() {
           id: `hangout-${crew.id}`,
           lng: crew.hangout!.longitude,
           lat: crew.hangout!.latitude,
+          // The square and the crew's name under it.
+          height: hangoutTier(crew.members.length).size + 28,
           content: (
             <div className="relative">
               <HangoutPin

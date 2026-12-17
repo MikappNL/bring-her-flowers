@@ -8,6 +8,8 @@ import { drawPoiIcon } from './drawPoiIcon';
 import { mapThemes } from './palette';
 import { tappablePlaceLayers, tappedPlace, type TappedPlace } from './tappedPlace';
 import { poiKinds, poiImageId, type PoiKind } from './poi';
+import { fanOut, type FanLayout } from './fan';
+import { MapPile } from './MapPile';
 import type { MapPalette } from './palette';
 
 // MapLibre finds its worker next to its own file, which Vite's bundling moves; this points it at Vite's copy.
@@ -20,6 +22,10 @@ export type MapMarker = {
   content: ReactNode;
   /** A pin points with its tip (the default); a round marker sits on its place with its middle. */
   anchor?: 'bottom' | 'center';
+  /** Stays on its spot when markers cover each other (where you are); the others fan out around it. */
+  fixed?: boolean;
+  /** How tall a pin stands above its place, in pixels, so a fan spreads the pins' middles rather than their tips. */
+  height?: number;
 };
 
 type Props = {
@@ -40,6 +46,8 @@ type Props = {
 export function MapView({ center, zoom, markers, label, onReady, onTap }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  // Markers that cover each other only change at a new zoom: panning moves them all alike.
+  const [, setZoomedTo] = useState(0);
   const theme = useMapTheme();
   const shownTheme = useRef(theme);
   const tapRef = useRef(onTap);
@@ -73,6 +81,7 @@ export function MapView({ center, zoom, markers, label, onReady, onTap }: Props)
       created.on('mouseenter', layer, () => (created.getCanvas().style.cursor = 'pointer'));
       created.on('mouseleave', layer, () => (created.getCanvas().style.cursor = ''));
     }
+    created.on('zoomend', () => setZoomedTo(created.getZoom()));
     setMap(created);
     onReady?.(created);
     return () => created.remove();
@@ -92,24 +101,111 @@ export function MapView({ center, zoom, markers, label, onReady, onTap }: Props)
     // MapLibre's own CSS makes its container `position: relative`, so the container fills a wrapper instead.
     <div role="region" aria-label={label} className="absolute inset-0">
       <div ref={containerRef} className="size-full">
-        {map && markers.map((marker) => <MapMarkerPortal key={marker.id} map={map} marker={marker} />)}
+        {map && <FannedMarkers map={map} markers={markers} />}
       </div>
     </div>
   );
 }
 
-function MapMarkerPortal({ map, marker }: { map: MapLibreMap; marker: MapMarker }) {
+/** The markers, with those that cover each other spread out as a fan, or put on a pile while they are many. */
+function FannedMarkers({ map, markers }: { map: MapLibreMap; markers: MapMarker[] }) {
+  const layout: FanLayout = fanOut(
+    markers.map((marker) => {
+      const { x, y } = map.project([marker.lng, marker.lat]);
+      const lift = marker.anchor === 'center' ? 0 : (marker.height ?? 56) / 2;
+      return { id: marker.id, x, y: y - lift, fixed: marker.fixed };
+    }),
+    map.getZoom() < map.getMaxZoom(),
+  );
+  const onPile = new Set(layout.piles.flatMap((pile) => pile.ids));
+  const byId = new Map(markers.map((marker) => [marker.id, marker]));
+
+  return (
+    <>
+      {markers
+        .filter((marker) => !onPile.has(marker.id))
+        .map((marker) => (
+          <MapMarkerPortal key={marker.id} map={map} marker={marker} offset={layout.offsets.get(marker.id)} />
+        ))}
+      {layout.piles.map(({ ids }) => {
+        const piled = ids.map((id) => byId.get(id)!);
+        const lng = piled.reduce((sum, marker) => sum + marker.lng, 0) / piled.length;
+        const lat = piled.reduce((sum, marker) => sum + marker.lat, 0) / piled.length;
+        const pile: MapMarker = {
+          id: `pile-${ids[0]}`,
+          lng,
+          lat,
+          anchor: 'center',
+          content: (
+            <MapPile
+              count={ids.length}
+              onOpen={() => {
+                const lngs = piled.map((marker) => marker.lng);
+                const lats = piled.map((marker) => marker.lat);
+                // As close as it takes to tell them apart; on one spot that is the closest zoom, where they fan out.
+                map.fitBounds(
+                  [
+                    [Math.min(...lngs), Math.min(...lats)],
+                    [Math.max(...lngs), Math.max(...lats)],
+                  ],
+                  { padding: 96, maxZoom: map.getMaxZoom() },
+                );
+              }}
+            />
+          ),
+        };
+        return <MapMarkerPortal key={pile.id} map={map} marker={pile} />;
+      })}
+    </>
+  );
+}
+
+function MapMarkerPortal({ map, marker, offset }: { map: MapLibreMap; marker: MapMarker; offset?: [number, number] }) {
   const [element] = useState(() => document.createElement('div'));
-  const { lng, lat, anchor = 'bottom' } = marker;
+  const instance = useRef<Marker | null>(null);
+  const { lng, lat, anchor = 'bottom', fixed = false } = marker;
+  const [dx, dy] = offset ?? [0, 0];
 
   useEffect(() => {
-    const instance = new Marker({ element, anchor }).setLngLat([lng, lat]).addTo(map);
+    // Lines from a fan run to their places under a marker that stays put, never across it.
+    const className = fixed ? 'z-1' : undefined;
+    instance.current = new Marker({ element, anchor, className }).setLngLat([lng, lat]).addTo(map);
     return () => {
-      instance.remove();
+      instance.current?.remove();
+      instance.current = null;
     };
-  }, [map, element, lng, lat, anchor]);
+  }, [map, element, lng, lat, anchor, fixed]);
 
-  return createPortal(marker.content, element);
+  // After the marker is made (effects run in order), so a new marker starts in its place in the fan too.
+  useEffect(() => {
+    instance.current?.setOffset([dx, dy]);
+  }, [map, element, lng, lat, anchor, dx, dy]);
+
+  return createPortal(
+    <>
+      {offset && <FanLine dx={dx} dy={dy} anchor={anchor} />}
+      {marker.content}
+    </>,
+    element,
+  );
+}
+
+/** A thin line from a fanned-out marker back to its own place, with a dot on that place. */
+function FanLine({ dx, dy, anchor }: { dx: number; dy: number; anchor: 'bottom' | 'center' }) {
+  const length = Math.hypot(dx, dy);
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute left-1/2 -z-10 h-0.5 origin-left bg-night"
+      style={{
+        top: anchor === 'bottom' ? '100%' : '50%',
+        width: length,
+        transform: `translateY(-50%) rotate(${Math.atan2(-dy, -dx)}rad)`,
+      }}
+    >
+      <span className="absolute top-1/2 -right-1 size-2 -translate-y-1/2 rounded-full border border-on-night bg-night" />
+    </span>
+  );
 }
 
 function addPoiIcons(map: MapLibreMap, palette: MapPalette) {
