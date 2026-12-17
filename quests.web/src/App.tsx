@@ -4,8 +4,9 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { Plus } from 'lucide-react';
 import { ApiError } from './api/client';
 import { joinInvite, previewInvite } from './api/invites';
-import { joinCrew, previewCrewInvite } from './api/crews';
+import { joinCrew, previewCrewInvite, setHangout } from './api/crews';
 import { CrewsSheet } from './components/crews/CrewsSheet';
+import { HangoutCard, HangoutPin } from './components/crews/Hangout';
 import { AdminSheet } from './components/admin/AdminSheet';
 import { getAdminStats } from './api/admin';
 import { MapView, type MapMarker } from './map/MapView';
@@ -86,8 +87,9 @@ const exampleQuest: Localized<Quest> = (() => {
 
 type Mode =
   | { kind: 'browse' }
-  | { kind: 'placing'; at?: TappedPlace }
-  | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null } };
+  // hangoutFor: the crew whose hangout the captain is placing, instead of a new quest.
+  | { kind: 'placing'; at?: TappedPlace; hangoutFor?: string }
+  | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null }; crewId?: string };
 
 export function App() {
   const t = useText();
@@ -131,6 +133,17 @@ export function App() {
   const signedIn = me.data !== undefined;
   const shown = signedIn ? visible : [t(exampleQuest)];
   const selected = shown.find((quest) => quest.id === selectedId) ?? null;
+  // Hangouts are only ever in the crews someone is in, so only the crew sees them; the map's crew choice holds too.
+  const hangouts = signedIn ? (crews.data ?? []).filter((crew) => crew.hangout && (crewId === null || crew.id === crewId)) : [];
+  const selectedHangout = hangouts.find((crew) => `hangout-${crew.id}` === selectedId) ?? null;
+
+  const placeHangout = useMutation({
+    mutationFn: ({ id, latitude, longitude }: { id: string; latitude: number; longitude: number }) => setHangout(id, latitude, longitude),
+    onSuccess: async (crew) => {
+      await queryClient.invalidateQueries({ queryKey: crewsKey });
+      setSelectedId(`hangout-${crew.id}`);
+    },
+  });
 
   const { location: myLocation, find } = useMyLocation(signedIn);
 
@@ -286,7 +299,23 @@ export function App() {
   const markers: MapMarker[] =
     mode.kind === 'placing'
       ? []
-      : here.concat(shown.map((quest) => ({
+      : here.concat(hangouts.map((crew) => ({
+          id: `hangout-${crew.id}`,
+          lng: crew.hangout!.longitude,
+          lat: crew.hangout!.latitude,
+          content: (
+            <div className="relative">
+              <HangoutPin
+                crew={crew}
+                selected={selectedHangout?.id === crew.id}
+                onSelect={() => setSelectedId(selectedHangout?.id === crew.id ? null : `hangout-${crew.id}`)}
+              />
+              {selectedHangout?.id === crew.id && (
+                <div className="absolute bottom-0 left-full ml-2 hidden w-sm md:block">{hangoutCard(crew)}</div>
+              )}
+            </div>
+          ),
+        })), shown.map((quest) => ({
           id: quest.id,
           lng: quest.longitude,
           lat: quest.latitude,
@@ -306,6 +335,19 @@ export function App() {
             </div>
           ),
         })));
+
+  function hangoutCard(crew: NonNullable<typeof selectedHangout>) {
+    return (
+      <HangoutCard
+        crew={crew}
+        onClose={() => setSelectedId(null)}
+        onNewQuest={() => {
+          setSelectedId(null);
+          setMode({ kind: 'form', place: { latitude: crew.hangout!.latitude, longitude: crew.hangout!.longitude, address: null }, crewId: crew.id });
+        }}
+      />
+    );
+  }
 
   let bottom = null;
   if (signedOut && !introDone) bottom = <Intro onStart={() => setIntroDone(true)} />;
@@ -352,8 +394,14 @@ export function App() {
           />
         )}
         {selected && <div className="md:hidden">{card(selected)}</div>}
-        {/* An open quest of someone else has its own main button, "Done it!"; one pink button at a time. */}
-        {!(selected && !selected.isMine && !isDone(selected) && selected.id !== 'example') && (
+        {selectedHangout && <div className="md:hidden">{hangoutCard(selectedHangout)}</div>}
+        {placeHangout.isError && (
+          <div className="bg-night p-3">
+            <FormError error={placeHangout.error} />
+          </div>
+        )}
+        {/* An open quest of someone else has its own main button, "Done it!", and a hangout "New quest here"; one pink button at a time. */}
+        {!(selected && !selected.isMine && !isDone(selected) && selected.id !== 'example') && !selectedHangout && (
         <Button
           className="flex items-center justify-center gap-2"
           onClick={() => {
@@ -379,8 +427,8 @@ export function App() {
         onTap={(place) => {
           // While placing, any spot moves the pin. An open card closes first, so a tap beside it never starts a quest;
           // otherwise only a place with an icon starts one, so a stray tap on the map never does.
-          if (mode.kind === 'placing') setMode({ kind: 'placing', at: place });
-          else if (mode.kind === 'browse' && selected) setSelectedId(null);
+          if (mode.kind === 'placing') setMode({ ...mode, at: place });
+          else if (mode.kind === 'browse' && (selected || selectedHangout)) setSelectedId(null);
           else if (mode.kind === 'browse' && me.data && place.name) {
             setSelectedId(null);
             setMode({ kind: 'placing', at: place });
@@ -410,13 +458,22 @@ export function App() {
         </div>
       )}
       {mode.kind === 'placing' && map && (
-        <PlacePicker map={map} at={mode.at} onPick={(place) => setMode({ kind: 'form', place })} onCancel={() => setMode({ kind: 'browse' })} />
+        <PlacePicker
+          map={map}
+          at={mode.at}
+          onPick={(place) => {
+            if (!mode.hangoutFor) return setMode({ kind: 'form', place });
+            placeHangout.mutate({ id: mode.hangoutFor, latitude: place.latitude, longitude: place.longitude });
+            setMode({ kind: 'browse' });
+          }}
+          onCancel={() => setMode({ kind: 'browse' })}
+        />
       )}
       {mode.kind === 'form' && (
         <QuestForm
           quest={mode.quest}
           crews={crews.data ?? []}
-          crewId={crewId}
+          crewId={mode.crewId ?? crewId}
           meId={me.data!.id}
           place={mode.place}
           onDone={(saved) => {
@@ -429,7 +486,22 @@ export function App() {
       {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
       {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
       {adminOpen && adminStats.data && <AdminSheet stats={adminStats.data} onClose={() => setAdminOpen(false)} />}
-      {crewsOpen && me.data && <CrewsSheet meId={me.data.id} meName={me.data.name} openCrewId={crewId} onClose={() => setCrewsOpen(false)} />}
+      {crewsOpen && me.data && (
+        <CrewsSheet
+          meId={me.data.id}
+          meName={me.data.name}
+          openCrewId={crewId}
+          onClose={() => setCrewsOpen(false)}
+          onPlaceHangout={(id) => {
+            // Moving starts where it stands now, so a small move stays a small move.
+            const now = crews.data?.find((crew) => crew.id === id)?.hangout;
+            if (now) map?.jumpTo({ center: [now.longitude, now.latitude], zoom: Math.max(map.getZoom(), 16) });
+            setCrewsOpen(false);
+            setSelectedId(null);
+            setMode({ kind: 'placing', hangoutFor: id });
+          }}
+        />
+      )}
     </main>
   );
 }

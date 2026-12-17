@@ -55,6 +55,16 @@ export const crewRings: Record<CrewColour, string> = {
   Coral: 'stroke-avatar-coral',
 };
 
+export const crewFills: Record<CrewColour, string> = {
+  Teal: 'fill-avatar-teal',
+  Yellow: 'fill-avatar-yellow',
+  Violet: 'fill-avatar-violet',
+  Orange: 'fill-avatar-orange',
+  Blue: 'fill-avatar-blue',
+  Green: 'fill-avatar-green',
+  Coral: 'fill-avatar-coral',
+};
+
 export const crewLines: Record<CrewColour, string> = {
   Teal: 'border-avatar-teal',
   Yellow: 'border-avatar-yellow',

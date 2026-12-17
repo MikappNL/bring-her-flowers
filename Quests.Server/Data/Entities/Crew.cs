@@ -34,6 +34,14 @@ public sealed class Crew : BaseDbContent
     /// <summary>Its sign next to its quests on the map; chosen by the captain.</summary>
     public CrewEmblem Emblem { get; private set; }
 
+    /// <summary>
+    /// The crew's hangout: a place on the map only its members see, drawn bigger as the crew grows. Both or neither
+    /// are set; the captain chooses it.
+    /// </summary>
+    public double? HangoutLatitude { get; private set; }
+
+    public double? HangoutLongitude { get; private set; }
+
     public List<CrewMembership> Members { get; private set; } = [];
 
     public void Rename(string name)
@@ -46,6 +54,20 @@ public sealed class Crew : BaseDbContent
     {
         Colour = colour;
         Emblem = emblem;
+        MarkUpdated();
+    }
+
+    public void SetHangout(double latitude, double longitude)
+    {
+        HangoutLatitude = latitude;
+        HangoutLongitude = longitude;
+        MarkUpdated();
+    }
+
+    public void RemoveHangout()
+    {
+        HangoutLatitude = null;
+        HangoutLongitude = null;
         MarkUpdated();
     }
 

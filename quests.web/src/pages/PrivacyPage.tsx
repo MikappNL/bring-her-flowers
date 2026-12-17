@@ -17,7 +17,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         body: [
           'Your name, colour and emoji, and your language.',
           'The quests you make: what to do, the place on the map, the address line and the reward.',
-          'The crews you are in and their names, who sees which quest, who completed it, and your points, in total and per crew.',
+          'The crews you are in and their names, colours, emblems and hangout (a place on the map its captain chose, which only the crew sees), who sees which quest, who completed it, and your points, in total and per crew.',
           'A quest behind a QR code is the exception: whoever scans it sees the quest, not the crew, and its maker sees how many did it, not who.',
           'Your e-mail address, only once you add it to keep your account.',
           'If you add a passkey: its public half and the name of the device. Your fingerprint or face never leaves your device.',
@@ -61,7 +61,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         body: [
           'Je naam, kleur en emoji, en je taal.',
           'De quests die je maakt: wat er moet gebeuren, de plek op de kaart, de adresregel en de beloning.',
-          'In welke crews je zit en hun namen, wie welke quest ziet, wie hem voltooide, en je punten, in totaal en per crew.',
+          'In welke crews je zit en hun namen, kleuren, emblemen en hangout (een plek op de kaart die de kapitein koos en die alleen de crew ziet), wie welke quest ziet, wie hem voltooide, en je punten, in totaal en per crew.',
           'Een quest achter een QR-code is de uitzondering: wie hem scant ziet de quest, niet de crew, en de maker ziet hoeveel mensen hem deden, niet wie.',
           'Je e-mailadres, pas als je dat toevoegt om je account te bewaren.',
           'Als je een toegangssleutel toevoegt: de openbare helft ervan en de naam van het apparaat. Je vingerafdruk of gezicht verlaat je apparaat nooit.',

@@ -6,15 +6,15 @@ import { LocaleContext } from '../../i18n/locale';
 import { CrewsSheet } from './CrewsSheet';
 
 const member = (id: string, name: string, isCaptain = false) => ({ id, name, colour: 'Teal', emoji: null, points: 0, isCaptain });
-const family = { id: 'family', name: 'Family', isCaptain: true, joinCode: 'AbC-12_xyz90', members: [member('me', 'Jess', true), member('sam', 'Sam')], colour: 'Teal', emblem: 'Star' };
-const work = { id: 'work', name: 'Work', isCaptain: false, joinCode: 'XyZ-12_abc90', members: [member('me', 'Jess'), member('rik', 'Rik', true), member('eva', 'Eva')], colour: 'Yellow', emblem: 'Flame' };
+const family = { id: 'family', name: 'Family', isCaptain: true, joinCode: 'AbC-12_xyz90', members: [member('me', 'Jess', true), member('sam', 'Sam')], colour: 'Teal', emblem: 'Star', hangout: null };
+const work = { id: 'work', name: 'Work', isCaptain: false, joinCode: 'XyZ-12_abc90', members: [member('me', 'Jess'), member('rik', 'Rik', true), member('eva', 'Eva')], colour: 'Yellow', emblem: 'Flame', hangout: { latitude: 50.85, longitude: 5.69 } };
 const ok = (data: unknown) => new Response(JSON.stringify({ data, isSuccess: true, errors: [] }), { status: 200 });
 
-function renderSheet(openCrewId: string | null = null) {
+function renderSheet(openCrewId: string | null = null, onPlaceHangout = vi.fn()) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
-        <CrewsSheet meId="me" meName="Jess" openCrewId={openCrewId} onClose={() => {}} />
+        <CrewsSheet meId="me" meName="Jess" openCrewId={openCrewId} onClose={() => {}} onPlaceHangout={onPlaceHangout} />
       </LocaleContext>
     </QueryClientProvider>,
   );
@@ -136,5 +136,23 @@ describe('CrewsSheet detail', () => {
 
     expect(await screen.findByText('Rik')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Colour and emblem' })).not.toBeInTheDocument();
+  });
+
+  it('lets the captain put a hangout on the map', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([family, work])));
+    const onPlaceHangout = vi.fn();
+    renderSheet('family', onPlaceHangout);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put a hangout on the map' }));
+    expect(onPlaceHangout).toHaveBeenCalledWith('family');
+  });
+
+  it('shows everyone the crew hangout and what it grows into', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([family, work])));
+    renderSheet('work');
+
+    expect(await screen.findByText('Caravan')).toBeInTheDocument();
+    expect(screen.getByText('At 4 people it becomes a clubhouse.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move' })).not.toBeInTheDocument();
   });
 });
