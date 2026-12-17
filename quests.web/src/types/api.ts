@@ -179,6 +179,7 @@ export type AdminStats = {
   quests: number;
   questsDone: number;
   friendships: number;
+  sharedHomes: number;
 };
 
 export type Friend = Person & { points: number };
@@ -191,3 +192,12 @@ export type Friends = { friends: Friend[]; requests: FriendRequest[]; asked: str
 
 export type FriendLink = { code: string; expiresOn: string };
 export type FriendLinkPreview = { from: Person };
+
+/** A friend (exactly or roughly) or a crew (roughly only) that sees your home. */
+export type HomeShare = { friendId: string | null; crewId: string | null; exact: boolean };
+
+/** Your home as the server knows it: only while someone sees it, so without shares the place is null. */
+export type OwnHome = { latitude: number | null; longitude: number | null; shares: HomeShare[]; askAgain: boolean };
+
+/** Someone else's home you may see; seen roughly, the place is the middle of a circle, never the home itself. */
+export type SharedHome = { owner: Person; exact: boolean; latitude: number; longitude: number; radiusMetres: number | null };

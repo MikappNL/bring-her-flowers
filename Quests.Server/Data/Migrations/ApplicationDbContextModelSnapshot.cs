@@ -199,6 +199,79 @@ namespace Quests.Server.Data.Migrations
                     b.ToTable("Friendships");
                 });
 
+            modelBuilder.Entity("Quests.Server.Data.Entities.Home", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CheckedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastUpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("RoughLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("RoughLongitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Homes");
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.HomeShare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CrewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Exact")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("FriendId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HomeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("LastUpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CrewId");
+
+                    b.HasIndex("FriendId");
+
+                    b.HasIndex("HomeId");
+
+                    b.ToTable("HomeShares");
+                });
+
             modelBuilder.Entity("Quests.Server.Data.Entities.LoginCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -660,6 +733,36 @@ namespace Quests.Server.Data.Migrations
                     b.Navigation("Friend");
                 });
 
+            modelBuilder.Entity("Quests.Server.Data.Entities.Home", b =>
+                {
+                    b.HasOne("Quests.Server.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.HomeShare", b =>
+                {
+                    b.HasOne("Quests.Server.Data.Entities.Crew", null)
+                        .WithMany()
+                        .HasForeignKey("CrewId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Quests.Server.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("FriendId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Quests.Server.Data.Entities.Home", "Home")
+                        .WithMany("Shares")
+                        .HasForeignKey("HomeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Home");
+                });
+
             modelBuilder.Entity("Quests.Server.Data.Entities.LoginCode", b =>
                 {
                     b.HasOne("Quests.Server.Data.Entities.User", null)
@@ -770,6 +873,11 @@ namespace Quests.Server.Data.Migrations
             modelBuilder.Entity("Quests.Server.Data.Entities.Crew", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.Home", b =>
+                {
+                    b.Navigation("Shares");
                 });
 
             modelBuilder.Entity("Quests.Server.Data.Entities.Quest", b =>

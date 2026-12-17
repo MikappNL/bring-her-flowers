@@ -12,6 +12,7 @@ public static class ApiEndpoints
         api.MapInviteEndpoints();
         api.MapCrewEndpoints();
         api.MapFriendEndpoints();
+        api.MapHomeEndpoints();
         api.MapAdminEndpoints();
     }
 }

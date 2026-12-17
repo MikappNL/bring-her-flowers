@@ -123,10 +123,18 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   their links answer as if expired. Limits are in `FriendRules`. A quest for a friend goes to the smallest crew the two share, or
   a new crew for two (`POST /friends/{id}/crew`); friends are not a way to see each other's quests. The Friends tab
   sits beside Crews in one sheet ("Mensen").
-- **Home**: someone's own home is kept on the device only (`lib/home.ts`, per account, with the address line for
-  themselves), never on the API, so "we never receive where you are" stays true. It shows as a house tile with a lock
-  (`components/home/`), set under the profile ("Mijn huis") like a quest's place, and deleting the account forgets it
-  on that device. A second device puts it down again.
+- **Home**: someone's own home is kept on the device (`lib/home.ts`, per account, with the address line for
+  themselves). While only they see it, it never goes to the API; it shows as a house tile with a lock
+  (`components/home/`), set under the profile ("Mijn huis") like a quest's place. Shared, it goes to the API (`Home`,
+  `HomeService`, `/home`), only while someone sees it: per friend roughly or exactly, per crew only roughly, since
+  later joiners see it too (`HomeShare`). Roughly is a circle of `HomeRules.RoughRadiusMetres` round a random point
+  picked once per place on the server (`HomeRules.RoughPoint`), so the app never holds the real place of a home seen
+  roughly. With no shares left the server forgets it: unfriending, leaving a crew and deleting the account take their
+  shares along (`HomeShares`), and a home seen by nobody goes. After `HomeRules.AskAgainAfter` the sheet asks whether
+  it is still right. A device without the home takes it from the API when it is shared. On the map exact homes within
+  `sameHomeMetres` share one tile with every name (`lib/homes.ts`: living together is two homes, never one household),
+  and rough ones are a faint circle with "X woont hier ergens" in the middle; the two never merge. The privacy page and
+  Data safety say the same.
 - **Sharing**: every quest belongs to one crew (`Quest.CrewId`, fixed once made; left out, the first crew the maker
   joined, or a new one named after them). It is for the whole crew (`ForWholeCrew`, also who joins later) or for
   invitees from that crew. A quest's secret link (`/q/{code}`, `ShareCodes`, only the maker gets the code) shows what

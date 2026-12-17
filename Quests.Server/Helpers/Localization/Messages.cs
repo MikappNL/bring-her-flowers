@@ -274,4 +274,12 @@ public static class Messages
     public static readonly Text FriendPushBody = new(
         "Open Questpin to say yes or no.",
         "Open Questpin om ja of nee te zeggen.");
+
+    public static readonly Text HomeInvalid = new(
+        "Put your home on the map first, then choose who sees it.",
+        "Zet je huis eerst op de kaart, en kies dan wie het ziet.");
+
+    public static readonly Text HomeCrewOnlyRough = new(
+        "A crew only sees roughly where you live, because people who join later see it too.",
+        "Een crew ziet alleen ongeveer waar je woont, omdat wie later bijkomt het ook ziet.");
 }

@@ -8,7 +8,7 @@ import { joinCrew, previewCrewInvite, setHangout } from './api/crews';
 import { acceptFriendLink, previewFriendLink } from './api/friends';
 import { CrewsSheet } from './components/crews/CrewsSheet';
 import { HangoutCard, HangoutPin } from './components/crews/Hangout';
-import { HomeCard, HomePin, homeSize } from './components/home/HomePin';
+import { HomeCard, HomePin, RoughHomeLabel, SharedHomeCard, homeSize } from './components/home/HomePin';
 import { HomeSheet } from './components/home/HomeSheet';
 import { AdminSheet } from './components/admin/AdminSheet';
 import { getAdminStats } from './api/admin';
@@ -36,7 +36,10 @@ import { FormError } from './components/ui/FormError';
 import { crewsKey, useCrews } from './hooks/useCrews';
 import { friendsKey } from './hooks/useFriends';
 import { useHome } from './hooks/useHome';
+import { ownHomeKey, useOwnHome, useSharedHomes } from './hooks/useHomes';
+import { shareHome } from './api/home';
 import { saveHome } from './lib/home';
+import { homeTiles, peopleWhoSee, type HomeTile } from './lib/homes';
 import { inShownCrew, savedCrewId, saveCrewId, shownCrewId } from './lib/crewFilter';
 import { crewLooks } from './lib/crewLook';
 import { hangoutTier } from './lib/hangout';
@@ -153,7 +156,29 @@ export function App() {
   const hangouts = signedIn ? (crews.data ?? []).filter((crew) => crew.hangout && (crewId === null || crew.id === crewId)) : [];
   const selectedHangout = hangouts.find((crew) => `hangout-${crew.id}` === selectedId) ?? null;
   const home = useHome(me.data?.id);
-  const homeSelected = home !== null && selectedId === 'home';
+  const ownHome = useOwnHome(signedIn);
+  const sharedHomes = useSharedHomes(signedIn);
+  const homeShares = ownHome.data?.shares ?? [];
+  const tiles = homeTiles(home && me.data ? { owner: me.data, latitude: home.latitude, longitude: home.longitude } : null, sharedHomes.data ?? []);
+  const tileId = (tile: HomeTile) => (tile.own ? 'home' : `home-${tile.owners[0].id}`);
+  const selectedTile = tiles.find((tile) => tileId(tile) === selectedId) ?? null;
+  const roughHomes = (sharedHomes.data ?? []).filter((shared) => !shared.exact);
+
+  // A shared home lives on the server too, so a new device gets it back instead of starting without one.
+  const serverLatitude = ownHome.data?.latitude ?? null;
+  const serverLongitude = ownHome.data?.longitude ?? null;
+  const meId = me.data?.id;
+  const hasHome = home !== null;
+  useEffect(() => {
+    if (meId && serverLatitude !== null && serverLongitude !== null && !hasHome) {
+      saveHome(meId, { latitude: serverLatitude, longitude: serverLongitude, address: null });
+    }
+  }, [meId, serverLatitude, serverLongitude, hasHome]);
+
+  const moveSharedHome = useMutation({
+    mutationFn: ({ latitude, longitude }: { latitude: number; longitude: number }) => shareHome(latitude, longitude, homeShares),
+    onSuccess: (result) => queryClient.setQueryData(ownHomeKey, result),
+  });
 
   const placeHangout = useMutation({
     mutationFn: ({ id, latitude, longitude }: { id: string; latitude: number; longitude: number }) => setHangout(id, latitude, longitude),
@@ -351,19 +376,30 @@ export function App() {
   const markers: MapMarker[] =
     mode.kind === 'placing'
       ? []
-      : here.concat(home && me.data ? [{
-          id: 'home',
-          lng: home.longitude,
-          lat: home.latitude,
-          // The tile and "Home" under it.
+      : here.concat(tiles.map((tile) => ({
+          id: tileId(tile),
+          lng: tile.longitude,
+          lat: tile.latitude,
+          // The tile and the name under it.
           height: homeSize + 28,
           content: (
             <div className="relative">
-              <HomePin colour={me.data.colour} selected={homeSelected} onSelect={() => setSelectedId(homeSelected ? null : 'home')} />
-              {homeSelected && <div className="absolute bottom-0 left-full ml-2 hidden w-sm md:block">{homeCard()}</div>}
+              <HomePin
+                tile={tile}
+                shared={homeShares.length > 0}
+                selected={selectedTile === tile}
+                onSelect={() => setSelectedId(selectedTile === tile ? null : tileId(tile))}
+              />
+              {selectedTile === tile && <div className="absolute bottom-0 left-full ml-2 hidden w-sm md:block">{homeCard(tile)}</div>}
             </div>
           ),
-        }] : [], hangouts.map((crew) => ({
+        })), roughHomes.map((shared) => ({
+          id: `rough-${shared.owner.id}`,
+          lng: shared.longitude,
+          lat: shared.latitude,
+          anchor: 'center' as const,
+          content: <RoughHomeLabel owner={shared.owner} />,
+        })), hangouts.map((crew) => ({
           id: `hangout-${crew.id}`,
           lng: crew.hangout!.longitude,
           lat: crew.hangout!.latitude,
@@ -402,11 +438,13 @@ export function App() {
           ),
         })));
 
-  function homeCard() {
+  function homeCard(tile: HomeTile) {
+    if (!tile.own) return <SharedHomeCard tile={tile} onClose={() => setSelectedId(null)} />;
     return (
       <HomeCard
         home={home!}
-        colour={me.data!.colour}
+        tile={tile}
+        seenBy={peopleWhoSee(homeShares, crews.data ?? [], me.data!.id)}
         onClose={() => setSelectedId(null)}
         onOpen={() => {
           setSelectedId(null);
@@ -473,7 +511,7 @@ export function App() {
             onRelease={removal.release}
           />
         )}
-        {makerCard && !selected && !selectedHangout && !homeSelected && (
+        {makerCard && !selected && !selectedHangout && !selectedTile && (
           <MakerCard
             onDone={() => {
               makerCardDone();
@@ -483,10 +521,10 @@ export function App() {
         )}
         {selected && <div className="md:hidden">{card(selected)}</div>}
         {selectedHangout && <div className="md:hidden">{hangoutCard(selectedHangout)}</div>}
-        {homeSelected && <div className="md:hidden">{homeCard()}</div>}
-        {placeHangout.isError && (
+        {selectedTile && <div className="md:hidden">{homeCard(selectedTile)}</div>}
+        {(placeHangout.isError || moveSharedHome.isError) && (
           <div className="bg-night p-3">
-            <FormError error={placeHangout.error} />
+            <FormError error={placeHangout.error ?? moveSharedHome.error} />
           </div>
         )}
         {/* An open quest of someone else has its own main button, "Done it!", and a hangout "New quest here"; one pink button at a time. */}
@@ -513,6 +551,7 @@ export function App() {
         zoom={15}
         markers={markers}
         spot={selected?.onlyAtSpot && !isDone(selected) ? selected : null}
+        areas={roughHomes.map((shared) => ({ latitude: shared.latitude, longitude: shared.longitude, radius: shared.radiusMetres ?? 400 }))}
         onReady={setMap}
         onTap={(place) => {
           // While placing, any spot moves the pin. An open card closes first, so a tap beside it never starts a quest;
@@ -554,6 +593,8 @@ export function App() {
           onPick={(place) => {
             if (mode.home) {
               saveHome(me.data!.id, place);
+              // Whoever sees it sees it move along; the rough circle moves with it, on the server.
+              if (homeShares.length > 0) moveSharedHome.mutate(place);
               setSelectedId('home');
               return setMode({ kind: 'browse' });
             }

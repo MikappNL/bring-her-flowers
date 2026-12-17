@@ -10,7 +10,7 @@ import { tappablePlaceLayers, tappedPlace, type TappedPlace } from './tappedPlac
 import { poiKinds, poiImageId, type PoiKind } from './poi';
 import { fanOut, type FanLayout } from './fan';
 import { MapPile } from './MapPile';
-import { spotRing, type Place } from '../lib/atSpot';
+import { ring, spotRing, type Place } from '../lib/atSpot';
 import type { MapPalette } from './palette';
 
 // MapLibre finds its worker next to its own file, which Vite's bundling moves; this points it at Vite's copy.
@@ -40,13 +40,15 @@ type Props = {
   onTap?: (place: TappedPlace) => void;
   /** An open quest that is ticked off at the spot: the map draws the circle round it. */
   spot?: Place | null;
+  /** Homes seen roughly: the map draws each as a faint circle. */
+  areas?: (Place & { radius: number })[];
 };
 
 /**
  * The full-screen map. Markers are React content rendered into MapLibre's own marker elements, so a pin stays a real
  * button that the keyboard and screen readers reach.
  */
-export function MapView({ center, zoom, markers, label, onReady, onTap, spot }: Props) {
+export function MapView({ center, zoom, markers, label, onReady, onTap, spot, areas = [] }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   // Markers that cover each other only change at a new zoom: panning moves them all alike.
@@ -113,6 +115,19 @@ export function MapView({ center, zoom, markers, label, onReady, onTap, spot }: 
       map.off('style.load', draw);
     };
   }, [map, spotLatitude, spotLongitude]);
+
+  // Compared as text, so a new array with the same circles (every render) does not redraw them.
+  const areasKey = JSON.stringify(areas);
+  useEffect(() => {
+    if (!map) return;
+    const shapes = (JSON.parse(areasKey) as NonNullable<Props['areas']>).map((area) => ring(area, area.radius));
+    const draw = () => (map.getSource('homes') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: shapes });
+    draw();
+    map.on('style.load', draw);
+    return () => {
+      map.off('style.load', draw);
+    };
+  }, [map, areasKey]);
 
   return (
     // MapLibre's own CSS makes its container `position: relative`, so the container fills a wrapper instead.

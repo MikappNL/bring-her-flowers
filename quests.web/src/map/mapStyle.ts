@@ -37,6 +37,8 @@ export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecificatio
       },
       // The circle round an open quest that is ticked off at the spot; MapView fills it in (see lib/atSpot.ts).
       spot: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      // Homes friends share roughly: only a circle, since the circle is all we know to show (see lib/homes.ts).
+      homes: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
@@ -156,6 +158,13 @@ export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecificatio
         'source-layer': 'boundary',
         filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
         paint: { 'line-color': c.boundary, 'line-width': 1.5, 'line-dasharray': [4, 3] },
+      },
+      { id: 'home-area', type: 'fill', source: 'homes', paint: { 'fill-color': c.spotRing, 'fill-opacity': 0.1 } },
+      {
+        id: 'home-line',
+        type: 'line',
+        source: 'homes',
+        paint: { 'line-color': c.spotRing, 'line-width': 2, 'line-dasharray': [1, 1.5] },
       },
       { id: 'spot-area', type: 'fill', source: 'spot', paint: { 'fill-color': c.spotRing, 'fill-opacity': 0.14 } },
       {

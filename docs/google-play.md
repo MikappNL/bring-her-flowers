@@ -31,7 +31,7 @@ texts are English first, Dutch second, like everything people read.
 - **The API** allows the app's origin `https://localhost` (`CORS__1` in `render.yaml`).
 - **Location** is asked by the web view when the map wants it (`ACCESS_FINE_LOCATION` in the manifest) and stays on the
   phone, as on the website. A quest that is ticked off at the spot is checked on the phone too (`lib/atSpot.ts`), so the
-  Data safety answer "location: not collected" stays true.
+  phone's own location never reaches us. The one place we do keep is a home someone chooses to share (see Data safety).
 
 ## Accounts
 
@@ -111,7 +111,10 @@ Every answer must match the privacy page (`src/pages/PrivacyPage.tsx`); change b
 
 - **Collected, not shared** with third parties. Render (hosting) and Resend (e-mail) work for Questpin and do not count
   as sharing; neither do OpenFreeMap's map pieces, which the phone asks for without anything about the person.
-- **Not collected:** the phone's location. The map uses it on the phone only.
+- **Not collected:** the phone's own location (GPS). The map uses it on the phone only.
+- **Collected, optional:** a home someone puts on the map and shares with friends or a crew. It is a place they pick by
+  hand, not the phone's location, but it is where they live, so it counts as both precise location and address. A home
+  only they see stays on the phone and is not collected.
 - **Encrypted in transit**: yes. **Deletion can be requested**: yes, in the app under the profile, and with the web link
   `https://www.questpin.nl/privacy` ("Your choice").
 - **No** advertising, analytics or crash reporting, so no "App info and performance".
@@ -122,6 +125,8 @@ Every answer must match the privacy page (`src/pages/PrivacyPage.tsx`); change b
 | Personal info: name | Yes | App functionality (shown to the crews someone is in, and to their friends) |
 | Personal info: email address | No (only to keep the account) | Account management, app functionality (quest mails, which can be switched off) |
 | App activity: other user-generated content | Yes | App functionality (quests with their place on the map, crews, friends, who completed what, points) |
+| Personal info: address | No (only a home someone shares) | App functionality (friends and crews they pick see their home) |
+| Location: precise location | No (only a home someone shares) | App functionality (the same home, exactly or as a circle) |
 | Device or other IDs | No (only when notifications are allowed) | App functionality (the push token for notifications) |
 
 A passkey or an authenticator app adds no data type: Questpin keeps a passkey's public key and a device name, and an

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
+using Quests.Server.Logic.Homes;
 using Quests.Server.Logic.Interfaces;
 using Quests.Server.Logic.Quests;
 using Quests.Server.Models.Requests;
@@ -65,6 +66,7 @@ public sealed class MeService
         _db.FriendRequests.RemoveRange(await _db.FriendRequests.Where(r => r.FromId == userId || r.ToId == userId).ToListAsync(ct));
         _db.FriendLinks.RemoveRange(await _db.FriendLinks.Where(l => l.OwnerId == userId).ToListAsync(ct));
         _db.UserBlocks.RemoveRange(await _db.UserBlocks.Where(b => b.UserId == userId || b.BlockedId == userId).ToListAsync(ct));
+        await HomeShares.UnshareAsync(_db, _db.HomeShares.Where(h => h.FriendId == userId || h.Home!.UserId == userId), ct);
         foreach (var crew in await _db.Crews.Where(c => c.Members.Any(m => m.UserId == userId)).ToListAsync(ct))
             await CrewMembers.LeaveAsync(_db, crew, userId, ct);
         _db.QuestInvitees.RemoveRange(await _db.QuestInvitees
