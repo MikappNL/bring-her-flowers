@@ -7,7 +7,10 @@ import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
 import { standings } from '../../lib/leaderboard';
 import type { Crew } from '../../types/api';
+import { crewLines } from '../../lib/crewLook';
 import { Avatar } from '../account/Avatar';
+import { CrewLookPicker } from './CrewLookPicker';
+import { CrewMark } from './CrewMark';
 import { ShareButton } from '../quests/ShareButton';
 import { InviteSomeone } from './InviteSomeone';
 import { Button } from '../ui/Button';
@@ -37,6 +40,7 @@ const texts = {
   place: localized({ en: 'Place {place}', nl: 'Plek {place}' }),
   you: localized({ en: '(you)', nl: '(jij)' }),
   rename: localized({ en: 'Rename', nl: 'Naam wijzigen' }),
+  look: localized({ en: 'Colour and emblem', nl: 'Kleur en embleem' }),
   name: localized({ en: 'Name of the crew', nl: 'Naam van de crew' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
   cancel: localized({ en: 'Cancel', nl: 'Annuleren' }),
@@ -115,10 +119,13 @@ function CrewCard({ crew, onOpen }: { crew: Crew; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full cursor-pointer items-center gap-3 bg-night-raised p-4 text-left hover:bg-night-line/60"
+      className={`flex w-full cursor-pointer items-center gap-3 border-t-4 bg-night-raised p-4 text-left hover:bg-night-line/60 ${crewLines[crew.colour]}`}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="title text-2xl break-words">{crew.name}</span>
+        <span className="flex items-center gap-2.5">
+          <CrewMark look={crew} />
+          <span className="title min-w-0 text-2xl break-words">{crew.name}</span>
+        </span>
         <span className="flex items-center gap-3">
           <span className="flex -space-x-1.5" aria-hidden="true">
             {crew.members.slice(0, shownFaces).map((member) => (
@@ -184,6 +191,7 @@ function CrewPage({ crew, meId, onLeft }: { crew: Crew; meId: string; onLeft: ()
   const t = useText();
   const queryClient = useQueryClient();
   const [renaming, setRenaming] = useState(false);
+  const [styling, setStyling] = useState(false);
   const [newName, setNewName] = useState(crew.name);
   const [confirming, setConfirming] = useState<string | null>(null);
   const alone = crew.members.length === 1;
@@ -214,7 +222,8 @@ function CrewPage({ crew, meId, onLeft }: { crew: Crew; meId: string; onLeft: ()
 
   return (
     <div className="flex flex-col">
-      <p className="-mt-2 text-[15px] text-on-night-muted">
+      <p className="-mt-2 flex items-center gap-2 text-[15px] text-on-night-muted">
+        <CrewMark look={crew} className="size-6" iconSize={14} />
         {alone ? t(texts.member) : t(texts.members).replace('{count}', String(crew.members.length))}
       </p>
 
@@ -289,11 +298,18 @@ function CrewPage({ crew, meId, onLeft }: { crew: Crew; meId: string; onLeft: ()
               </Button>
             </div>
           </form>
+        ) : styling ? (
+          <CrewLookPicker crew={crew} onDone={() => setStyling(false)} />
         ) : (
           crew.isCaptain && (
-            <Button variant="quiet" className="-ml-2 self-start" onClick={() => setRenaming(true)}>
-              {t(texts.rename)}
-            </Button>
+            <>
+              <Button variant="quiet" className="-ml-2 self-start" onClick={() => setStyling(true)}>
+                {t(texts.look)}
+              </Button>
+              <Button variant="quiet" className="-ml-2 self-start" onClick={() => setRenaming(true)}>
+                {t(texts.rename)}
+              </Button>
+            </>
           )
         )}
         {confirming === meId ? (

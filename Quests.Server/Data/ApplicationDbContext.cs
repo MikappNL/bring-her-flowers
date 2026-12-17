@@ -100,6 +100,8 @@ public sealed class ApplicationDbContext : DbContext
         modelBuilder.Entity<Crew>(crew =>
         {
             crew.Property(c => c.Name).HasMaxLength(Crew.NameMaxLength);
+            crew.Property(c => c.Colour).HasConversion<string>().HasMaxLength(20);
+            crew.Property(c => c.Emblem).HasConversion<string>().HasMaxLength(20);
             crew.Property(c => c.JoinCode).HasMaxLength(ShareCodes.Length);
             crew.HasIndex(c => c.JoinCode).IsUnique();
             crew.HasIndex(c => c.CaptainId);

@@ -3,6 +3,7 @@ import { localized, useText } from '../i18n/locale';
 import { appName } from '../lib/app';
 import type { Crew, Me } from '../types/api';
 import { Avatar } from './account/Avatar';
+import { CrewMark } from './crews/CrewMark';
 import { LanguageSwitch } from './LanguageSwitch';
 
 const texts = {
@@ -37,25 +38,29 @@ type Props = {
 export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate, crews, crewId, onShowCrew, onOpenCrews, onOpenAdmin }: Props) {
   const t = useText();
   const hidden = me?.hideCompleted ?? false;
+  const shown = crews.find((crew) => crew.id === crewId);
 
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex flex-col items-start gap-2">
         <h1 className="title pointer-events-auto bg-night px-3 py-1.5 text-xl">{appName}</h1>
         {me && crews.length > 1 && (
-          <select
-            aria-label={t(texts.shownCrew)}
-            value={crewId ?? ''}
-            onChange={(event) => onShowCrew(event.target.value || null)}
-            className="pointer-events-auto min-h-11 max-w-48 cursor-pointer truncate bg-night px-3 text-[15px] font-semibold text-on-night"
-          >
-            <option value="">{t(texts.allCrews)}</option>
-            {crews.map((crew) => (
-              <option key={crew.id} value={crew.id}>
-                {crew.name}
-              </option>
-            ))}
-          </select>
+          <div className="pointer-events-auto flex items-center bg-night">
+            {shown && <CrewMark look={shown} className="ml-2 size-7" iconSize={16} />}
+            <select
+              aria-label={t(texts.shownCrew)}
+              value={crewId ?? ''}
+              onChange={(event) => onShowCrew(event.target.value || null)}
+              className="min-h-11 max-w-48 cursor-pointer truncate bg-night px-3 text-[15px] font-semibold text-on-night"
+            >
+              <option value="">{t(texts.allCrews)}</option>
+              {crews.map((crew) => (
+                <option key={crew.id} value={crew.id}>
+                  {crew.name}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         {me && doneCount > 0 && (
           <button

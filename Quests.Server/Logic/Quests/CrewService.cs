@@ -34,7 +34,8 @@ public sealed class CrewService
         if (await _db.CrewMemberships.CountAsync(m => m.UserId == userId, ct) >= CrewRules.MaxCrewsPerPerson)
             throw new RuleException(Messages.TooManyCrews);
 
-        var crew = new Crew(CrewRules.CleanName(request.Name)!, userId);
+        var (colour, emblem) = await CrewLooks.FreshAsync(_db, userId, ct);
+        var crew = new Crew(CrewRules.CleanName(request.Name)!, userId, colour, emblem);
         _db.Crews.Add(crew);
         _db.CrewMemberships.Add(new CrewMembership(crew.Id, userId));
         await _db.SaveChangesAsync(ct);
@@ -48,6 +49,17 @@ public sealed class CrewService
         if (crew.CaptainId != userId) throw new ForbiddenException(Messages.OnlyCaptain);
 
         crew.Rename(CrewRules.CleanName(request.Name)!);
+        await _db.SaveChangesAsync(ct);
+        return await GetAsync(crew.Id, userId, ct);
+    }
+
+    public async Task<CrewResult> SetLookAsync(Guid crewId, CrewLookRequest request, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var crew = await RequireMemberAsync(crewId, userId, ct);
+        if (crew.CaptainId != userId) throw new ForbiddenException(Messages.OnlyCaptain);
+
+        crew.SetLook(request.Colour, request.Emblem);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(crew.Id, userId, ct);
     }
@@ -104,5 +116,7 @@ public sealed class CrewService
                     .OrderByDescending(m => m.Points)
                     .ThenBy(m => m.User!.Name)
                     .Select(m => new CrewMemberResult(m.User!.Id, m.User.Name, m.User.Colour, m.User.Emoji, m.Points, m.UserId == c.CaptainId))
-                    .ToList()));
+                    .ToList(),
+                c.Colour,
+                c.Emblem));
 }

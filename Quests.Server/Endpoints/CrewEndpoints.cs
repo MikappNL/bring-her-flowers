@@ -20,6 +20,10 @@ public static class CrewEndpoints
                 ApiResults.Ok(await service.RenameAsync(crewId, request, ct)))
             .Validate<CrewRequest>();
 
+        crews.MapPut("/{crewId:guid}/look", async (Guid crewId, CrewLookRequest request, CrewService service, CancellationToken ct) =>
+                ApiResults.Ok(await service.SetLookAsync(crewId, request, ct)))
+            .Validate<CrewLookRequest>();
+
         crews.MapDelete("/{crewId:guid}/members/{memberId:guid}", async (Guid crewId, Guid memberId, CrewService service, CancellationToken ct) =>
         {
             await service.RemoveMemberAsync(crewId, memberId, ct);

@@ -29,6 +29,7 @@ import { Button } from './components/ui/Button';
 import { FormError } from './components/ui/FormError';
 import { crewsKey, useCrews } from './hooks/useCrews';
 import { inShownCrew, savedCrewId, saveCrewId, shownCrewId } from './lib/crewFilter';
+import { crewLooks } from './lib/crewLook';
 import { meKey, useMe } from './hooks/useMe';
 import { savePushToken, updateMe } from './api/me';
 import { startPush } from './native/push';
@@ -279,6 +280,9 @@ export function App() {
         ]
       : [];
 
+  const looks = crewLooks(crews.data ?? []);
+  const crewNames = new Map((crews.data ?? []).map((crew) => [crew.id, crew.name]));
+
   const markers: MapMarker[] =
     mode.kind === 'placing'
       ? []
@@ -291,7 +295,8 @@ export function App() {
               <QuestPin
                 kind={quest.kind}
                 done={isDone(quest)}
-                label={quest.title}
+                label={looks.has(quest.crewId) ? `${quest.title} (${crewNames.get(quest.crewId)})` : quest.title}
+                crew={looks.get(quest.crewId)}
                 selected={quest.id === selectedId}
                 onSelect={() => setSelectedId(quest.id === selectedId ? null : quest.id)}
               />

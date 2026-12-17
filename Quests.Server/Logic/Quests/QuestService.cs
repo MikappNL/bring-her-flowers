@@ -182,7 +182,8 @@ public sealed class QuestService
         if (own is { } id) return id;
 
         var name = await _db.Users.Where(u => u.Id == userId).Select(u => u.Name).SingleAsync(ct);
-        var crew = new Crew(CrewRules.DefaultName(name), userId);
+        var (colour, emblem) = await CrewLooks.FreshAsync(_db, userId, ct);
+        var crew = new Crew(CrewRules.DefaultName(name), userId, colour, emblem);
         _db.Crews.Add(crew);
         _db.CrewMemberships.Add(new CrewMembership(crew.Id, userId));
         return crew.Id;
