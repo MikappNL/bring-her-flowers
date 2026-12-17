@@ -22,7 +22,6 @@ import { Intro } from './components/account/Intro';
 import { isDone } from './lib/questDone';
 import { timeProgress, timeState } from './lib/questTime';
 import { useNow } from './hooks/useNow';
-import { useOpenedAt } from './hooks/useOpenedAt';
 import { WelcomeCard } from './components/account/WelcomeCard';
 import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
@@ -153,7 +152,6 @@ export function App() {
   const removal = useQuestRemoval();
   // A quest waiting for its undo window to end is already gone for the maker.
   const now = useNow();
-  const openedAt = useOpenedAt();
   // A quest that ran out leaves the map of whoever did not do it; the maker keeps it, faded, to change or remove.
   const ownQuests = inShownCrew(quests.data ?? [], crewId, crews.data ?? []).filter(
     (quest) => quest.id !== removal.pending && (quest.isMine || isDone(quest) || timeState(quest, now) !== 'ended'),
@@ -454,7 +452,7 @@ export function App() {
                 kind={quest.kind}
                 done={isDone(quest)}
                 time={timeState(quest, now)}
-                progress={timeProgress(quest, now, openedAt)}
+                progress={timeProgress(quest, now)}
                 label={looks.has(quest.crewId) ? `${quest.title} (${crewNames.get(quest.crewId)})` : quest.title}
                 crew={looks.get(quest.crewId)}
                 selected={quest.id === selectedId}

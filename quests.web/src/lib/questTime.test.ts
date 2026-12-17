@@ -91,28 +91,26 @@ describe('the form', () => {
 });
 
 describe('timeProgress', () => {
-  // The moment the app was opened, or came back to the front.
-  const opened = new Date(2026, 11, 17, 14, 20);
+  const made = at(15, 15, 20);
 
   it('has no ring without times', () => {
-    expect(timeProgress({ startsOn: null, endsOn: null }, now, opened)).toBeNull();
+    expect(timeProgress({ startsOn: null, endsOn: null, createdOn: made }, now)).toBeNull();
   });
 
-  it('fills up from when the app was opened until the start', () => {
-    expect(timeProgress({ startsOn: at(17, 16, 20), endsOn: null }, now, opened)).toEqual({ kind: 'filling', fraction: 0.5 });
-    expect(timeProgress({ startsOn: at(19, 15, 20), endsOn: null }, opened, opened)).toEqual({ kind: 'filling', fraction: 0 });
+  it('fills up from when it was made until the start', () => {
+    expect(timeProgress({ startsOn: at(19, 15, 20), endsOn: null, createdOn: made }, now)).toEqual({ kind: 'filling', fraction: 0.5 });
   });
 
-  it('runs down from when the app was opened until the end', () => {
-    expect(timeProgress({ startsOn: at(17, 13), endsOn: at(17, 16, 20) }, now, opened)).toEqual({ kind: 'draining', fraction: 0.5 });
-    expect(timeProgress({ startsOn: null, endsOn: at(17, 16, 20) }, now, opened)).toEqual({ kind: 'draining', fraction: 0.5 });
+  it('runs down from the start, or from when it was made, until the end', () => {
+    expect(timeProgress({ startsOn: at(17, 13, 20), endsOn: at(17, 17, 20), createdOn: made }, now)).toEqual({ kind: 'draining', fraction: 0.5 });
+    expect(timeProgress({ startsOn: null, endsOn: at(19, 15, 20), createdOn: made }, now)).toEqual({ kind: 'draining', fraction: 0.5 });
   });
 
-  it('runs down from the start when the app was opened before it', () => {
-    expect(timeProgress({ startsOn: at(17, 15), endsOn: at(17, 15, 40) }, now, opened)).toEqual({ kind: 'draining', fraction: 0.5 });
+  it('stays between empty and full when the times were changed later', () => {
+    expect(timeProgress({ startsOn: at(18, 10), endsOn: null, createdOn: at(17, 16) }, now)).toEqual({ kind: 'filling', fraction: 0 });
   });
 
   it('has no ring once it ended', () => {
-    expect(timeProgress({ startsOn: null, endsOn: at(17, 15) }, now, opened)).toBeNull();
+    expect(timeProgress({ startsOn: null, endsOn: at(17, 15), createdOn: made }, now)).toBeNull();
   });
 });
