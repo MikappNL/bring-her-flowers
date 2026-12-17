@@ -115,6 +115,6 @@ function MapMarkerPortal({ map, marker }: { map: MapLibreMap; marker: MapMarker 
 function addPoiIcons(map: MapLibreMap, palette: MapPalette) {
   for (const kind of Object.keys(poiKinds) as PoiKind[]) {
     const id = poiImageId(kind, palette);
-    if (!map.hasImage(id)) map.addImage(id, drawPoiIcon({ kind, ink: palette.streetLabel, halo: palette.street }), { pixelRatio: 2 });
+    if (!map.hasImage(id)) map.addImage(id, drawPoiIcon({ kind, ink: palette.iconInk, halo: palette.iconTile }), { pixelRatio: 2 });
   }
 }

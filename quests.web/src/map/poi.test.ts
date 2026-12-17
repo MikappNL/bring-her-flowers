@@ -8,6 +8,11 @@ describe('poi icons', () => {
     expect(poiImageId('food', mapThemes.city)).not.toBe(poiImageId('food', mapThemes.oldMap));
   });
 
+  it('names an icon after the colours of its tile, which a theme may set apart from its streets', () => {
+    const { north } = mapThemes;
+    expect(poiImageId('food', north)).toBe(`poi-food-${north.iconInk.slice(1)}-${north.iconTile.slice(1)}`);
+  });
+
   it('marks only the kinds of the first tier as landmarks', () => {
     expect(isLandmark('sight')).toBe(true);
     expect(isLandmark('worship')).toBe(true);

@@ -6,6 +6,7 @@ import { mapThemes, type MapTheme } from '../../map/palette';
 const themeNames: Record<MapTheme, Localized<string>> = {
   city: localized({ en: 'City', nl: 'Stad' }),
   oldMap: localized({ en: 'Old map', nl: 'Oude kaart' }),
+  north: localized({ en: 'North', nl: 'Noorden' }),
 };
 
 const texts = {
