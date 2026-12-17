@@ -3,6 +3,7 @@ using Quests.Server.Data;
 using Quests.Server.Data.Entities;
 using Quests.Server.Helpers.Exceptions;
 using Quests.Server.Helpers.Localization;
+using Quests.Server.Logic.Homes;
 using Quests.Server.Logic.Interfaces;
 using Quests.Server.Models.Results;
 
@@ -42,6 +43,11 @@ public sealed class InviteService
         var userId = _currentUser.RequireUserId();
         var quest = await _db.Quests.Include(q => q.Crew).SingleOrDefaultAsync(q => q.ShareCode == code, ct)
             ?? throw new EntityNotFoundException(Messages.QuestNotFound);
+
+        // A home stays with who sees it exactly, so the link of a quest there is no way in for anyone else.
+        if (quest.AtHomeOfId is { } ownerId && userId != quest.MakerId && userId != ownerId
+            && !(await HomeQuests.ExactViewersAsync(_db, ownerId, ct)).Contains(userId))
+            throw new RuleException(Messages.HomeQuestOnlyForWhoSees);
 
         if (quest.IsPublic)
         {

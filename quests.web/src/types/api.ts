@@ -103,6 +103,8 @@ export type Quest = {
   completionCount: number;
   /** Ticked off only near the pin, which the phone of whoever does it checks (`lib/atSpot.ts`). */
   onlyAtSpot: boolean;
+  /** Whose home it is at: the pin is that home and follows it, and only people who see it exactly get the quest. */
+  atHomeOf: Person | null;
 };
 
 export type Completion = { person: Person; completedOn: string };
@@ -128,6 +130,8 @@ export type QuestRequest = {
   isPublic?: boolean;
   /** Ticked off only near the pin; the maker may change it later. Left out, a change keeps it as it is. */
   onlyAtSpot?: boolean;
+  /** Only for a new quest: a friend whose home you see exactly; the pin goes on that home. */
+  atHomeOf?: string;
 };
 
 export type CrewMember = Person & { points: number; isCaptain: boolean };

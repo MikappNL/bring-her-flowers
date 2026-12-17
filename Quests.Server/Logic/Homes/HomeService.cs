@@ -45,7 +45,7 @@ public sealed class HomeService
         var home = await _db.Homes.Include(h => h.Shares).FirstOrDefaultAsync(h => h.UserId == userId, ct);
         if (shares.Count == 0)
         {
-            if (home is not null) Forget(home);
+            if (home is not null) await ForgetAsync(home, ct);
             await _db.SaveChangesAsync(ct);
             return Own(null);
         }
@@ -63,6 +63,8 @@ public sealed class HomeService
         _db.HomeShares.RemoveRange(home.Shares);
         // Added through the set, not the home's list: a new row with its id already set would otherwise read as an update.
         _db.HomeShares.AddRange(shares.Select(share => new HomeShare(home.Id, share.FriendId, share.CrewId, share.FriendId is not null && share.Exact)));
+        var exact = shares.Where(s => s.FriendId is not null && s.Exact).Select(s => s.FriendId!.Value).ToHashSet();
+        await HomeQuests.FollowAsync(_db, userId, home, exact, ct);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(ct);
     }
@@ -73,7 +75,7 @@ public sealed class HomeService
         var userId = _currentUser.RequireUserId();
         var home = await _db.Homes.Include(h => h.Shares).FirstOrDefaultAsync(h => h.UserId == userId, ct);
         if (home is null) return;
-        Forget(home);
+        await ForgetAsync(home, ct);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -135,10 +137,11 @@ public sealed class HomeService
             throw new EntityNotFoundException(Messages.CrewNotFound);
     }
 
-    private void Forget(Home home)
+    private async Task ForgetAsync(Home home, CancellationToken ct)
     {
         _db.HomeShares.RemoveRange(home.Shares);
         _db.Homes.Remove(home);
+        await HomeQuests.FollowAsync(_db, home.UserId, null, new HashSet<Guid>(), ct);
     }
 
     private OwnHomeResult Own(Home? home) =>

@@ -187,4 +187,52 @@ describe('QuestForm', () => {
 
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(expect.objectContaining({ crewId: 'duo', forWholeCrew: false, inviteeIds: ['sam'] }));
   });
+
+  it("drops a quest at a friend's home only for people picked, without an address", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    const member = (id: string, name: string) => ({ id, name, colour: 'Teal' as const, emoji: null, points: 0, isCaptain: false });
+    const crews = [{ id: 'duo', name: 'Jess & Sam', isCaptain: true, joinCode: 'AbC-12_xyz90', members: [member('me', 'Jess'), member('sam', 'Sam')] }];
+    const sam = { id: 'sam', name: 'Sam', colour: 'Teal' as const, emoji: null };
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crews={crews} crewId="duo" inviteeId="sam" homeOf={sam} meId="me" place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("At Sam's home")).toBeInTheDocument();
+    expect(screen.queryByLabelText('Address (optional)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Everyone in/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Anyone with the QR code/)).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('What is the quest?'), 'Bring her flowers');
+    await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(
+      expect.objectContaining({ crewId: 'duo', forWholeCrew: false, inviteeIds: ['sam'], atHomeOf: 'sam', isPublic: false }),
+    );
+  });
+
+  it('warns that a quest at your own home shows where you live', () => {
+    const home = { latitude: 50.89, longitude: 6.02 };
+    const { rerender } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crews={[]} crewId={null} meId="me" ownHome={home} place={{ latitude: 50.89005, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Whoever sees this quest also sees where you live.')).toBeInTheDocument();
+
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crews={[]} crewId={null} meId="me" ownHome={home} place={{ latitude: 50.9, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByText('Whoever sees this quest also sees where you live.')).not.toBeInTheDocument();
+  });
 });

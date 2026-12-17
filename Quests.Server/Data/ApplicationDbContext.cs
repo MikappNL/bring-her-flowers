@@ -75,6 +75,8 @@ public sealed class ApplicationDbContext : DbContext
             quest.Ignore(q => q.IsCompleted);
             quest.HasIndex(q => q.CrewId);
             quest.HasOne(q => q.Crew).WithMany().HasForeignKey(q => q.CrewId).OnDelete(DeleteBehavior.Cascade);
+            quest.HasIndex(q => q.AtHomeOfId);
+            quest.HasOne(q => q.AtHomeOf).WithMany().HasForeignKey(q => q.AtHomeOfId).OnDelete(DeleteBehavior.Cascade);
             quest.HasMany(q => q.Invitees).WithOne().HasForeignKey(i => i.QuestId).OnDelete(DeleteBehavior.Cascade);
             quest.HasMany(q => q.Completions).WithOne().HasForeignKey(c => c.QuestId).OnDelete(DeleteBehavior.Cascade);
         });

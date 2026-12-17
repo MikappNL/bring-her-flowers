@@ -25,7 +25,9 @@ public sealed record QuestRequest(
     bool EveryoneCompletes = false,
     bool IsPublic = false,
     // Left out by an app from before the switch, which then keeps what the maker chose.
-    bool? OnlyAtSpot = null) : IValidatableObject
+    bool? OnlyAtSpot = null,
+    // A friend's home the maker sees exactly: the quest goes on it, for people who see it too. Counts only for a new quest.
+    Guid? AtHomeOf = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
