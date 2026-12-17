@@ -24,7 +24,7 @@ export type MapMarker = {
   anchor?: 'bottom' | 'center';
   /** Stays on its spot when markers cover each other (where you are); the others fan out around it. */
   fixed?: boolean;
-  /** How tall a pin stands above its place, in pixels, so a fan spreads the pins' middles rather than their tips. */
+  /** How tall a pin stands above its place, in pixels, so pins that cover each other with their bodies fan out too. */
   height?: number;
 };
 
@@ -113,7 +113,7 @@ function FannedMarkers({ map, markers }: { map: MapLibreMap; markers: MapMarker[
     markers.map((marker) => {
       const { x, y } = map.project([marker.lng, marker.lat]);
       const lift = marker.anchor === 'center' ? 0 : (marker.height ?? 56) / 2;
-      return { id: marker.id, x, y: y - lift, fixed: marker.fixed };
+      return { id: marker.id, x, y, lift, fixed: marker.fixed };
     }),
     map.getZoom() < map.getMaxZoom(),
   );

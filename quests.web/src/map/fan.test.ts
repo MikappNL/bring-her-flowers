@@ -32,13 +32,35 @@ describe('fanOut', () => {
     expect(layout.piles).toEqual([]);
   });
 
-  it('spreads two markers on the same spot to either side of it', () => {
+  it('opens two markers on the same spot as a fan above it, one to each side', () => {
     const { layout, at } = shownAt(sameSpot(2));
     expect(layout.offsets.size).toBe(2);
     expect(closest([...at.values()])).toBeGreaterThanOrEqual(fanRules.spacing - 0.01);
-    // Left and right of the spot, on its height, so both point back to it alike.
-    expect(at.get('q0')!.y).toBeCloseTo(300);
+    expect(at.get('q0')!.y).toBeLessThan(300);
+    expect(at.get('q0')!.y).toBeCloseTo(at.get('q1')!.y);
     expect(at.get('q0')!.x + at.get('q1')!.x).toBeCloseTo(400);
+  });
+
+  it.each([3, 5, 8])('opens %i markers as a fan: an arc above the spot, every line meeting there', (count) => {
+    const { at } = shownAt(sameSpot(count));
+    const distances = [...at.values()].map((spot) => Math.hypot(spot.x - 200, spot.y - 300));
+    // One arc: every marker as far from the spot.
+    for (const distance of distances) expect(distance).toBeCloseTo(distances[0]);
+    // Above the spot, at most a little under the horizon at the ends, never below it.
+    for (const spot of at.values()) expect(spot.y).toBeLessThan(300 + distances[0] * 0.2);
+    expect(closest([...at.values()])).toBeGreaterThanOrEqual(fanRules.spacing - 0.01);
+  });
+
+  it('groups markers by their middle, so pins that stand above their spot fan out by how they look', () => {
+    // A pin's tip is 50 pixels under a round marker, so far enough apart, but the pin's body stands right on it.
+    const { layout } = shownAt([
+      { id: 'pin', x: 200, y: 310, lift: 28 },
+      { id: 'round', x: 200, y: 260 },
+      { id: 'far', x: 200, y: 500, lift: 28 },
+    ]);
+    expect(layout.offsets.has('pin')).toBe(true);
+    expect(layout.offsets.has('round')).toBe(true);
+    expect(layout.offsets.has('far')).toBe(false);
   });
 
   it('spreads markers that are only close together, not just exactly on one spot', () => {

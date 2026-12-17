@@ -1,5 +1,8 @@
-/** A marker where it is on screen, in pixels. A fixed one (where you are) never moves; others fan out around it. */
-export type FanPoint = { id: string; x: number; y: number; fixed?: boolean };
+/**
+ * A marker on screen, in pixels: the spot it points at, and how far its middle stands above that (half a pin; nothing
+ * for a round marker that sits on its spot). A fixed one (where you are) never moves; the others fan out above it.
+ */
+export type FanPoint = { id: string; x: number; y: number; lift?: number; fixed?: boolean };
 
 export type FanLayout = {
   /** How far each moved marker shifts, in pixels; a marker not in here stays on its spot. */
@@ -13,12 +16,15 @@ export const fanRules = {
   near: 48,
   /** The room between neighbours in a fan, a little more than a pin, so each stays its own tap target. */
   spacing: 64,
+  /** The angle between two neighbouring ribs of a fan, and the widest a fan opens (its ends stay above the spot). */
+  rib: 50,
+  widest: 160,
   /** A bigger group would cover half a phone, so it waits on a pile until zooming in thins it out. */
   maxFan: 8,
 };
 
 /**
- * Spreads markers that cover each other into a fan around their shared spot, each with a line back to its own place.
+ * Spreads markers that cover each other into a fan: an arc above their shared spot, each on a rib back to its own place.
  * Zooming in moves them apart on screen, so a group falls apart by itself once there is room; markers on the very
  * same spot stay a fan, also at the closest zoom.
  */
@@ -33,7 +39,8 @@ export function fanOut(points: FanPoint[], canZoomIn: boolean): FanLayout {
 
   // Markers that cover each other, also through a chain of neighbours, form a group. A fan can land on a marker
   // outside its group, so those join it and the group fans again, until nothing covers anything.
-  let shown = points;
+  const middle = (point: FanPoint, [dx, dy]: [number, number] = [0, 0]) => ({ x: point.x + dx, y: point.y + dy - (point.lift ?? 0) });
+  let shown = points.map((point) => middle(point));
   let layout = spread(points, parent.map((_, i) => root(i)), canZoomIn);
   for (let round = 0; round < points.length; round++) {
     let joined = false;
@@ -42,10 +49,7 @@ export function fanOut(points: FanPoint[], canZoomIn: boolean): FanLayout {
         if (bothShown(layout, points[i], points[j]) && distance(shown[i], shown[j]) < fanRules.near) joined = join(i, j) || joined;
     if (!joined) break;
     layout = spread(points, parent.map((_, i) => root(i)), canZoomIn);
-    shown = points.map((point) => {
-      const [dx, dy] = layout.offsets.get(point.id) ?? [0, 0];
-      return { ...point, x: point.x + dx, y: point.y + dy };
-    });
+    shown = points.map((point) => middle(point, layout.offsets.get(point.id)));
   }
   return layout;
 }
@@ -74,26 +78,31 @@ function spread(points: FanPoint[], groupOf: number[], canZoomIn: boolean): FanL
       continue;
     }
 
-    // Around where you are when you are in the group, else around the middle of the group.
-    const centre = fixed ?? {
+    // From the middle of their spots, so every rib ends where its marker belongs; a fixed marker in the group stays
+    // where it is, and the fan opens far enough to stay clear of it.
+    const centre = {
       x: movers.reduce((sum, point) => sum + point.x, 0) / movers.length,
       y: movers.reduce((sum, point) => sum + point.y, 0) / movers.length,
     };
-    const slots = movers.length > fanRules.maxFan ? spiral(movers.length) : circle(movers.length, Boolean(fixed));
-    movers.forEach((point, i) => {
-      layout.offsets.set(point.id, [centre.x + slots[i].x - point.x, centre.y + slots[i].y - point.y]);
+    const lift = Math.max(...movers.map((point) => point.lift ?? 0));
+    const clear = fixed ? distance(centre, { x: fixed.x, y: fixed.y - (fixed.lift ?? 0) }) + lift + fanRules.near : 0;
+    const slots = movers.length > fanRules.maxFan ? spiral(movers.length, clear) : arc(movers.length, clear);
+    // Left to right along the arc as their spots lie, so no two ribs cross.
+    [...movers].sort((a, b) => a.x - b.x).forEach((point, i) => {
+      // The middles lie on the arc, so tall markers at the ends of a fan never stand on their neighbours.
+      layout.offsets.set(point.id, [centre.x + slots[i].x - point.x, centre.y + slots[i].y - (point.y - (point.lift ?? 0))]);
     });
   }
 
   return layout;
 }
 
-/** Evenly around the spot, balanced on the top (two side by side, three as a triangle with one on top). */
-function circle(count: number, aroundFixed: boolean) {
-  const step = (2 * Math.PI) / count;
+/** A hand fan: ribs a fixed angle apart, balanced around straight up, opening wider (and longer) with more markers. */
+function arc(count: number, clear: number) {
+  const step = count > 1 ? Math.min(fanRules.rib, fanRules.widest / (count - 1)) * (Math.PI / 180) : 0;
   const fit = count > 1 ? fanRules.spacing / (2 * Math.sin(step / 2)) : 0;
-  // Never so tight that the line back to the spot vanishes, and clear of a marker that stays in the middle.
-  const radius = Math.max(fit, aroundFixed ? fanRules.spacing : fanRules.spacing * 0.75);
+  // Never so short that the rib vanishes, and clear of a marker that stays put.
+  const radius = Math.max(fit, fanRules.spacing * 0.875, clear);
   return Array.from({ length: count }, (_, i) => {
     const angle = -Math.PI / 2 + (i - (count - 1) / 2) * step;
     return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
@@ -101,11 +110,11 @@ function circle(count: number, aroundFixed: boolean) {
 }
 
 /** A spiral with a turn's width and a step along it of one spacing, so no two markers touch however many share a spot. */
-function spiral(count: number) {
+function spiral(count: number, clear: number) {
   const slots = [];
   let angle = -Math.PI / 2;
   for (let i = 0; i < count; i++) {
-    const radius = fanRules.spacing + (fanRules.spacing / (2 * Math.PI)) * (angle + Math.PI / 2);
+    const radius = Math.max(fanRules.spacing, clear) + (fanRules.spacing / (2 * Math.PI)) * (angle + Math.PI / 2);
     slots.push({ x: radius * Math.cos(angle), y: radius * Math.sin(angle) });
     angle += fanRules.spacing / radius;
   }
