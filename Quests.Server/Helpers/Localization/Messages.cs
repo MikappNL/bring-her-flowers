@@ -99,6 +99,18 @@ public static class Messages
         "Someone already completed this quest.",
         "Iemand heeft deze quest al voltooid.");
 
+    public static readonly Text QuestNotStarted = new(
+        "This quest has not started yet. You can tick it off once it has.",
+        "Deze quest is nog niet begonnen. Afvinken kan zodra hij begonnen is.");
+
+    public static readonly Text QuestEnded = new(
+        "This quest has ended.",
+        "Deze quest is verlopen.");
+
+    public static readonly Text QuestEndPassed = new(
+        "The end has passed already. Pick a later moment.",
+        "Het einde is al voorbij. Kies een later moment.");
+
     public static readonly Text AlreadyDoneByYou = new(
         "You already completed this quest.",
         "Je hebt deze quest al voltooid.");

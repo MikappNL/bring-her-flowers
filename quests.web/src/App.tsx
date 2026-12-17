@@ -20,6 +20,8 @@ import { TopBar } from './components/TopBar';
 import { ProfileSheet } from './components/account/ProfileSheet';
 import { Intro } from './components/account/Intro';
 import { isDone } from './lib/questDone';
+import { timeProgress, timeState } from './lib/questTime';
+import { useNow } from './hooks/useNow';
 import { WelcomeCard } from './components/account/WelcomeCard';
 import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
@@ -92,6 +94,8 @@ const exampleQuest: Localized<Quest> = (() => {
     completionCount: 0,
     onlyAtSpot: false,
     atHomeOf: null,
+    startsOn: null,
+    endsOn: null,
   } as const;
   return localized({
     en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
@@ -145,11 +149,16 @@ export function App() {
 
   const removal = useQuestRemoval();
   // A quest waiting for its undo window to end is already gone for the maker.
-  const ownQuests = inShownCrew(quests.data ?? [], crewId, crews.data ?? []).filter((quest) => quest.id !== removal.pending);
-  const doneCount = ownQuests.filter(isDone).length;
+  const now = useNow();
+  // A quest that ran out leaves the map of whoever did not do it; the maker keeps it, faded, to change or remove.
+  const ownQuests = inShownCrew(quests.data ?? [], crewId, crews.data ?? []).filter(
+    (quest) => quest.id !== removal.pending && (quest.isMine || isDone(quest) || timeState(quest, now) !== 'ended'),
+  );
+  const finished = (quest: Quest) => isDone(quest) || timeState(quest, now) === 'ended';
+  const doneCount = ownQuests.filter(finished).length;
   const hideCompleted = me.data?.hideCompleted ?? false;
   // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
-  const visible = hideCompleted ? ownQuests.filter((quest) => !isDone(quest) || quest.id === selectedId) : ownQuests;
+  const visible = hideCompleted ? ownQuests.filter((quest) => !finished(quest) || quest.id === selectedId) : ownQuests;
   const signedIn = me.data !== undefined;
   const shown = signedIn ? visible : [t(exampleQuest)];
   const selected = shown.find((quest) => quest.id === selectedId) ?? null;
@@ -341,7 +350,7 @@ export function App() {
             }}
           />
         )}
-        {!quest.isMine && !isDone(quest) && quest.id !== 'example' && (
+        {!quest.isMine && !isDone(quest) && timeState(quest, now) !== 'ended' && quest.id !== 'example' && (
           <CompleteButton
             quest={quest}
             onCompleted={(done) => {
@@ -439,6 +448,8 @@ export function App() {
               <QuestPin
                 kind={quest.kind}
                 done={isDone(quest)}
+                time={timeState(quest, now)}
+                progress={timeProgress(quest, now)}
                 label={looks.has(quest.crewId) ? `${quest.title} (${crewNames.get(quest.crewId)})` : quest.title}
                 crew={looks.get(quest.crewId)}
                 selected={quest.id === selectedId}
@@ -567,7 +578,7 @@ export function App() {
         center={[exampleQuest.en.longitude, exampleQuest.en.latitude]}
         zoom={15}
         markers={markers}
-        spot={selected?.onlyAtSpot && !isDone(selected) ? selected : null}
+        spot={selected?.onlyAtSpot && !isDone(selected) && timeState(selected, now) === 'open' ? selected : null}
         areas={roughHomes.map((shared) => ({ latitude: shared.latitude, longitude: shared.longitude, radius: shared.radiusMetres ?? 400 }))}
         onReady={setMap}
         onTap={(place) => {

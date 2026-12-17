@@ -36,9 +36,13 @@ public sealed record QuestResult(
     /// <summary>Ticked off only near the pin, which the phone of whoever does it checks.</summary>
     bool OnlyAtSpot,
     /// <summary>Whose home the quest is at; its pin follows that home.</summary>
-    PersonResult? AtHomeOf);
+    PersonResult? AtHomeOf,
+    /// <summary>From when it can be done, in UTC; null from the start.</summary>
+    DateTime? StartsOn,
+    /// <summary>Until when it can be done, in UTC; null when it never ends.</summary>
+    DateTime? EndsOn);
 
 public sealed record CompletionResult(PersonResult Person, DateTime CompletedOn);
 
 /// <summary>What someone sees of a quest before they join it through its link.</summary>
-public sealed record InvitePreview(string Title, QuestKind Kind, int Points, PersonResult Maker, bool IsPublic);
+public sealed record InvitePreview(string Title, QuestKind Kind, int Points, PersonResult Maker, bool IsPublic, DateTime? StartsOn, DateTime? EndsOn);

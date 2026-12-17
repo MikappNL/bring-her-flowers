@@ -65,6 +65,18 @@ public sealed class Quest : BaseDbContent
     /// </summary>
     public bool OnlyAtSpot { get; private set; }
 
+    /// <summary>From when it can be done (UTC); before it, it shows but cannot be ticked off. Null: from the start.</summary>
+    public DateTime? StartsOn { get; private set; }
+
+    /// <summary>
+    /// Until when it can be done (UTC); after it, it leaves the map of everyone who did not do it, and the maker keeps
+    /// it to change or remove. Null: it never ends.
+    /// </summary>
+    public DateTime? EndsOn { get; private set; }
+
+    public bool HasStarted(DateTime now) => StartsOn is not { } start || start <= now;
+    public bool HasEnded(DateTime now) => EndsOn is { } end && end <= now;
+
     public List<QuestCompletion> Completions { get; private set; } = [];
 
     public QuestKind Kind { get; private set; }
@@ -131,6 +143,13 @@ public sealed class Quest : BaseDbContent
     public void SetForWholeCrew(bool forWholeCrew)
     {
         ForWholeCrew = forWholeCrew;
+        MarkUpdated();
+    }
+
+    public void SetTimes(DateTime? startsOn, DateTime? endsOn)
+    {
+        StartsOn = startsOn;
+        EndsOn = endsOn;
         MarkUpdated();
     }
 

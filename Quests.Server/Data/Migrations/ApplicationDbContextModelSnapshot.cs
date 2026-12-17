@@ -350,6 +350,9 @@ namespace Quests.Server.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<DateTime?>("EndsOn")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("EveryoneCompletes")
                         .HasColumnType("boolean");
 
@@ -386,6 +389,9 @@ namespace Quests.Server.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)");
+
+                    b.Property<DateTime?>("StartsOn")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Title")
                         .IsRequired()

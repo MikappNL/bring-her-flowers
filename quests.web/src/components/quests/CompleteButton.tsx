@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Lock, Navigation, Satellite } from 'lucide-react';
+import { Clock, Lock, Navigation, Satellite } from 'lucide-react';
 import { completeQuest } from '../../api/quests';
+import { startsInLine, timeState } from '../../lib/questTime';
 import { checkSpot, distanceText, findMe, type Fix } from '../../lib/atSpot';
 import { wakeSound } from '../../lib/sound';
 import { meKey } from '../../hooks/useMe';
@@ -13,6 +14,7 @@ import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
 
 const texts = {
+  waiting: localized({ en: 'You can tick it off once it has started.', nl: 'Afvinken kan zodra hij begonnen is.' }),
   done: localized({ en: 'Done it!', nl: 'Gedaan!' }),
   checking: localized({ en: 'Checking where you are…', nl: 'Even kijken waar je bent…' }),
   farTitle: localized({ en: 'You are {distance} from the spot', nl: 'Je bent nog {distance} van de plek' }),
@@ -39,7 +41,7 @@ const texts = {
 type Problem = { kind: 'far'; distance: number } | { kind: 'vague' } | { kind: 'denied' };
 
 type Props = {
-  quest: Pick<Quest, 'id' | 'latitude' | 'longitude' | 'onlyAtSpot'>;
+  quest: Pick<Quest, 'id' | 'latitude' | 'longitude' | 'onlyAtSpot' | 'startsOn' | 'endsOn'>;
   onCompleted: (quest: Quest) => void;
   /** Someone tried a quest for the spot from too far away: the map shows them and the spot together. */
   onTooFar: (fix: Fix) => void;
@@ -83,6 +85,15 @@ export function CompleteButton({ quest, onCompleted, onTooFar }: Props) {
     }
     setProblem(null);
     complete.mutate();
+  }
+
+  // Before its start the quest is there to plan for; the card's own line has the date, this says how long it waits.
+  if (timeState(quest, new Date()) === 'waiting') {
+    return (
+      <div className="mt-3 border-t border-night-line pt-3">
+        <Notice icon={<Clock size={20} />} title={startsInLine(quest.startsOn!, locale, new Date())} text={t(texts.waiting)} />
+      </div>
+    );
   }
 
   let notice: ReactNode = null;
