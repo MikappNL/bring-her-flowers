@@ -1,4 +1,6 @@
 import { Check } from 'lucide-react';
+import { avatarBackgrounds } from '../../lib/avatar';
+import { crewEmblemIcons, crewRings, type CrewLook } from '../../lib/crewLook';
 import { questKindIcons } from '../../lib/questKinds';
 import type { QuestKind } from '../../types/api';
 
@@ -8,11 +10,17 @@ type Props = {
   done?: boolean;
   selected?: boolean;
   onSelect?: () => void;
+  /** The quest's crew, for someone in several: its colour on the ring and its emblem on a corner. */
+  crew?: CrewLook;
 };
 
-/** A dark drop with the kind's icon in pink, inside a broken white ring: the mission marker on the map. */
-export function QuestPin({ kind, label, done = false, selected = false, onSelect }: Props) {
+/**
+ * A dark drop with the kind's icon in pink, inside a broken ring: the mission marker on the map. The ring is white, or
+ * the crew's colour with the crew's emblem on a corner, so the colour never has to tell the crews apart on its own.
+ */
+export function QuestPin({ kind, label, done = false, selected = false, onSelect, crew }: Props) {
   const Icon = questKindIcons[kind];
+  const Emblem = crew && crewEmblemIcons[crew.emblem];
 
   return (
     <button
@@ -28,8 +36,8 @@ export function QuestPin({ kind, label, done = false, selected = false, onSelect
           cy="26"
           r="24"
           fill="none"
-          className="stroke-on-night"
-          strokeWidth={selected ? 3.5 : 2.5}
+          className={crew ? crewRings[crew.colour] : 'stroke-on-night'}
+          strokeWidth={crew ? (selected ? 5 : 4) : selected ? 3.5 : 2.5}
           strokeDasharray="30 7.7"
           strokeLinecap="round"
         />
@@ -42,6 +50,15 @@ export function QuestPin({ kind, label, done = false, selected = false, onSelect
           {done ? <Check size={18} strokeWidth={3} /> : <Icon size={18} strokeWidth={2.5} />}
         </span>
       </span>
+      {crew && Emblem && (
+        <span
+          aria-hidden="true"
+          data-testid="crew-emblem"
+          className={`absolute -top-1 -right-1 grid size-6 place-items-center border-2 border-night text-night ${avatarBackgrounds[crew.colour]}`}
+        >
+          <Emblem size={14} strokeWidth={2.5} />
+        </span>
+      )}
     </button>
   );
 }

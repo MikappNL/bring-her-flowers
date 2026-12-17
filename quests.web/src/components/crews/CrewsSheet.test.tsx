@@ -6,8 +6,8 @@ import { LocaleContext } from '../../i18n/locale';
 import { CrewsSheet } from './CrewsSheet';
 
 const member = (id: string, name: string, isCaptain = false) => ({ id, name, colour: 'Teal', emoji: null, points: 0, isCaptain });
-const family = { id: 'family', name: 'Family', isCaptain: true, joinCode: 'AbC-12_xyz90', members: [member('me', 'Jess', true), member('sam', 'Sam')] };
-const work = { id: 'work', name: 'Work', isCaptain: false, joinCode: 'XyZ-12_abc90', members: [member('me', 'Jess'), member('rik', 'Rik', true), member('eva', 'Eva')] };
+const family = { id: 'family', name: 'Family', isCaptain: true, joinCode: 'AbC-12_xyz90', members: [member('me', 'Jess', true), member('sam', 'Sam')], colour: 'Teal', emblem: 'Star' };
+const work = { id: 'work', name: 'Work', isCaptain: false, joinCode: 'XyZ-12_abc90', members: [member('me', 'Jess'), member('rik', 'Rik', true), member('eva', 'Eva')], colour: 'Yellow', emblem: 'Flame' };
 const ok = (data: unknown) => new Response(JSON.stringify({ data, isSuccess: true, errors: [] }), { status: 200 });
 
 function renderSheet(openCrewId: string | null = null) {
@@ -110,5 +110,31 @@ describe('CrewsSheet detail', () => {
     expect(rows[0]).toHaveTextContent('Sam');
     expect(rows[0]).toHaveTextContent('50 pts');
     expect(rows[1]).toHaveTextContent('Place 2');
+  });
+
+  it('lets the captain pick the crew colour and emblem', async () => {
+    const fetch = vi.fn().mockImplementation((_url: string, init: RequestInit) =>
+      Promise.resolve(init.method === 'PUT' ? ok({ ...family, colour: 'Coral', emblem: 'Anchor' }) : ok([family, work])),
+    );
+    vi.stubGlobal('fetch', fetch);
+    renderSheet('family');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Colour and emblem' }));
+    expect(screen.getByRole('radio', { name: 'Teal' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Coral' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Anchor' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const put = fetch.mock.calls.find(([, init]) => init.method === 'PUT')!;
+    expect(put[0]).toMatch(/\/api\/v1\/crews\/family\/look$/);
+    expect(JSON.parse(put[1].body)).toEqual({ colour: 'Coral', emblem: 'Anchor' });
+  });
+
+  it('leaves the colour and emblem to the captain', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([family, work])));
+    renderSheet('work');
+
+    expect(await screen.findByText('Rik')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Colour and emblem' })).not.toBeInTheDocument();
   });
 });

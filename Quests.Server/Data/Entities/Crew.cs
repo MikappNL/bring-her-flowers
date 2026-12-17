@@ -1,4 +1,5 @@
 using Quests.Server.Logic.Quests;
+using Quests.Server.Models.Enums;
 
 namespace Quests.Server.Data.Entities;
 
@@ -10,10 +11,12 @@ public sealed class Crew : BaseDbContent
 {
     public const int NameMaxLength = 30;
 
-    public Crew(string name, Guid captainId)
+    public Crew(string name, Guid captainId, CrewColour colour, CrewEmblem emblem)
     {
         Name = name;
         CaptainId = captainId;
+        Colour = colour;
+        Emblem = emblem;
         JoinCode = ShareCodes.New();
     }
 
@@ -25,11 +28,24 @@ public sealed class Crew : BaseDbContent
     /// <summary>The secret in the crew's link (<c>/c/{code}</c>): whoever opens it may join.</summary>
     public string JoinCode { get; private set; }
 
+    /// <summary>Its colour on its quests and its card; chosen by the captain.</summary>
+    public CrewColour Colour { get; private set; }
+
+    /// <summary>Its sign next to its quests on the map; chosen by the captain.</summary>
+    public CrewEmblem Emblem { get; private set; }
+
     public List<CrewMembership> Members { get; private set; } = [];
 
     public void Rename(string name)
     {
         Name = name;
+        MarkUpdated();
+    }
+
+    public void SetLook(CrewColour colour, CrewEmblem emblem)
+    {
+        Colour = colour;
+        Emblem = emblem;
         MarkUpdated();
     }
 

@@ -61,7 +61,7 @@ public static class Messages
 
     public static readonly Text CrewFull = new(
         "This crew is full. Ask its captain to make room first.",
-        "Deze crew is vol. Vraag de captain om eerst ruimte te maken.");
+        "Deze crew is vol. Vraag de kapitein om eerst ruimte te maken.");
 
     public static readonly Text CrewNotFound = new(
         "This crew no longer exists, or you are not in it.",
@@ -71,9 +71,13 @@ public static class Messages
         "Give the crew a name of at most 30 characters.",
         "Geef de crew een naam van hoogstens 30 tekens.");
 
+    public static readonly Text CrewLookUnknown = new(
+        "Pick one of the colours and emblems in the app.",
+        "Kies een van de kleuren en emblemen in de app.");
+
     public static readonly Text OnlyCaptain = new(
         "Only the captain of this crew can do that.",
-        "Alleen de captain van deze crew kan dat.");
+        "Alleen de kapitein van deze crew kan dat.");
 
     public static readonly Text TooManyCrews = new(
         "You are in a lot of crews already. Leave one first.",

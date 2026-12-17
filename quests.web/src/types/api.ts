@@ -128,6 +128,26 @@ export type QuestRequest = {
 
 export type CrewMember = Person & { points: number; isCaptain: boolean };
 
+/** The avatar colours without pink, which is the app's accent and every quest's icon. */
+export type CrewColour = Exclude<AvatarColour, 'Pink'>;
+export const crewColours: CrewColour[] = ['Teal', 'Yellow', 'Violet', 'Orange', 'Blue', 'Green', 'Coral'];
+
+export const CrewEmblem = {
+  Star: 'Star',
+  Flame: 'Flame',
+  Bolt: 'Bolt',
+  Anchor: 'Anchor',
+  Heart: 'Heart',
+  Crown: 'Crown',
+  Leaf: 'Leaf',
+  Paw: 'Paw',
+  Rocket: 'Rocket',
+  Music: 'Music',
+  Trophy: 'Trophy',
+  Gem: 'Gem',
+} as const;
+export type CrewEmblem = (typeof CrewEmblem)[keyof typeof CrewEmblem];
+
 export type Crew = {
   id: string;
   name: string;
@@ -136,6 +156,9 @@ export type Crew = {
   joinCode: string;
   /** By points earned in this crew, most first. */
   members: CrewMember[];
+  /** Its colour on its quests and card, and the sign beside its quests; the captain picks them. */
+  colour: CrewColour;
+  emblem: CrewEmblem;
 };
 
 export type CrewInvitePreview = { name: string; captain: Person; memberCount: number };
