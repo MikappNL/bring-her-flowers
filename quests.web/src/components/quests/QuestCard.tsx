@@ -3,6 +3,7 @@ import { CircleCheck, Clock, Hourglass, House, LocateFixed, MapPin, X } from 'lu
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { atSpotLine } from '../../lib/atSpot';
 import { doneByLine, isDone } from '../../lib/questDone';
+import { goingLine, goingPeople, isEvent } from '../../lib/going';
 import { endedLine, timeLine, timeState } from '../../lib/questTime';
 import type { Quest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
@@ -10,12 +11,14 @@ import { RouteButton } from './RouteButton';
 
 type Props = {
   quest: Pick<Quest, 'title' | 'description' | 'points' | 'latitude' | 'longitude' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'> &
-    Partial<Pick<Quest, 'isPublic' | 'completionCount' | 'onlyAtSpot' | 'atHomeOf' | 'startsOn' | 'endsOn'>>;
+    Partial<Pick<Quest, 'isPublic' | 'completionCount' | 'onlyAtSpot' | 'atHomeOf' | 'startsOn' | 'endsOn' | 'going' | 'isMine'>>;
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
   children?: ReactNode;
   /** Shows a cross in the corner; the map closes it too, with a tap beside it. */
   onClose?: () => void;
+  /** The person looking, who reads "Jij" in the line of who is in. */
+  viewerId?: string;
 };
 
 const texts = {
@@ -27,7 +30,7 @@ const texts = {
 };
 
 /** The mission card: night blue with straight corners, a pink line on top and the maker's square in their colour. */
-export function QuestCard({ quest, tag, children, onClose }: Props) {
+export function QuestCard({ quest, tag, children, onClose, viewerId }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const doneBy = doneByLine(quest, locale);
@@ -37,6 +40,12 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
   const when = ended ? endedLine(times.endsOn!, locale, now) : timeLine(times, locale, now);
   // Once it is done for the person looking, or over, there is nowhere left to go.
   const route = !isDone(quest) && !ended;
+  const going = quest.going ?? [];
+  // Who is coming matters until it ends; after that "Done by" says who was there, and nobody is listed for not coming.
+  const showGoing =
+    isEvent({ startsOn: quest.startsOn ?? null, everyoneCompletes: quest.everyoneCompletes, isPublic: quest.isPublic ?? false }) &&
+    !ended &&
+    (going.length > 0 || quest.isMine === true);
   // A home has no address line here: that stays on its owner's phone, so the card names whose home it is.
   const place = quest.atHomeOf ? t(texts.atHome).replace('{name}', quest.atHomeOf.name) : quest.address;
 
@@ -66,6 +75,20 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
           {ended ? <Hourglass size={16} aria-hidden="true" className="shrink-0" /> : <Clock size={16} aria-hidden="true" className="shrink-0" />}
           {when}
         </p>
+      )}
+      {showGoing && (
+        <div className="mt-1.5 flex items-center gap-2 text-[15px] text-on-night-muted">
+          {going.length > 0 && (
+            <span className="flex -space-x-1">
+              {goingPeople(going, viewerId ?? null)
+                .slice(0, 4)
+                .map((person) => (
+                  <Avatar key={person.id} name={person.name} colour={person.colour} emoji={person.emoji} className="size-6 text-sm ring-2 ring-night" />
+                ))}
+            </span>
+          )}
+          <p>{goingLine(going, viewerId ?? null, locale)}</p>
+        </div>
       )}
       {quest.onlyAtSpot && !doneBy && !ended && (
         <p className="mt-1 flex items-center gap-1.5 text-[15px] text-on-night-muted">

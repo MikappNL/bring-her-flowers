@@ -97,6 +97,8 @@ const exampleQuest: Localized<Quest> = (() => {
     atHomeOf: null,
     startsOn: null,
     endsOn: null,
+    going: [] as Quest['going'],
+    goingByMe: false,
   } as const;
   return localized({
     en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
@@ -340,7 +342,7 @@ export function App() {
 
   function card(quest: Quest) {
     return (
-      <QuestCard quest={quest} tag={quest.id === 'example' ? t(texts.example) : undefined} onClose={() => setSelectedId(null)}>
+      <QuestCard quest={quest} tag={quest.id === 'example' ? t(texts.example) : undefined} onClose={() => setSelectedId(null)} viewerId={me.data?.id}>
         {quest.isMine && (
           <MakerActions
             quest={quest}
@@ -355,6 +357,7 @@ export function App() {
         {!quest.isMine && !isDone(quest) && timeState(quest, now) !== 'ended' && quest.id !== 'example' && (
           <CompleteButton
             quest={quest}
+            me={me.data}
             onCompleted={(done) => {
               countQuestDone();
               setCelebrating(done.points);
