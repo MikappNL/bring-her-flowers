@@ -51,28 +51,29 @@ const oldMap: MapPalette = {
   iconInk: '#4a3a28',
 };
 
-// Snow, mist and slate: a cold northern map, light like fresh snow so pins and names stay easy to read. Our own colours.
+// Snow on stone, green valleys, dark pine woods and fjord water, with the northern lights in the big roads and
+// borders: a northern map, light like fresh snow so pins and names stay easy to read. Our own colours.
 const north: MapPalette = {
-  land: '#dde4e8',
-  farmland: '#e9eef1',
-  building: '#aab7c0',
-  street: '#f8fafb',
+  land: '#e8e9e3',
+  farmland: '#d3dcc4',
+  building: '#c2bbb0',
+  street: '#fbfaf6',
   road: '#ffffff',
-  motorway: '#c2d4de',
-  casing: '#8696a0',
-  rail: '#5f6d76',
-  water: '#58798a',
-  waterLabel: '#e8f1f4',
-  park: '#c3ccc8',
-  wood: '#93a5a1',
-  sand: '#e3dfd5',
-  boundary: '#4a5862',
-  label: '#24303a',
-  labelHalo: '#f8fafb',
-  streetLabel: '#33424b',
-  // Dark slate tiles with a frost drawing, like emblems on a northern map.
-  iconTile: '#33424b',
-  iconInk: '#eef3f5',
+  motorway: '#a3dcc6',
+  casing: '#8e887e',
+  rail: '#5d5a54',
+  water: '#41707f',
+  waterLabel: '#e6f2f2',
+  park: '#b9cca6',
+  wood: '#6a8a6c',
+  sand: '#e4dac5',
+  boundary: '#7b62a6',
+  label: '#26302c',
+  labelHalo: '#fbfaf6',
+  streetLabel: '#3a403b',
+  // Dark pine tiles with a snow-white drawing, like emblems on a northern map.
+  iconTile: '#2f3d37',
+  iconInk: '#f4f2eb',
 };
 
 export const mapThemes = { city, oldMap, north } satisfies Record<string, MapPalette>;
