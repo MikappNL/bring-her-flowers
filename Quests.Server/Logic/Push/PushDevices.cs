@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Quests.Server.Data;
 using Quests.Server.Logic.Interfaces;
+using Quests.Server.Models.Enums;
 
 namespace Quests.Server.Logic.Push;
 
@@ -35,4 +36,16 @@ public sealed class PushDevices
         await _db.SaveChangesAsync(ct);
     }
 
+    /// <summary>The push tokens of each person's phones that are still signed in, with their language.</summary>
+    public static async Task<Dictionary<Guid, (Language Language, List<string> Tokens)>> PhonesAsync(
+        ApplicationDbContext db, IReadOnlyCollection<Guid> userIds, DateTime now, CancellationToken ct)
+    {
+        var sessions = await db.Sessions.AsNoTracking()
+            .Where(s => userIds.Contains(s.UserId) && s.PushToken != null && s.ExpiresOn > now)
+            .Select(s => new { s.UserId, s.User!.Language, Token = s.PushToken! })
+            .ToListAsync(ct);
+        return sessions
+            .GroupBy(s => s.UserId)
+            .ToDictionary(g => g.Key, g => (g.First().Language, g.Select(s => s.Token).ToList()));
+    }
 }

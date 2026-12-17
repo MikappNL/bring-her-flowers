@@ -9,12 +9,20 @@ const member = (id: string, name: string, isCaptain = false) => ({ id, name, col
 const family = { id: 'family', name: 'Family', isCaptain: true, joinCode: 'AbC-12_xyz90', members: [member('me', 'Jess', true), member('sam', 'Sam')], colour: 'Teal', emblem: 'Star', hangout: null };
 const work = { id: 'work', name: 'Work', isCaptain: false, joinCode: 'XyZ-12_abc90', members: [member('me', 'Jess'), member('rik', 'Rik', true), member('eva', 'Eva')], colour: 'Yellow', emblem: 'Flame', hangout: { latitude: 50.85, longitude: 5.69 } };
 const ok = (data: unknown) => new Response(JSON.stringify({ data, isSuccess: true, errors: [] }), { status: 200 });
+const noFriends = { friends: [], requests: [], asked: [], blocked: [] };
 
-function renderSheet(openCrewId: string | null = null, onPlaceHangout = vi.fn()) {
+/** Answers the friends list itself, so each test's own fetch only sees the calls about crews. */
+function serve(crewsFetch: ReturnType<typeof vi.fn>, friends: unknown = noFriends) {
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+    /\/friends$/.test(url) && init.method === 'GET' ? Promise.resolve(ok(friends)) : crewsFetch(url, init),
+  );
+}
+
+function renderSheet(openCrewId: string | null = null, onPlaceHangout = vi.fn(), startOnFriends = false) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
-        <CrewsSheet meId="me" meName="Jess" openCrewId={openCrewId} onClose={() => {}} onPlaceHangout={onPlaceHangout} />
+        <CrewsSheet meId="me" meName="Jess" openCrewId={openCrewId} startOnFriends={startOnFriends} onClose={() => {}} onPlaceHangout={onPlaceHangout} onQuestFor={() => {}} />
       </LocaleContext>
     </QueryClientProvider>,
   );
@@ -24,7 +32,7 @@ describe('CrewsSheet overview', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('shows each crew as a card of its own, and opens one on a tap', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([family, work])));
+    serve(vi.fn().mockResolvedValue(ok([family, work])));
     renderSheet();
 
     const familyCard = await screen.findByRole('button', { name: /Family/ });
@@ -42,7 +50,7 @@ describe('CrewsSheet overview', () => {
   });
 
   it('opens straight on the crew the map shows', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([family, work])));
+    serve(vi.fn().mockResolvedValue(ok([family, work])));
     renderSheet('work');
 
     expect(await screen.findByRole('heading', { name: 'Work' })).toBeInTheDocument();
@@ -53,7 +61,7 @@ describe('CrewsSheet overview', () => {
     const fetch = vi.fn().mockImplementation((_url: string, init: RequestInit) =>
       Promise.resolve(init.method === 'POST' ? ok({ ...family, id: 'club', name: 'Club' }) : ok([family])),
     );
-    vi.stubGlobal('fetch', fetch);
+    serve(fetch);
     renderSheet();
 
     await screen.findByRole('button', { name: /Family/ });
@@ -75,7 +83,7 @@ describe('CrewsSheet detail', () => {
     const fetch = vi.fn().mockImplementation((_url: string, init: RequestInit) =>
       Promise.resolve(init.method === 'DELETE' ? new Response(null, { status: 204 }) : ok([family])),
     );
-    vi.stubGlobal('fetch', fetch);
+    serve(fetch);
     renderSheet('family');
 
     expect(await screen.findByText('Sam')).toBeInTheDocument();
@@ -92,7 +100,7 @@ describe('CrewsSheet detail', () => {
 
   it('says the crew goes when the last one leaves', async () => {
     const alone = { ...family, members: [member('me', 'Jess', true)] };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([alone])));
+    serve(vi.fn().mockResolvedValue(ok([alone])));
     renderSheet('family');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Leave this crew' }));
@@ -101,7 +109,7 @@ describe('CrewsSheet detail', () => {
 
   it('ranks the crew by what each earned there', async () => {
     const ranked = { ...family, members: [{ ...member('me', 'Jess', true), points: 25 }, { ...member('sam', 'Sam'), points: 50 }] };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([ranked])));
+    serve(vi.fn().mockResolvedValue(ok([ranked])));
     renderSheet('family');
 
     const board = await screen.findByRole('list', { name: 'Leaderboard' });
@@ -116,7 +124,7 @@ describe('CrewsSheet detail', () => {
     const fetch = vi.fn().mockImplementation((_url: string, init: RequestInit) =>
       Promise.resolve(init.method === 'PUT' ? ok({ ...family, colour: 'Coral', emblem: 'Anchor' }) : ok([family, work])),
     );
-    vi.stubGlobal('fetch', fetch);
+    serve(fetch);
     renderSheet('family');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Colour and emblem' }));
@@ -131,7 +139,7 @@ describe('CrewsSheet detail', () => {
   });
 
   it('leaves the colour and emblem to the captain', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([family, work])));
+    serve(vi.fn().mockResolvedValue(ok([family, work])));
     renderSheet('work');
 
     expect(await screen.findByText('Rik')).toBeInTheDocument();
@@ -139,7 +147,7 @@ describe('CrewsSheet detail', () => {
   });
 
   it('lets the captain put a hangout on the map', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([family, work])));
+    serve(vi.fn().mockResolvedValue(ok([family, work])));
     const onPlaceHangout = vi.fn();
     renderSheet('family', onPlaceHangout);
 
@@ -148,11 +156,57 @@ describe('CrewsSheet detail', () => {
   });
 
   it('shows everyone the crew hangout and what it grows into', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([family, work])));
+    serve(vi.fn().mockResolvedValue(ok([family, work])));
     renderSheet('work');
 
     expect(await screen.findByText('Caravan')).toBeInTheDocument();
     expect(screen.getByText('At 4 people it becomes a clubhouse.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Move' })).not.toBeInTheDocument();
+  });
+
+  it('asks someone from the crew to be friends, once', async () => {
+    const fetch = vi.fn().mockImplementation((_url: string, init: RequestInit) =>
+      Promise.resolve(init.method === 'POST' ? new Response(null, { status: 204 }) : ok([work])),
+    );
+    serve(fetch, { ...noFriends, friends: [{ ...member('rik', 'Rik'), points: 0 }], asked: ['eva'] });
+    renderSheet('work');
+
+    expect(await screen.findByText('Rik')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask Rik to be friends' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Eva: asked' })).toBeDisabled();
+  });
+});
+
+describe('CrewsSheet friends', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('switches between crews and friends', async () => {
+    serve(vi.fn().mockResolvedValue(ok([family, work])));
+    renderSheet();
+
+    expect(await screen.findByRole('heading', { name: 'People' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Friends' }));
+    expect(await screen.findByRole('button', { name: 'Invite a friend' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Family/ })).not.toBeInTheDocument();
+  });
+
+  it('opens on friends when someone asked', async () => {
+    serve(vi.fn().mockResolvedValue(ok([family])), { ...noFriends, requests: [{ id: 'req', from: member('lisa', 'Lisa'), crewName: null }] });
+    renderSheet(null, vi.fn(), true);
+
+    expect(await screen.findByText('Lisa wants to be friends')).toBeInTheDocument();
+  });
+
+  it('asks a crew mate to be friends from the leaderboard', async () => {
+    const fetch = vi.fn().mockImplementation((_url: string, init: RequestInit) =>
+      Promise.resolve(init.method === 'POST' ? new Response(null, { status: 204 }) : ok([family])),
+    );
+    serve(fetch);
+    renderSheet('family');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask Sam to be friends' }));
+    const post = fetch.mock.calls.find(([, init]) => init.method === 'POST')!;
+    expect(post[0]).toMatch(/\/api\/v1\/friends\/requests$/);
+    expect(JSON.parse(post[1].body)).toEqual({ userId: 'sam' });
   });
 });

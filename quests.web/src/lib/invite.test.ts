@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crewLink, inviteLink, linkOrigin, questLink, seenByLine } from './invite';
+import { crewLink, friendLink, inviteLink, linkOrigin, questLink, seenByLine } from './invite';
 
 describe('inviteLink', () => {
   it('reads the code from a quest link', () => {
@@ -9,6 +9,10 @@ describe('inviteLink', () => {
 
   it('reads the code from a crew link', () => {
     expect(inviteLink('/c/AbC-12_xyz90')).toEqual({ kind: 'crew', code: 'AbC-12_xyz90' });
+  });
+
+  it('reads the code from a friend link', () => {
+    expect(inviteLink('/f/AbC-12_xyz90')).toEqual({ kind: 'friend', code: 'AbC-12_xyz90' });
   });
 
   it('ignores every other address', () => {
@@ -23,6 +27,7 @@ describe('links', () => {
   it('builds them from the site itself', () => {
     expect(questLink('AbC-12_xyz90', 'https://quests.example')).toBe('https://quests.example/q/AbC-12_xyz90');
     expect(crewLink('AbC-12_xyz90', 'https://quests.example')).toBe('https://quests.example/c/AbC-12_xyz90');
+    expect(friendLink('AbC-12_xyz90', 'https://quests.example')).toBe('https://quests.example/f/AbC-12_xyz90');
   });
 });
 

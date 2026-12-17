@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { ApiError } from './api/client';
 import { joinInvite, previewInvite } from './api/invites';
 import { joinCrew, previewCrewInvite, setHangout } from './api/crews';
+import { acceptFriendLink, previewFriendLink } from './api/friends';
 import { CrewsSheet } from './components/crews/CrewsSheet';
 import { HangoutCard, HangoutPin } from './components/crews/Hangout';
 import { AdminSheet } from './components/admin/AdminSheet';
@@ -31,6 +32,7 @@ import { QuestPin } from './components/quests/QuestPin';
 import { Button } from './components/ui/Button';
 import { FormError } from './components/ui/FormError';
 import { crewsKey, useCrews } from './hooks/useCrews';
+import { friendsKey } from './hooks/useFriends';
 import { inShownCrew, savedCrewId, saveCrewId, shownCrewId } from './lib/crewFilter';
 import { crewLooks } from './lib/crewLook';
 import { hangoutTier } from './lib/hangout';
@@ -92,8 +94,8 @@ const exampleQuest: Localized<Quest> = (() => {
 type Mode =
   | { kind: 'browse' }
   // hangoutFor: the crew whose hangout the captain is placing, instead of a new quest.
-  | { kind: 'placing'; at?: TappedPlace; hangoutFor?: string }
-  | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null }; crewId?: string };
+  | { kind: 'placing'; at?: TappedPlace; hangoutFor?: string; crewId?: string; inviteeId?: string }
+  | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null }; crewId?: string; inviteeId?: string };
 
 export function App() {
   const t = useText();
@@ -105,7 +107,7 @@ export function App() {
   const [invite, setInvite] = useState(() => inviteLink(location.pathname));
   const [savedCrew, setSavedCrew] = useState(savedCrewId);
   const crewId = shownCrewId(savedCrew, crews.data ?? []);
-  const [crewsOpen, setCrewsOpen] = useState(false);
+  const [people, setPeople] = useState<'crews' | 'friends' | null>(null);
   // Someone who opens a link already knows why they came, so only a visit without one starts with the intro.
   const [introDone, setIntroDone] = useState(invite !== null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
@@ -198,6 +200,12 @@ export function App() {
     enabled: invite?.kind === 'crew' && signedOut,
     retry: false,
   });
+  const friendPreview = useQuery({
+    queryKey: ['friend-link', invite?.code],
+    queryFn: () => previewFriendLink(invite!.code),
+    enabled: invite?.kind === 'friend' && signedOut,
+    retry: false,
+  });
 
   function leaveInvite() {
     history.replaceState(null, '', '/');
@@ -207,9 +215,10 @@ export function App() {
   const join = useMutation({
     mutationFn: async (link: NonNullable<typeof invite>) => {
       if (link.kind === 'crew') return { crew: await joinCrew(link.code) };
+      if (link.kind === 'friend') return { friend: await acceptFriendLink(link.code) };
       return { quest: await joinInvite(link.code) };
     },
-    onSuccess: async ({ quest, crew }) => {
+    onSuccess: async ({ quest, crew, friend }) => {
       // The first load of a new guest's quests can still be on its way from before the join. Without data yet, an
       // invalidation would wait for that load instead of asking again, and the joined quest would not show.
       await queryClient.cancelQueries({ queryKey: questsKey });
@@ -224,6 +233,11 @@ export function App() {
       }
       // A crew someone just joined is the one they want to see.
       if (crew) showCrew(crew.id);
+      // A new friend shows among the others, where a quest for them is one tap away.
+      if (friend) {
+        await queryClient.invalidateQueries({ queryKey: friendsKey });
+        setPeople('friends');
+      }
       leaveInvite();
     },
   });
@@ -258,7 +272,11 @@ export function App() {
         if (mapRef.current && started.current) mapRef.current.flyTo({ center, zoom: 15 });
         else startOn.current = center;
       },
-      onReceived: () => void queryClient.invalidateQueries({ queryKey: questsKey }),
+      onOpenFriends: () => setPeople('friends'),
+      onReceived: () => {
+        void queryClient.invalidateQueries({ queryKey: questsKey });
+        void queryClient.invalidateQueries({ queryKey: friendsKey });
+      },
     });
   }, [signedIn, queryClient]);
 
@@ -380,7 +398,7 @@ export function App() {
 
   let bottom = null;
   if (signedOut && !introDone) bottom = <Intro onStart={() => setIntroDone(true)} />;
-  else if (signedOut) bottom = <WelcomeCard invite={preview.data} crewInvite={crewPreview.data} />;
+  else if (signedOut) bottom = <WelcomeCard invite={preview.data} crewInvite={crewPreview.data} friendInvite={friendPreview.data} />;
   else if (join.isError)
     bottom = (
       <div className="card-line relative w-full max-w-sm bg-night p-4">
@@ -482,7 +500,7 @@ export function App() {
           crews={crews.data ?? []}
           crewId={crewId}
           onShowCrew={showCrew}
-          onOpenCrews={() => setCrewsOpen(true)}
+          onOpenCrews={() => setPeople('crews')}
           onOpenAdmin={adminStats.data ? () => {
             setAdminOpen(true);
             adminStats.refetch();
@@ -500,7 +518,7 @@ export function App() {
           map={map}
           at={mode.at}
           onPick={(place) => {
-            if (!mode.hangoutFor) return setMode({ kind: 'form', place });
+            if (!mode.hangoutFor) return setMode({ kind: 'form', place, crewId: mode.crewId, inviteeId: mode.inviteeId });
             placeHangout.mutate({ id: mode.hangoutFor, latitude: place.latitude, longitude: place.longitude });
             setMode({ kind: 'browse' });
           }}
@@ -513,6 +531,7 @@ export function App() {
           crews={crews.data ?? []}
           crewId={mode.crewId ?? crewId}
           meId={me.data!.id}
+          inviteeId={mode.inviteeId}
           place={mode.place}
           onDone={(saved) => {
             setSelectedId(saved.id);
@@ -524,17 +543,25 @@ export function App() {
       {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
       {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
       {adminOpen && adminStats.data && <AdminSheet stats={adminStats.data} onClose={() => setAdminOpen(false)} />}
-      {crewsOpen && me.data && (
+      {people && me.data && (
         <CrewsSheet
           meId={me.data.id}
           meName={me.data.name}
           openCrewId={crewId}
-          onClose={() => setCrewsOpen(false)}
+          startOnFriends={people === 'friends'}
+          onClose={() => setPeople(null)}
+          onQuestFor={(crew, friend) => {
+            // The map keeps showing every crew, or moves to this one, so the new quest shows once it is dropped.
+            if (crewId !== null && crewId !== crew.id) showCrew(crew.id);
+            setPeople(null);
+            setSelectedId(null);
+            setMode({ kind: 'placing', crewId: crew.id, inviteeId: friend.id });
+          }}
           onPlaceHangout={(id) => {
             // Moving starts where it stands now, so a small move stays a small move.
             const now = crews.data?.find((crew) => crew.id === id)?.hangout;
             if (now) map?.jumpTo({ center: [now.longitude, now.latitude], zoom: Math.max(map.getZoom(), 16) });
-            setCrewsOpen(false);
+            setPeople(null);
             setSelectedId(null);
             setMode({ kind: 'placing', hangoutFor: id });
           }}

@@ -2,20 +2,22 @@ import type { Locale } from '../i18n/locale';
 import { siteUrl } from './app';
 import type { Person } from '../types/api';
 
-export type InviteLink = { kind: 'quest' | 'crew'; code: string };
+export type InviteLink = { kind: 'quest' | 'crew' | 'friend'; code: string };
 
 // Mirrors ShareCodes on the API: base64url, plus hex for quests from before codes were base64url.
-const linkPattern = /^\/([qc])\/([A-Za-z0-9_-]{6,20})\/?$/;
+const linkPattern = /^\/([qcf])\/([A-Za-z0-9_-]{6,20})\/?$/;
 
-/** The quest (`/q/{code}`) or crew (`/c/{code}`) someone opened a link to, or null on any other address. */
+/** The quest (`/q/{code}`), crew (`/c/{code}`) or friend (`/f/{code}`) link someone opened, or null on any other address. */
 export function inviteLink(pathname: string): InviteLink | null {
   const match = linkPattern.exec(pathname);
   if (!match) return null;
-  return { kind: match[1] === 'q' ? 'quest' : 'crew', code: match[2] };
+  const kinds = { q: 'quest', c: 'crew', f: 'friend' } as const;
+  return { kind: kinds[match[1] as keyof typeof kinds], code: match[2] };
 }
 
 export const questLink = (code: string, origin: string) => `${origin}/q/${code}`;
 export const crewLink = (code: string, origin: string) => `${origin}/c/${code}`;
+export const friendLink = (code: string, origin: string) => `${origin}/f/${code}`;
 
 /** Where shared links point: the page itself on the website, the website from inside the app. */
 export const linkOrigin = (inApp: boolean, pageOrigin: string) => (inApp ? siteUrl : pageOrigin);

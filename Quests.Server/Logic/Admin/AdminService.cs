@@ -49,7 +49,9 @@ public sealed class AdminService
             ActiveThisWeek: await _db.Sessions.Where(s => s.LastUsedOn > weekAgo).Select(s => s.UserId).Distinct().CountAsync(ct),
             Crews: await _db.Crews.CountAsync(ct),
             Quests: await _db.Quests.CountAsync(ct),
-            QuestsDone: await _db.Quests.CountAsync(q => q.CompletedById != null, ct) + await _db.QuestCompletions.CountAsync(ct));
+            QuestsDone: await _db.Quests.CountAsync(q => q.CompletedById != null, ct) + await _db.QuestCompletions.CountAsync(ct),
+            // Two rows per friendship, one for each side.
+            Friendships: await _db.Friendships.CountAsync(ct) / 2);
     }
 }
 

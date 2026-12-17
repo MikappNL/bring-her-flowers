@@ -61,6 +61,10 @@ public sealed class MeService
         _db.Sessions.RemoveRange(await _db.Sessions.Where(s => s.UserId == userId).ToListAsync(ct));
         _db.LoginCodes.RemoveRange(await _db.LoginCodes.Where(c => c.UserId == userId).ToListAsync(ct));
         _db.UserPasskeys.RemoveRange(await _db.UserPasskeys.Where(p => p.UserId == userId).ToListAsync(ct));
+        _db.Friendships.RemoveRange(await _db.Friendships.Where(f => f.UserId == userId || f.FriendId == userId).ToListAsync(ct));
+        _db.FriendRequests.RemoveRange(await _db.FriendRequests.Where(r => r.FromId == userId || r.ToId == userId).ToListAsync(ct));
+        _db.FriendLinks.RemoveRange(await _db.FriendLinks.Where(l => l.OwnerId == userId).ToListAsync(ct));
+        _db.UserBlocks.RemoveRange(await _db.UserBlocks.Where(b => b.UserId == userId || b.BlockedId == userId).ToListAsync(ct));
         foreach (var crew in await _db.Crews.Where(c => c.Members.Any(m => m.UserId == userId)).ToListAsync(ct))
             await CrewMembers.LeaveAsync(_db, crew, userId, ct);
         _db.QuestInvitees.RemoveRange(await _db.QuestInvitees

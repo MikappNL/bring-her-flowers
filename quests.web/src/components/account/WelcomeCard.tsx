@@ -5,7 +5,7 @@ import { meKey } from '../../hooks/useMe';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { getPasskey, passkeysSupported } from '../../lib/passkeys';
 import { saveSessionKey } from '../../lib/session';
-import { AvatarColour, Language, type CrewInvitePreview, type InvitePreview, type SessionResult } from '../../types/api';
+import { AvatarColour, Language, type CrewInvitePreview, type FriendLinkPreview, type InvitePreview, type SessionResult } from '../../types/api';
 import { Avatar } from './Avatar';
 import { EmailCodeForm } from './EmailCodeForm';
 import { Button } from '../ui/Button';
@@ -32,6 +32,11 @@ const texts = {
     en: 'Pick a name and a colour to join. {name} sees them on the quest.',
     nl: 'Kies een naam en een kleur om mee te doen. {name} ziet die bij de quest.',
   }),
+  friendInvited: localized({ en: '{name} wants to be friends', nl: '{name} wil vrienden worden' }),
+  friendLead: localized({
+    en: 'Pick a name and a colour to say yes. {name} sees them, and can send you quests.',
+    nl: 'Kies een naam en een kleur om ja te zeggen. {name} ziet die, en kan je quests sturen.',
+  }),
   publicInvited: localized({ en: 'A quest from {name} for anyone', nl: 'Een quest van {name} voor iedereen' }),
   publicLead: localized({
     en: 'Pick a name and a colour to join. Only people you play with see them.',
@@ -56,9 +61,11 @@ type Props = {
   invite?: InvitePreview;
   /** The crew someone opened a link to. */
   crewInvite?: CrewInvitePreview;
+  /** The friend link someone opened. */
+  friendInvite?: FriendLinkPreview;
 };
 
-export function WelcomeCard({ invite, crewInvite }: Props) {
+export function WelcomeCard({ invite, crewInvite, friendInvite }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
@@ -136,9 +143,23 @@ export function WelcomeCard({ invite, crewInvite }: Props) {
           <p className="text-[15px] text-on-night-muted">{t(texts.crewSize).replace('{count}', String(crewInvite.memberCount))}</p>
         </div>
       )}
+      {friendInvite && (
+        <p className="mb-4 flex items-center gap-2 border-b border-night-line pb-4 font-semibold">
+          <Avatar name={friendInvite.from.name} colour={friendInvite.from.colour} emoji={friendInvite.from.emoji} className="size-9 text-xl" />
+          {t(texts.friendInvited).replace('{name}', friendInvite.from.name)}
+        </p>
+      )}
       <h2 className="title text-3xl">{t(texts.title)}</h2>
       <p className="mt-1">
-        {invite?.isPublic ? t(texts.publicLead) : invite ? t(texts.joinLead).replace('{name}', invite.maker.name) : crewInvite ? t(texts.crewLead) : t(texts.lead)}
+        {invite?.isPublic
+          ? t(texts.publicLead)
+          : invite
+            ? t(texts.joinLead).replace('{name}', invite.maker.name)
+            : crewInvite
+              ? t(texts.crewLead)
+              : friendInvite
+                ? t(texts.friendLead).replace('{name}', friendInvite.from.name)
+                : t(texts.lead)}
       </p>
       <TextField
         className="mt-4"

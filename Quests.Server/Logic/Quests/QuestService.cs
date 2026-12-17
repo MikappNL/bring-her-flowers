@@ -245,18 +245,8 @@ public sealed class QuestService
         _push.Add(QuestPush.Completed(maker.Tokens, maker.Language, completerName, quest));
     }
 
-    /// <summary>The push tokens of each person's phones that are still signed in, with their language.</summary>
-    private async Task<Dictionary<Guid, (Language Language, List<string> Tokens)>> PhonesAsync(List<Guid> userIds, CancellationToken ct)
-    {
-        var now = _time.GetUtcNow().UtcDateTime;
-        var sessions = await _db.Sessions.AsNoTracking()
-            .Where(s => userIds.Contains(s.UserId) && s.PushToken != null && s.ExpiresOn > now)
-            .Select(s => new { s.UserId, s.User!.Language, Token = s.PushToken! })
-            .ToListAsync(ct);
-        return sessions
-            .GroupBy(s => s.UserId)
-            .ToDictionary(g => g.Key, g => (g.First().Language, g.Select(s => s.Token).ToList()));
-    }
+    private Task<Dictionary<Guid, (Language Language, List<string> Tokens)>> PhonesAsync(List<Guid> userIds, CancellationToken ct) =>
+        PushDevices.PhonesAsync(_db, userIds, _time.GetUtcNow().UtcDateTime, ct);
 
     internal async Task<QuestResult> GetAsync(Guid questId, Guid userId, CancellationToken ct) =>
         await Project(_db.Quests.AsNoTracking().Where(q => q.Id == questId), userId).SingleAsync(ct);

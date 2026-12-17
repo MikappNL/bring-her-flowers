@@ -6,12 +6,13 @@ import { WelcomeCard } from './WelcomeCard';
 import { LocaleContext } from '../../i18n/locale';
 import { sessionKey } from '../../lib/session';
 import { meKey } from '../../hooks/useMe';
+import type { FriendLinkPreview } from '../../types/api';
 
-function renderCard(queryClient = new QueryClient()) {
+function renderCard(queryClient = new QueryClient(), friendInvite?: FriendLinkPreview) {
   render(
     <QueryClientProvider client={queryClient}>
       <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
-        <WelcomeCard />
+        <WelcomeCard friendInvite={friendInvite} />
       </LocaleContext>
     </QueryClientProvider>,
   );
@@ -22,6 +23,13 @@ describe('WelcomeCard', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  it('says who sent a friend link before asking for a name', () => {
+    renderCard(new QueryClient(), { from: { id: 'sam', name: 'Sam', colour: 'Teal', emoji: null } });
+
+    expect(screen.getByText('Sam wil vrienden worden')).toBeInTheDocument();
+    expect(screen.getByText(/Kies een naam en een kleur om ja te zeggen/)).toBeInTheDocument();
   });
 
   it('starts with the name, colour and language, and keeps the session', async () => {

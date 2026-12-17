@@ -24,15 +24,15 @@ public sealed class FirebasePushClient : IPushClient
         {
             Tokens = message.Tokens,
             Notification = new Notification { Title = message.Title, Body = message.Body },
-            Data = new Dictionary<string, string> { ["questId"] = message.QuestId.ToString() },
+            Data = message.Data,
             Android = new AndroidConfig
             {
                 Priority = Priority.High,
                 Notification = new AndroidNotification
                 {
                     ChannelId = Channel,
-                    // A second notification about the same quest replaces the first instead of piling up.
-                    Tag = message.QuestId.ToString(),
+                    // A second notification about the same thing replaces the first instead of piling up.
+                    Tag = message.Tag,
                 },
             },
         }, ct);
