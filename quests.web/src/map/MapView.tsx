@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -125,7 +125,13 @@ function FannedMarkers({ map, markers }: { map: MapLibreMap; markers: MapMarker[
       {markers
         .filter((marker) => !onPile.has(marker.id))
         .map((marker) => (
-          <MapMarkerPortal key={marker.id} map={map} marker={marker} offset={layout.offsets.get(marker.id)} />
+          <MapMarkerPortal
+            key={marker.id}
+            map={map}
+            marker={marker}
+            offset={layout.offsets.get(marker.id)}
+            turn={layout.turns.get(marker.id)}
+          />
         ))}
       {layout.piles.map(({ ids }) => {
         const piled = ids.map((id) => byId.get(id)!);
@@ -160,7 +166,9 @@ function FannedMarkers({ map, markers }: { map: MapLibreMap; markers: MapMarker[
   );
 }
 
-function MapMarkerPortal({ map, marker, offset }: { map: MapLibreMap; marker: MapMarker; offset?: [number, number] }) {
+type PortalProps = { map: MapLibreMap; marker: MapMarker; offset?: [number, number]; turn?: number };
+
+function MapMarkerPortal({ map, marker, offset, turn }: PortalProps) {
   const [element] = useState(() => document.createElement('div'));
   const instance = useRef<Marker | null>(null);
   const { lng, lat, anchor = 'bottom', fixed = false } = marker;
@@ -181,30 +189,12 @@ function MapMarkerPortal({ map, marker, offset }: { map: MapLibreMap; marker: Ma
     instance.current?.setOffset([dx, dy]);
   }, [map, element, lng, lat, anchor, dx, dy]);
 
+  // A pin in a fan reads its turn from here, so it points at the shared spot while its icon stays upright.
   return createPortal(
-    <>
-      {offset && <FanLine dx={dx} dy={dy} anchor={anchor} />}
+    <div className="contents" style={{ '--pin-turn': `${turn ?? 0}deg` } as CSSProperties}>
       {marker.content}
-    </>,
+    </div>,
     element,
-  );
-}
-
-/** A thin line from a fanned-out marker back to its own place, with a dot on that place. */
-function FanLine({ dx, dy, anchor }: { dx: number; dy: number; anchor: 'bottom' | 'center' }) {
-  const length = Math.hypot(dx, dy);
-  return (
-    <span
-      aria-hidden="true"
-      className="pointer-events-none absolute left-1/2 -z-10 h-0.5 origin-left bg-night"
-      style={{
-        top: anchor === 'bottom' ? '100%' : '50%',
-        width: length,
-        transform: `translateY(-50%) rotate(${Math.atan2(-dy, -dx)}rad)`,
-      }}
-    >
-      <span className="absolute top-1/2 -right-1 size-2 -translate-y-1/2 rounded-full border border-on-night bg-night" />
-    </span>
   );
 }
 

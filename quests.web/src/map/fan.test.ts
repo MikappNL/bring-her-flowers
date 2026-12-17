@@ -32,23 +32,34 @@ describe('fanOut', () => {
     expect(layout.piles).toEqual([]);
   });
 
-  it('opens two markers on the same spot as a fan above it, one to each side', () => {
+  it('puts two markers on the same spot side by side, each pointing at it', () => {
     const { layout, at } = shownAt(sameSpot(2));
-    expect(layout.offsets.size).toBe(2);
     expect(closest([...at.values()])).toBeGreaterThanOrEqual(fanRules.spacing - 0.01);
-    expect(at.get('q0')!.y).toBeLessThan(300);
     expect(at.get('q0')!.y).toBeCloseTo(at.get('q1')!.y);
     expect(at.get('q0')!.x + at.get('q1')!.x).toBeCloseTo(400);
+    expect([...layout.turns.values()].sort((x, y) => x - y)).toEqual([-90, 90]);
   });
 
-  it.each([3, 5, 8])('opens %i markers as a fan: an arc above the spot, every line meeting there', (count) => {
-    const { at } = shownAt(sameSpot(count));
+  it.each([3, 5, 8])('opens %i markers as a flower: a ring round the spot, every pin pointing at it', (count) => {
+    const { layout, at } = shownAt(sameSpot(count));
     const distances = [...at.values()].map((spot) => Math.hypot(spot.x - 200, spot.y - 300));
-    // One arc: every marker as far from the spot.
     for (const distance of distances) expect(distance).toBeCloseTo(distances[0]);
-    // Above the spot, at most a little under the horizon at the ends, never below it.
-    for (const spot of at.values()) expect(spot.y).toBeLessThan(300 + distances[0] * 0.2);
     expect(closest([...at.values()])).toBeGreaterThanOrEqual(fanRules.spacing - 0.01);
+    for (const [id, spot] of at) {
+      // A pin points down when not turned; turned clockwise by its turn, it points from its place to the spot.
+      const turn = (layout.turns.get(id)! * Math.PI) / 180;
+      const pointing = { x: -Math.sin(turn), y: Math.cos(turn) };
+      const toSpot = { x: (200 - spot.x) / distances[0], y: (300 - spot.y) / distances[0] };
+      expect(pointing.x).toBeCloseTo(toSpot.x);
+      expect(pointing.y).toBeCloseTo(toSpot.y);
+    }
+  });
+
+  it('puts one petal on top of an odd flower, pointing straight down', () => {
+    const { layout, at } = shownAt(sameSpot(3));
+    const top = [...at.entries()].sort(([, p], [, q]) => p.y - q.y)[0][0];
+    expect(at.get(top)!.x).toBeCloseTo(200);
+    expect(layout.turns.get(top)).toBeCloseTo(0);
   });
 
   it('groups markers by their middle, so pins that stand above their spot fan out by how they look', () => {
@@ -88,13 +99,15 @@ describe('fanOut', () => {
     expect(closest([...at.values()])).toBeGreaterThanOrEqual(fanRules.near);
   });
 
-  it('keeps a fixed marker on its spot and fans the others around it', () => {
-    const { layout, at } = shownAt([{ id: 'me', x: 200, y: 300, fixed: true }, ...sameSpot(3)]);
+  it('keeps a fixed marker on its spot, in the middle of the flower', () => {
+    const { layout } = shownAt([{ id: 'me', x: 200, y: 300, fixed: true }, ...sameSpot(3)]);
     expect(layout.offsets.has('me')).toBe(false);
-    for (const id of ['q0', 'q1', 'q2']) {
-      const spot = at.get(id)!;
-      expect(Math.hypot(spot.x - 200, spot.y - 300)).toBeGreaterThanOrEqual(fanRules.spacing - 0.01);
-    }
+    expect(layout.offsets.size).toBe(3);
+  });
+
+  it('never fans a single marker away from a fixed one', () => {
+    const { layout } = shownAt([{ id: 'me', x: 200, y: 300, fixed: true }, { id: 'q', x: 205, y: 300 }]);
+    expect(layout.offsets.size).toBe(0);
   });
 
   it('leaves two fixed markers alone', () => {

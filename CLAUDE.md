@@ -157,9 +157,9 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   address in `scripts/seo-pages.js`, which writes `privacy.html` after the build (the host rewrites `/privacy` to it);
   `public/sitemap.xml` lists the same pages and `seo-pages.test.js` keeps the two equal. A new public page gets an
   entry in both and a rewrite in `render.yaml`. One address per page: the language follows the device, so no hreflang.
-- Map pins are React content in MapLibre markers (`MapView`), so they stay real buttons. Pins that cover each other open as a fan: an
-  arc above their spot with a rib back to it (`map/fan.ts`, worked out again at every new zoom), clear of where you are
-  when that is among them; more than `fanRules.maxFan` become one tile with their count that zooms in on a tap, until the map
+- Map pins are React content in MapLibre markers (`MapView`), so they stay real buttons. Pins that cover each other open as a fan: a
+  ring round their spot like a flower, each drop turned to point at it (`--pin-turn`) with its icon upright
+  (`map/fan.ts`, worked out again at every new zoom); where you are never moves and is drawn on top; more than `fanRules.maxFan` become one tile with their count that zooms in on a tap, until the map
   cannot zoom further.
 
 ## Android app
