@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre-gl';
+import { Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useMapTheme } from '../hooks/useMapTheme';
 import { questMapStyle } from './mapStyle';
@@ -10,6 +10,7 @@ import { tappablePlaceLayers, tappedPlace, type TappedPlace } from './tappedPlac
 import { poiKinds, poiImageId, type PoiKind } from './poi';
 import { fanOut, type FanLayout } from './fan';
 import { MapPile } from './MapPile';
+import { spotRing, type Place } from '../lib/atSpot';
 import type { MapPalette } from './palette';
 
 // MapLibre finds its worker next to its own file, which Vite's bundling moves; this points it at Vite's copy.
@@ -37,13 +38,15 @@ type Props = {
   onReady?: (map: MapLibreMap) => void;
   /** A tap on the map itself (not on a pin): a place with an icon, or else the spot. */
   onTap?: (place: TappedPlace) => void;
+  /** An open quest that is ticked off at the spot: the map draws the circle round it. */
+  spot?: Place | null;
 };
 
 /**
  * The full-screen map. Markers are React content rendered into MapLibre's own marker elements, so a pin stays a real
  * button that the keyboard and screen readers reach.
  */
-export function MapView({ center, zoom, markers, label, onReady, onTap }: Props) {
+export function MapView({ center, zoom, markers, label, onReady, onTap, spot }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   // Markers that cover each other only change at a new zoom: panning moves them all alike.
@@ -96,6 +99,20 @@ export function MapView({ center, zoom, markers, label, onReady, onTap }: Props)
     map.setStyle(questMapStyle(mapThemes[theme]));
     shownTheme.current = theme;
   }, [map, theme]);
+
+  const spotLatitude = spot?.latitude;
+  const spotLongitude = spot?.longitude;
+  useEffect(() => {
+    if (!map) return;
+    const ring = spotLatitude === undefined || spotLongitude === undefined ? null : spotRing({ latitude: spotLatitude, longitude: spotLongitude });
+    const draw = () => (map.getSource('spot') as GeoJSONSource | undefined)?.setData(ring ?? { type: 'FeatureCollection', features: [] });
+    draw();
+    // A new theme brings a new style with an empty circle.
+    map.on('style.load', draw);
+    return () => {
+      map.off('style.load', draw);
+    };
+  }, [map, spotLatitude, spotLongitude]);
 
   return (
     // MapLibre's own CSS makes its container `position: relative`, so the container fills a wrapper instead.

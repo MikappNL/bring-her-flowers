@@ -32,7 +32,9 @@ public sealed record QuestResult(
     /// <summary>Anyone with the link may do it; <see cref="Completions"/> then holds only the crew and the person asking.</summary>
     bool IsPublic,
     /// <summary>How many did it on their own, strangers included.</summary>
-    int CompletionCount);
+    int CompletionCount,
+    /// <summary>Ticked off only near the pin, which the phone of whoever does it checks.</summary>
+    bool OnlyAtSpot);
 
 public sealed record CompletionResult(PersonResult Person, DateTime CompletedOn);
 

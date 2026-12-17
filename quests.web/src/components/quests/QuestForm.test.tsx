@@ -42,6 +42,7 @@ describe('QuestForm', () => {
       inviteeIds: [],
       everyoneCompletes: false,
       isPublic: false,
+      onlyAtSpot: false,
     });
     expect(onDone).toHaveBeenCalledWith(saved);
   });
@@ -130,5 +131,40 @@ describe('QuestForm', () => {
 
     const body = JSON.parse(fetch.mock.calls[0][1].body);
     expect(body).toMatchObject({ isPublic: true, everyoneCompletes: true, forWholeCrew: true, inviteeIds: [] });
+  });
+
+  it('lets the maker choose that it is ticked off at the spot, and change that later', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    const place = { latitude: 50.89, longitude: 6.02, address: null };
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm crews={[]} crewId={null} meId="me" place={place} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.type(screen.getByLabelText('What is the quest?'), 'Meet me at the fountain');
+    const spotSwitch = screen.getByRole('switch', { name: 'Only tick off at the spot' });
+    expect(spotSwitch).not.toBeChecked();
+    await userEvent.click(spotSwitch);
+    await userEvent.click(screen.getByRole('button', { name: 'Drop the quest' }));
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ onlyAtSpot: true });
+    unmount();
+
+    const quest = { id: 'q1', title: 'Meet me at the fountain', kind: 'Other', description: null, ...place, points: 25, crewId: 'c1', forWholeCrew: true, invitees: [], isPublic: false, onlyAtSpot: true };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+          <QuestForm quest={quest as never} crews={[]} crewId={null} meId="me" place={place} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('switch', { name: 'Only tick off at the spot' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const [url, init] = fetch.mock.calls[1];
+    expect(url).toMatch(/\/quests\/q1$/);
+    expect(JSON.parse(init.body)).toMatchObject({ onlyAtSpot: false });
   });
 });

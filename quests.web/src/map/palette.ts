@@ -24,6 +24,8 @@ const city = {
   // The map's own icons: a tile in the street's colour with the street names' ink.
   iconTile: '#dfe1ef',
   iconInk: '#2a2f55',
+  // The circle round a quest that is ticked off at the spot: the app's pink.
+  spotRing: '#ff5ca8',
 };
 
 export type MapPalette = typeof city;
@@ -49,6 +51,7 @@ const oldMap: MapPalette = {
   streetLabel: '#4a3a28',
   iconTile: '#f6eed8',
   iconInk: '#4a3a28',
+  spotRing: '#c2306f',
 };
 
 // Snow on stone, green valleys, dark pine woods and fjord water, with the northern lights in the big roads and
@@ -74,6 +77,8 @@ const north: MapPalette = {
   // Dark pine tiles with a snow-white drawing, like emblems on a northern map.
   iconTile: '#2f3d37',
   iconInk: '#f4f2eb',
+  // No pink in the North: the circle is drawn in the dark pine of the icon tiles.
+  spotRing: '#2f3d37',
 };
 
 export const mapThemes = { city, oldMap, north } satisfies Record<string, MapPalette>;

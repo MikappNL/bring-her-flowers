@@ -205,6 +205,9 @@ namespace Quests.Server.Data.Migrations
                     b.Property<Guid>("MakerId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("OnlyAtSpot")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Points")
                         .HasColumnType("integer");
 

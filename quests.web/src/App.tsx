@@ -81,6 +81,7 @@ const exampleQuest: Localized<Quest> = (() => {
     doneByMe: false,
     isPublic: false,
     completionCount: 0,
+    onlyAtSpot: false,
   } as const;
   return localized({
     en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
@@ -278,10 +279,24 @@ export function App() {
           />
         )}
         {!quest.isMine && !isDone(quest) && quest.id !== 'example' && (
-          <CompleteButton questId={quest.id} onCompleted={(done) => {
-            countQuestDone();
-            setCelebrating(done.points);
-          }} />
+          <CompleteButton
+            quest={quest}
+            onCompleted={(done) => {
+              countQuestDone();
+              setCelebrating(done.points);
+            }}
+            onTooFar={(fix) => {
+              // Shows them where they are now, next to the circle they have to get into.
+              find();
+              map?.fitBounds(
+                [
+                  [Math.min(fix.longitude, quest.longitude), Math.min(fix.latitude, quest.latitude)],
+                  [Math.max(fix.longitude, quest.longitude), Math.max(fix.latitude, quest.latitude)],
+                ],
+                { padding: { top: 120, bottom: 380, left: 64, right: 64 }, maxZoom: 16 },
+              );
+            }}
+          />
         )}
       </QuestCard>
     );
@@ -445,6 +460,7 @@ export function App() {
         center={[exampleQuest.en.longitude, exampleQuest.en.latitude]}
         zoom={15}
         markers={markers}
+        spot={selected?.onlyAtSpot && !isDone(selected) ? selected : null}
         onReady={setMap}
         onTap={(place) => {
           // While placing, any spot moves the pin. An open card closes first, so a tap beside it never starts a quest;

@@ -39,4 +39,14 @@ describe('QuestCard', () => {
 
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
+
+  it('says before anyone goes that it is ticked off at the spot', () => {
+    render(
+      <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
+        <QuestCard quest={{ ...quest, onlyAtSpot: true }} />
+      </LocaleContext>,
+    );
+
+    expect(screen.getByText('Afvinken op de plek zelf, binnen 150 m')).toBeInTheDocument();
+  });
 });

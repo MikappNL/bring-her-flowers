@@ -40,7 +40,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         body: [
           'No ad networks, no tracking and no analytics. Once, after three completed quests, the app shows a note about Mikapp, its maker; a link to mikapp.nl only says it came from Questpin, never who you are.',
           'No cookies: your device keeps a key that keeps you signed in, your choices for the map and the sound, and how many quests you completed until that note has shown.',
-          'We never receive where you are. If you allow it, your device uses your location to open the map where you are and show you on it; it stays on your device. A quest only has the place its maker chose.',
+          'We never receive where you are. If you allow it, your device uses your location to open the map where you are and show you on it; it stays on your device. A quest only has the place its maker chose. For a quest that is ticked off at the spot, your device compares your location with the pin; we still never receive it.',
         ],
       },
       {
@@ -85,7 +85,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         body: [
           'Geen advertentienetwerken, geen tracking en geen statistieken. Eén keer, na drie voltooide quests, toont de app een berichtje over Mikapp, de maker; een link naar mikapp.nl zegt alleen dat je van Questpin komt, nooit wie je bent.',
           'Geen cookies: je apparaat bewaart een sleutel die je ingelogd houdt, je keuzes voor de kaart en het geluid, en hoeveel quests je voltooide tot dat berichtje is getoond.',
-          'We krijgen nooit te zien waar je bent. Als je het toestaat, gebruikt je apparaat je locatie om de kaart te openen waar je bent en jou erop te tonen; die blijft op je apparaat. Een quest heeft alleen de plek die de maker koos.',
+          'We krijgen nooit te zien waar je bent. Als je het toestaat, gebruikt je apparaat je locatie om de kaart te openen waar je bent en jou erop te tonen; die blijft op je apparaat. Een quest heeft alleen de plek die de maker koos. Bij een quest die je op de plek afvinkt, vergelijkt je apparaat je locatie met de pin; ook dan krijgen wij hem niet.',
         ],
       },
       {

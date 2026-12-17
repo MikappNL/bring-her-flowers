@@ -126,7 +126,11 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   (`AwardedPoints`). A quest can instead be for everyone on their own (`Quest.EveryoneCompletes`, fixed once made, off
   for every quest from before): each who sees it completes it once (`QuestCompletion`, unique per person) and earns
   its points, `CompletedById` stays empty, and reopening takes back what each earned. Done for the person looking is
-  `lib/questDone.ts`. A **public quest** (`Quest.IsPublic`, fixed once made) hangs behind a QR code on a poster
+  `lib/questDone.ts`. A maker can make a quest **for the spot** (`Quest.OnlyAtSpot`, also later, off by default): it is
+  ticked off only within 150 m of the pin, which the phone checks with one fresh fix at that moment (`lib/atSpot.ts`, the
+  circle on the map from `MapView`'s `spot`). The location never goes to the API, so the privacy page and Play's Data
+  safety keep saying we never receive it; the API cannot check it either, and that is accepted: it is not an anti-cheat
+  promise. A **public quest** (`Quest.IsPublic`, fixed once made) hangs behind a QR code on a poster
   (`lib/poster.ts`, drawn on a canvas in the app's colours): it is for the whole crew and everyone does it on their
   own. Whoever opens its link becomes an invitee of that quest only, never of the crew (`InviteService.JoinAsync`), and
   earns points without a place on the crew's leaderboard. Strangers never see each other: `Completions` then holds only
