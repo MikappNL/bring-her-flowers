@@ -19,6 +19,7 @@ import { isDone } from './lib/questDone';
 import { WelcomeCard } from './components/account/WelcomeCard';
 import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
+import { RemovedBar } from './components/quests/RemovedBar';
 import { QuestComplete } from './components/quests/QuestComplete';
 import { PlacePicker } from './components/quests/PlacePicker';
 import { QuestCard } from './components/quests/QuestCard';
@@ -33,6 +34,7 @@ import { savePushToken, updateMe } from './api/me';
 import { startPush } from './native/push';
 import { useMyLocation } from './hooks/useMyLocation';
 import { questsKey, useQuests } from './hooks/useQuests';
+import { useQuestRemoval } from './hooks/useQuestRemoval';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
 import { inviteLink } from './lib/invite';
 import { sessionKey } from './lib/session';
@@ -118,7 +120,9 @@ export function App() {
     setSavedCrew(id);
   }
 
-  const ownQuests = inShownCrew(quests.data ?? [], crewId, crews.data ?? []);
+  const removal = useQuestRemoval();
+  // A quest waiting for its undo window to end is already gone for the maker.
+  const ownQuests = inShownCrew(quests.data ?? [], crewId, crews.data ?? []).filter((quest) => quest.id !== removal.pending);
   const doneCount = ownQuests.filter(isDone).length;
   const hideCompleted = me.data?.hideCompleted ?? false;
   // A done quest someone just picked stays, so ticking one off never makes its card vanish under the finger.
@@ -245,7 +249,10 @@ export function App() {
             quest={quest}
             crewName={crews.data?.find((crew) => crew.id === quest.crewId)?.name ?? null}
             onEdit={() => setMode({ kind: 'form', quest, place: { latitude: quest.latitude, longitude: quest.longitude, address: quest.address } })}
-            onRemoved={() => setSelectedId(null)}
+            onRemove={() => {
+              setSelectedId(null);
+              removal.start(quest.id);
+            }}
           />
         )}
         {!quest.isMine && !isDone(quest) && quest.id !== 'example' && (
@@ -326,6 +333,19 @@ export function App() {
   else if (me.data && mode.kind === 'browse')
     bottom = (
       <div className="flex w-full max-w-sm flex-col gap-3">
+        {(removal.pending || removal.failed) && (
+          <RemovedBar
+            failed={removal.failed}
+            onUndo={() => {
+              const id = removal.pending;
+              removal.undo();
+              setSelectedId(id);
+            }}
+            onDismiss={removal.dismiss}
+            onHold={removal.hold}
+            onRelease={removal.release}
+          />
+        )}
         {selected && <div className="md:hidden">{card(selected)}</div>}
         {/* An open quest of someone else has its own main button, "Done it!"; one pink button at a time. */}
         {!(selected && !selected.isMine && !isDone(selected) && selected.id !== 'example') && (

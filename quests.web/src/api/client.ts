@@ -33,6 +33,8 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    // A removal can be sent as the page closes (its undo window ends then); keepalive lets it arrive anyway.
+    keepalive: method === 'DELETE',
   });
 
   // A session the API no longer knows cannot come back; forget it, so the app starts fresh.
