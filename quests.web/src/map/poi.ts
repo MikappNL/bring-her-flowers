@@ -54,7 +54,7 @@ export function poiKindOf(poiClass: string, subclass: string): PoiKind | null {
  * ones MapLibre still holds under the same name.
  */
 export function poiImageId(kind: PoiKind, palette: MapPalette): string {
-  return ['poi', kind, palette.streetLabel.slice(1), palette.street.slice(1)].join('-');
+  return ['poi', kind, palette.iconInk.slice(1), palette.iconTile.slice(1)].join('-');
 }
 
 /** The icon for a place, by the same rules as `poiKindOf`, and an empty name for anything not shown. */

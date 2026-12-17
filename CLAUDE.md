@@ -35,7 +35,8 @@ Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L
 - Colours only as tokens in `src/index.css` (the default Tailwind palette is off); a token used for text gets a pair
   in `theme.contrast.test.ts`. The map's colours live in `src/map/palette.ts`, because MapLibre paints them itself;
   `mapStyle.test.ts` refuses any colour that is not in the palette.
-  Each map theme (`mapThemes`: the city map and "Old map", our own parchment look) is a palette with the same keys;
+  Each map theme (`mapThemes`: the city map, "Old map", our own parchment look, and "North", our own snowy look with
+  dark icon tiles) is a palette with the same keys, the colours of the icon tiles included;
   the choice stays on the device (`lib/mapTheme.ts`) and switches under the profile.
 - One accent, pink: the main action, what is new, the maker's letter. Cards are night blue with straight corners and
   a pink line on top. One font, Saira (self-hosted, with a width axis): narrow and heavy for titles (`title`), normal

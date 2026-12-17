@@ -21,6 +21,9 @@ const city = {
   label: '#ffffff',
   labelHalo: '#1f2442',
   streetLabel: '#2a2f55',
+  // The map's own icons: a tile in the street's colour with the street names' ink.
+  iconTile: '#dfe1ef',
+  iconInk: '#2a2f55',
 };
 
 export type MapPalette = typeof city;
@@ -44,8 +47,34 @@ const oldMap: MapPalette = {
   label: '#3b2a1a',
   labelHalo: '#f3e8cc',
   streetLabel: '#4a3a28',
+  iconTile: '#f6eed8',
+  iconInk: '#4a3a28',
 };
 
-export const mapThemes = { city, oldMap } satisfies Record<string, MapPalette>;
+// Snow, mist and slate: a cold northern map, light like fresh snow so pins and names stay easy to read. Our own colours.
+const north: MapPalette = {
+  land: '#dde4e8',
+  farmland: '#e9eef1',
+  building: '#aab7c0',
+  street: '#f8fafb',
+  road: '#ffffff',
+  motorway: '#c2d4de',
+  casing: '#8696a0',
+  rail: '#5f6d76',
+  water: '#58798a',
+  waterLabel: '#e8f1f4',
+  park: '#c3ccc8',
+  wood: '#93a5a1',
+  sand: '#e3dfd5',
+  boundary: '#4a5862',
+  label: '#24303a',
+  labelHalo: '#f8fafb',
+  streetLabel: '#33424b',
+  // Dark slate tiles with a frost drawing, like emblems on a northern map.
+  iconTile: '#33424b',
+  iconInk: '#eef3f5',
+};
+
+export const mapThemes = { city, oldMap, north } satisfies Record<string, MapPalette>;
 
 export type MapTheme = keyof typeof mapThemes;

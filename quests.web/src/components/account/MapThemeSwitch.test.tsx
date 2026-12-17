@@ -20,4 +20,15 @@ describe('MapThemeSwitch', () => {
     expect(screen.getByRole('button', { name: 'Old map' })).toHaveAttribute('aria-pressed', 'true');
     expect(storedMapTheme()).toBe('oldMap');
   });
+
+  it('offers the snowy north', async () => {
+    render(
+      <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
+        <MapThemeSwitch />
+      </LocaleContext>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Noorden' }));
+    expect(storedMapTheme()).toBe('north');
+  });
 });
