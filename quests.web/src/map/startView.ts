@@ -9,11 +9,12 @@ export type StartView =
   | { kind: 'stay' };
 
 /**
- * Where the map opens: where someone is, since a quest is usually something nearby; without that, all of their
- * quests at once. Null while the device is still looking, so the map moves once instead of twice.
+ * Where the map opens: where someone is, since a quest is usually something nearby; while the device still looks,
+ * the last place it found; without either, all of their quests at once. Null while the device is still looking and
+ * knows no last place, so the map moves once instead of twice.
  */
-export function startView({ location, quests }: { location: Location; quests: Place[] }): StartView | null {
-  if (location === 'finding') return null;
+export function startView({ location, lastPlace, quests }: { location: Location; lastPlace: Place | null; quests: Place[] }): StartView | null {
+  if (location === 'finding') return lastPlace && { kind: 'here', center: [lastPlace.longitude, lastPlace.latitude] };
   if (location !== 'unknown') return { kind: 'here', center: [location.longitude, location.latitude] };
   if (quests.length === 0) return { kind: 'stay' };
 

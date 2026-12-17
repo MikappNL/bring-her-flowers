@@ -30,7 +30,8 @@ texts are English first, Dutch second, like everything people read.
   profile turns it off on that device.
 - **The API** allows the app's origin `https://localhost` (`CORS__1` in `render.yaml`).
 - **Location** is asked by the web view when the map wants it (`ACCESS_FINE_LOCATION` in the manifest) and stays on the
-  phone, as on the website. A quest that is ticked off at the spot is checked on the phone too (`lib/atSpot.ts`), so the
+  phone, as on the website. The last place found is kept on the phone too, to about 100 m (`lib/lastPlace.ts`), so the
+  map opens there at once next time; signing out forgets it. A quest that is ticked off at the spot is checked on the phone too (`lib/atSpot.ts`), so the
   phone's own location never reaches us. The one place we do keep is a home someone chooses to share (see Data safety).
 
 ## Accounts

@@ -5,6 +5,7 @@ import { confirmAddress, deleteMe, sendAddressCode, signOut, updateMe } from '..
 import { meKey } from '../../hooks/useMe';
 import { localized, useText } from '../../i18n/locale';
 import { removeHome } from '../../lib/home';
+import { forgetLastPlace } from '../../lib/lastPlace';
 import { clearSessionKey } from '../../lib/session';
 import type { Me } from '../../types/api';
 import { Button } from '../ui/Button';
@@ -69,6 +70,7 @@ export function AccountSection({ me }: { me: Me }) {
 
   function leave() {
     clearSessionKey();
+    forgetLastPlace();
     // A fresh start of the app, so nothing of this account stays in memory.
     location.assign('/');
   }
