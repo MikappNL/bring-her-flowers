@@ -21,9 +21,9 @@ const texts = {
 };
 
 /** A quest's or a crew's link: the phone's share sheet where there is one, else a copy to paste in a chat. */
-type Props = { kind: 'quest' | 'crew'; title: string; code: string };
+type Props = { kind: 'quest' | 'crew'; title: string; code: string; variant?: 'primary' | 'quiet'; label?: string };
 
-export function ShareButton({ kind, title, code }: Props) {
+export function ShareButton({ kind, title, code, variant = 'quiet', label }: Props) {
   const t = useText();
   const [copied, setCopied] = useState(false);
 
@@ -40,9 +40,9 @@ export function ShareButton({ kind, title, code }: Props) {
 
   return (
     <>
-      <Button variant="quiet" className="inline-flex items-center gap-1.5" onClick={share}>
-        <Share2 size={16} aria-hidden="true" />
-        {t(texts.share)}
+      <Button variant={variant} className="inline-flex items-center justify-center gap-1.5" onClick={share}>
+        <Share2 size={variant === 'primary' ? 20 : 16} aria-hidden="true" />
+        {label ?? t(texts.share)}
       </Button>
       <p aria-live="polite" className="basis-full px-2 text-[15px] text-on-night-muted empty:hidden">
         {copied ? t(kind === 'quest' ? texts.questCopied : texts.crewCopied) : ''}

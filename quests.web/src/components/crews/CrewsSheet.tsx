@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown } from 'lucide-react';
+import { ChevronRight, Plus, X } from 'lucide-react';
 import { createCrew, removeFromCrew, renameCrew } from '../../api/crews';
 import { crewsKey, useCrews } from '../../hooks/useCrews';
 import { questsKey } from '../../hooks/useQuests';
@@ -17,9 +17,10 @@ import { TextField } from '../ui/TextField';
 
 const texts = {
   title: localized({ en: 'Crews', nl: 'Crews' }),
+  allCrews: localized({ en: 'All crews', nl: 'Alle crews' }),
   lead: localized({
-    en: 'A crew is a group that sends each other quests: family, friends, work. Share its link to bring people in.',
-    nl: 'Een crew is een groep die elkaar quests stuurt: familie, vrienden, werk. Deel de link om mensen erbij te halen.',
+    en: 'A crew is a group that sends each other quests: family, friends, work.',
+    nl: 'Een crew is een groep die elkaar quests stuurt: familie, vrienden, werk.',
   }),
   none: localized({
     en: 'You are in no crew yet. Make one, or make a quest and share it.',
@@ -27,7 +28,10 @@ const texts = {
   }),
   members: localized({ en: '{count} people', nl: '{count} mensen' }),
   member: localized({ en: '1 person', nl: '1 persoon' }),
+  youLead: localized({ en: 'you are captain', nl: 'jij bent kapitein' }),
   captain: localized({ en: 'Captain', nl: 'Kapitein' }),
+  share: localized({ en: 'Share the link', nl: 'Deel de link' }),
+  shareHint: localized({ en: 'Whoever opens it joins this crew.', nl: 'Wie hem opent, komt in deze crew.' }),
   board: localized({ en: 'Leaderboard', nl: 'Ranglijst' }),
   points: localized({ en: '{points} pts', nl: '{points} ptn' }),
   place: localized({ en: 'Place {place}', nl: 'Plek {place}' }),
@@ -36,7 +40,7 @@ const texts = {
   name: localized({ en: 'Name of the crew', nl: 'Naam van de crew' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
   cancel: localized({ en: 'Cancel', nl: 'Annuleren' }),
-  remove: localized({ en: 'Remove', nl: 'Weghalen' }),
+  remove: localized({ en: 'Remove {name}', nl: 'Haal {name} weg' }),
   sureRemove: localized({ en: 'Yes, remove {name}', nl: 'Ja, haal {name} weg' }),
   leave: localized({ en: 'Leave this crew', nl: 'Deze crew verlaten' }),
   sureLeave: localized({ en: 'Yes, leave {crew}', nl: 'Ja, verlaat {crew}' }),
@@ -48,7 +52,11 @@ const texts = {
     en: 'Your quests in this crew go with you. Points you earned stay yours.',
     nl: 'Je quests in deze crew gaan mee. Punten die je verdiende, blijven van jou.',
   }),
-  newTitle: localized({ en: 'New crew', nl: 'Nieuwe crew' }),
+  lastOne: localized({
+    en: 'You are the last one in {crew}: the crew and its quests go. Points you earned stay yours.',
+    nl: 'Je bent de laatste in {crew}: de crew en de quests erin verdwijnen. Punten die je verdiende, blijven van jou.',
+  }),
+  newCrew: localized({ en: 'New crew', nl: 'Nieuwe crew' }),
   newPlaceholder: localized({ en: 'Family', nl: 'Familie' }),
   make: localized({ en: 'Make the crew', nl: 'Maak de crew' }),
 };
@@ -56,22 +64,90 @@ const texts = {
 type Props = {
   meId: string;
   meName: string;
-  /** The crew the map shows opens first. */
+  /** The crew the map shows opens at once; without one, the overview of every crew. */
   openCrewId: string | null;
   onClose: () => void;
 };
 
-/** Every crew someone is in, what they can do with it, and a new one at the bottom. */
+/** Every crew someone is in as a card of its own; a tap opens that crew's page with its link, leaderboard and actions. */
 export function CrewsSheet({ meId, meName, openCrewId, onClose }: Props) {
   const t = useText();
-  const queryClient = useQueryClient();
   const crews = useCrews();
+  const [openId, setOpenId] = useState(openCrewId);
+  const open = crews.data?.find((crew) => crew.id === openId);
+
+  if (open) {
+    return (
+      <Sheet title={open.name} onClose={onClose} back={{ label: t(texts.allCrews), onBack: () => setOpenId(null) }}>
+        <CrewPage crew={open} meId={meId} onLeft={() => setOpenId(null)} />
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet title={t(texts.title)} onClose={onClose}>
+      <p className="text-[15px] text-on-night-muted">{t(texts.lead)}</p>
+      {crews.data?.length === 0 && <p className="mt-4">{t(texts.none)}</p>}
+      <ul className="mt-4 flex flex-col gap-3">
+        {crews.data?.map((crew) => (
+          <li key={crew.id}>
+            <CrewCard crew={crew} onOpen={() => setOpenId(crew.id)} />
+          </li>
+        ))}
+      </ul>
+      <FormError error={crews.error} />
+      <div className="mt-4 flex flex-col">
+        <InviteSomeone meName={meName} />
+        <NewCrew />
+      </div>
+    </Sheet>
+  );
+}
+
+const shownFaces = 5;
+
+function CrewCard({ crew, onOpen }: { crew: Crew; onOpen: () => void }) {
+  const t = useText();
+  const count = crew.members.length === 1 ? t(texts.member) : t(texts.members).replace('{count}', String(crew.members.length));
+  const more = crew.members.length - shownFaces;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full cursor-pointer items-center gap-3 bg-night-raised p-4 text-left hover:bg-night-line/60"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-2">
+        <span className="title text-2xl break-words">{crew.name}</span>
+        <span className="flex items-center gap-3">
+          <span className="flex -space-x-1.5" aria-hidden="true">
+            {crew.members.slice(0, shownFaces).map((member) => (
+              <Avatar key={member.id} name={member.name} colour={member.colour} emoji={member.emoji} className="size-8 text-lg ring-2 ring-night-raised" />
+            ))}
+          </span>
+          <span className="text-[15px] text-on-night-muted">
+            {more > 0 && `+${more} · `}
+            {count}
+            {crew.isCaptain && ` · ${t(texts.youLead)}`}
+          </span>
+        </span>
+      </span>
+      <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-on-night-muted" />
+    </button>
+  );
+}
+
+function NewCrew() {
+  const t = useText();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
 
   const create = useMutation({
     mutationFn: createCrew,
     onSuccess: async () => {
       setName('');
+      setOpen(false);
       await queryClient.invalidateQueries({ queryKey: crewsKey });
     },
   });
@@ -81,35 +157,36 @@ export function CrewsSheet({ meId, meName, openCrewId, onClose }: Props) {
     create.mutate(name);
   }
 
+  if (!open) {
+    return (
+      <Button variant="quiet" className="-ml-2 inline-flex items-center gap-2 self-start" onClick={() => setOpen(true)}>
+        <Plus size={18} aria-hidden="true" />
+        {t(texts.newCrew)}
+      </Button>
+    );
+  }
+
   return (
-    <Sheet title={t(texts.title)} onClose={onClose}>
-      <p className="text-[15px] text-on-night-muted">{t(texts.lead)}</p>
-      <InviteSomeone meName={meName} />
-      {crews.data?.length === 0 && <p className="mt-3">{t(texts.none)}</p>}
-      <div className="mt-4 flex flex-col">
-        {crews.data?.map((crew, index) => (
-          <CrewDetails key={crew.id} crew={crew} meId={meId} open={crew.id === openCrewId || (openCrewId === null && index === 0)} />
-        ))}
-      </div>
-      <FormError error={crews.error} />
-      <form onSubmit={submit} className="mt-6 flex flex-col gap-3 border-t border-night-line pt-4">
-        <h3 className="title text-xl">{t(texts.newTitle)}</h3>
-        <TextField label={t(texts.name)} placeholder={t(texts.newPlaceholder)} value={name} onChange={(event) => setName(event.target.value)} maxLength={30} required />
-        <FormError error={create.error} />
-        <Button type="submit" disabled={create.isPending}>
-          {t(texts.make)}
-        </Button>
-      </form>
-    </Sheet>
+    <form onSubmit={submit} className="mt-2 flex flex-col gap-3">
+      <TextField label={t(texts.name)} placeholder={t(texts.newPlaceholder)} value={name} onChange={(event) => setName(event.target.value)} maxLength={30} required autoFocus />
+      <FormError error={create.error} />
+      <Button type="submit" disabled={create.isPending}>
+        {t(texts.make)}
+      </Button>
+      <Button variant="quiet" onClick={() => setOpen(false)}>
+        {t(texts.cancel)}
+      </Button>
+    </form>
   );
 }
 
-function CrewDetails({ crew, meId, open }: { crew: Crew; meId: string; open: boolean }) {
+function CrewPage({ crew, meId, onLeft }: { crew: Crew; meId: string; onLeft: () => void }) {
   const t = useText();
   const queryClient = useQueryClient();
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState(crew.name);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const alone = crew.members.length === 1;
 
   async function refresh() {
     await Promise.all([
@@ -128,55 +205,31 @@ function CrewDetails({ crew, meId, open }: { crew: Crew; meId: string; open: boo
 
   const remove = useMutation({
     mutationFn: (memberId: string) => removeFromCrew(crew.id, memberId),
-    onSuccess: async () => {
+    onSuccess: async (_, memberId) => {
       setConfirming(null);
+      if (memberId === meId) onLeft();
       await refresh();
     },
   });
 
   return (
-    <details open={open} className="group border-b border-night-line">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden">
-        <span className="title min-w-0 text-2xl break-words">{crew.name}</span>
-        <span className="flex shrink-0 items-center gap-1 text-[15px] text-on-night-muted">
-          {crew.members.length === 1 ? t(texts.member) : t(texts.members).replace('{count}', String(crew.members.length))}
-          <ChevronDown size={18} aria-hidden="true" className="group-open:rotate-180" />
-        </span>
-      </summary>
-      <div className="pb-4">
-        {renaming ? (
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              rename.mutate(newName);
-            }}
-          >
-            <TextField label={t(texts.name)} value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={30} required />
-            <FormError error={rename.error} />
-            <div className="-ml-2 flex gap-2">
-              <Button variant="quiet" type="submit" disabled={rename.isPending}>
-                {t(texts.save)}
-              </Button>
-              <Button variant="quiet" onClick={() => setRenaming(false)}>
-                {t(texts.cancel)}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <div className="-ml-2 flex flex-wrap gap-x-2">
-            <ShareButton kind="crew" title={crew.name} code={crew.joinCode} />
-            {crew.isCaptain && (
-              <Button variant="quiet" onClick={() => setRenaming(true)}>
-                {t(texts.rename)}
-              </Button>
-            )}
-          </div>
-        )}
-        <h4 className="mt-3 text-[15px] text-on-night-muted">{t(texts.board)}</h4>
-        <ol className="mt-1 flex flex-col">
+    <div className="flex flex-col">
+      <p className="-mt-2 text-[15px] text-on-night-muted">
+        {alone ? t(texts.member) : t(texts.members).replace('{count}', String(crew.members.length))}
+      </p>
+
+      <div className="mt-4 flex flex-col">
+        <ShareButton kind="crew" title={crew.name} code={crew.joinCode} variant="primary" label={t(texts.share)} />
+        <p className="mt-1 text-[15px] text-on-night-muted">{t(texts.shareHint)}</p>
+      </div>
+
+      <section className="mt-6 bg-night-raised p-4">
+        <h3 id={`board-${crew.id}`} className="title text-xl">
+          {t(texts.board)}
+        </h3>
+        <ol aria-labelledby={`board-${crew.id}`} className="mt-2 flex flex-col gap-1">
           {standings(crew.members).map((member) => (
-            <li key={member.id} className="flex flex-wrap items-center gap-3 py-1.5">
+            <li key={member.id} className="flex flex-wrap items-center gap-3 py-1">
               <span className={`title w-6 shrink-0 text-center text-xl tabular-nums ${member.place === 1 ? 'text-accent' : 'text-on-night-muted'}`}>
                 {member.place !== null && (
                   <>
@@ -189,15 +242,21 @@ function CrewDetails({ crew, meId, open }: { crew: Crew; meId: string; open: boo
               <span className="min-w-0 flex-1 break-words">
                 {member.name} {member.id === meId && <span className="text-on-night-muted">{t(texts.you)}</span>}
                 {member.isCaptain && <span className="block text-[15px] text-on-night-muted">{t(texts.captain)}</span>}
-                {crew.isCaptain && member.id !== meId && confirming !== member.id && (
-                  <Button variant="quiet" className="-ml-2 block min-h-11 text-[15px]" onClick={() => setConfirming(member.id)}>
-                    {t(texts.remove)}
-                  </Button>
-                )}
               </span>
               <span className="font-semibold tabular-nums">{t(texts.points).replace('{points}', String(member.points))}</span>
+              {crew.isCaptain && member.id !== meId && (
+                <button
+                  type="button"
+                  onClick={() => setConfirming(confirming === member.id ? null : member.id)}
+                  aria-label={t(texts.remove).replace('{name}', member.name)}
+                  aria-expanded={confirming === member.id}
+                  className="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center text-on-night-muted hover:text-on-night"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              )}
               {confirming === member.id && member.id !== meId && (
-                <div className="basis-full">
+                <div className="basis-full pl-9">
                   <p className="text-[15px] text-on-night-muted">{t(texts.goesWith).replace('{name}', member.name)}</p>
                   <Button variant="quiet" className="-ml-2" onClick={() => remove.mutate(member.id)} disabled={remove.isPending}>
                     {t(texts.sureRemove).replace('{name}', member.name)}
@@ -207,20 +266,49 @@ function CrewDetails({ crew, meId, open }: { crew: Crew; meId: string; open: boo
             </li>
           ))}
         </ol>
-        <FormError error={remove.error} />
+      </section>
+      <FormError error={remove.error} />
+
+      <div className="mt-6 flex flex-col">
+        {renaming ? (
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              rename.mutate(newName);
+            }}
+          >
+            <TextField label={t(texts.name)} value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={30} required autoFocus />
+            <FormError error={rename.error} />
+            <div className="-ml-2 flex gap-2">
+              <Button variant="quiet" type="submit" disabled={rename.isPending}>
+                {t(texts.save)}
+              </Button>
+              <Button variant="quiet" onClick={() => setRenaming(false)}>
+                {t(texts.cancel)}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          crew.isCaptain && (
+            <Button variant="quiet" className="-ml-2 self-start" onClick={() => setRenaming(true)}>
+              {t(texts.rename)}
+            </Button>
+          )
+        )}
         {confirming === meId ? (
           <div role="alert" className="mt-2">
-            <p className="text-[15px]">{t(texts.goesWithYou)}</p>
+            <p className="text-[15px]">{alone ? t(texts.lastOne).replace('{crew}', crew.name) : t(texts.goesWithYou)}</p>
             <Button variant="quiet" className="-ml-2" onClick={() => remove.mutate(meId)} disabled={remove.isPending}>
               {t(texts.sureLeave).replace('{crew}', crew.name)}
             </Button>
           </div>
         ) : (
-          <Button variant="quiet" className="mt-2 -ml-2" onClick={() => setConfirming(meId)}>
+          <Button variant="quiet" className="-ml-2 self-start" onClick={() => setConfirming(meId)}>
             {t(texts.leave)}
           </Button>
         )}
       </div>
-    </details>
+    </div>
   );
 }
