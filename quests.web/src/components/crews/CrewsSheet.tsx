@@ -1,16 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Plus, X } from 'lucide-react';
-import { createCrew, removeFromCrew, renameCrew } from '../../api/crews';
+import { ChevronRight, MapPin, Plus, X } from 'lucide-react';
+import { createCrew, removeFromCrew, removeHangout, renameCrew } from '../../api/crews';
 import { crewsKey, useCrews } from '../../hooks/useCrews';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
 import { standings } from '../../lib/leaderboard';
 import type { Crew } from '../../types/api';
 import { crewLines } from '../../lib/crewLook';
+import { hangoutTier, nextHangoutTier } from '../../lib/hangout';
 import { Avatar } from '../account/Avatar';
 import { CrewLookPicker } from './CrewLookPicker';
 import { CrewMark } from './CrewMark';
+import { HangoutIcon } from './HangoutIcon';
 import { ShareButton } from '../quests/ShareButton';
 import { InviteSomeone } from './InviteSomeone';
 import { Button } from '../ui/Button';
@@ -41,6 +43,16 @@ const texts = {
   you: localized({ en: '(you)', nl: '(jij)' }),
   rename: localized({ en: 'Rename', nl: 'Naam wijzigen' }),
   look: localized({ en: 'Colour and emblem', nl: 'Kleur en embleem' }),
+  hangout: localized({ en: 'Hangout', nl: 'Hangout' }),
+  placeHangout: localized({ en: 'Put a hangout on the map', nl: 'Zet een hangout op de kaart' }),
+  hangoutHint: localized({
+    en: 'A place only your crew sees. It grows with the crew, from a camp to a penthouse.',
+    nl: 'Een plek die alleen je crew ziet. Hij groeit mee met de crew, van kamp tot penthouse.',
+  }),
+  grows: localized({ en: 'At {count} people it becomes a {tier}.', nl: 'Bij {count} mensen wordt het een {tier}.' }),
+  top: localized({ en: 'The biggest there is.', nl: 'Groter wordt hij niet.' }),
+  move: localized({ en: 'Move', nl: 'Verplaatsen' }),
+  takeAway: localized({ en: 'Take away', nl: 'Weghalen' }),
   name: localized({ en: 'Name of the crew', nl: 'Naam van de crew' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
   cancel: localized({ en: 'Cancel', nl: 'Annuleren' }),
@@ -71,10 +83,12 @@ type Props = {
   /** The crew the map shows opens at once; without one, the overview of every crew. */
   openCrewId: string | null;
   onClose: () => void;
+  /** The captain chooses the hangout's place on the map, so the sheet makes way for it. */
+  onPlaceHangout: (crewId: string) => void;
 };
 
 /** Every crew someone is in as a card of its own; a tap opens that crew's page with its link, leaderboard and actions. */
-export function CrewsSheet({ meId, meName, openCrewId, onClose }: Props) {
+export function CrewsSheet({ meId, meName, openCrewId, onClose, onPlaceHangout }: Props) {
   const t = useText();
   const crews = useCrews();
   const [openId, setOpenId] = useState(openCrewId);
@@ -83,7 +97,7 @@ export function CrewsSheet({ meId, meName, openCrewId, onClose }: Props) {
   if (open) {
     return (
       <Sheet title={open.name} onClose={onClose} back={{ label: t(texts.allCrews), onBack: () => setOpenId(null) }}>
-        <CrewPage crew={open} meId={meId} onLeft={() => setOpenId(null)} />
+        <CrewPage crew={open} meId={meId} onLeft={() => setOpenId(null)} onPlaceHangout={() => onPlaceHangout(open.id)} />
       </Sheet>
     );
   }
@@ -187,7 +201,7 @@ function NewCrew() {
   );
 }
 
-function CrewPage({ crew, meId, onLeft }: { crew: Crew; meId: string; onLeft: () => void }) {
+function CrewPage({ crew, meId, onLeft, onPlaceHangout }: { crew: Crew; meId: string; onLeft: () => void; onPlaceHangout: () => void }) {
   const t = useText();
   const queryClient = useQueryClient();
   const [renaming, setRenaming] = useState(false);
@@ -278,6 +292,8 @@ function CrewPage({ crew, meId, onLeft }: { crew: Crew; meId: string; onLeft: ()
       </section>
       <FormError error={remove.error} />
 
+      <Hangout crew={crew} onPlace={onPlaceHangout} onRefresh={refresh} />
+
       <div className="mt-6 flex flex-col">
         {renaming ? (
           <form
@@ -326,5 +342,57 @@ function CrewPage({ crew, meId, onLeft }: { crew: Crew; meId: string; onLeft: ()
         )}
       </div>
     </div>
+  );
+}
+
+function Hangout({ crew, onPlace, onRefresh }: { crew: Crew; onPlace: () => void; onRefresh: () => Promise<void> }) {
+  const t = useText();
+  const tier = hangoutTier(crew.members.length);
+  const next = nextHangoutTier(crew.members.length);
+
+  const takeAway = useMutation({
+    mutationFn: () => removeHangout(crew.id),
+    onSuccess: onRefresh,
+  });
+
+  if (!crew.hangout) {
+    if (!crew.isCaptain) return null;
+    return (
+      <div className="mt-4">
+        <Button variant="quiet" className="-ml-2 inline-flex items-center gap-2" onClick={onPlace}>
+          <MapPin size={18} aria-hidden="true" />
+          {t(texts.placeHangout)}
+        </Button>
+        <p className="text-[15px] text-on-night-muted">{t(texts.hangoutHint)}</p>
+      </div>
+    );
+  }
+
+  return (
+    <section className="mt-4 bg-night-raised p-4">
+      <h3 className="title text-xl">{t(texts.hangout)}</h3>
+      <div className="mt-2 flex items-center gap-3">
+        <span className={`grid size-12 shrink-0 place-items-center border-t-4 bg-night ${crewLines[crew.colour]}`}>
+          <HangoutIcon tier={tier.id} colour={crew.colour} size={38} />
+        </span>
+        <span className="flex flex-col">
+          <span className="font-semibold">{t(tier.name)}</span>
+          <span className="text-[15px] text-on-night-muted">
+            {next ? t(texts.grows).replace('{count}', String(next.from)).replace('{tier}', t(next.name).toLocaleLowerCase()) : t(texts.top)}
+          </span>
+        </span>
+      </div>
+      {crew.isCaptain && (
+        <div className="mt-2 -ml-2 flex gap-2">
+          <Button variant="quiet" onClick={onPlace}>
+            {t(texts.move)}
+          </Button>
+          <Button variant="quiet" onClick={() => takeAway.mutate()} disabled={takeAway.isPending}>
+            {t(texts.takeAway)}
+          </Button>
+        </div>
+      )}
+      <FormError error={takeAway.error} />
+    </section>
   );
 }

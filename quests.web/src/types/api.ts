@@ -159,6 +159,8 @@ export type Crew = {
   /** Its colour on its quests and card, and the sign beside its quests; the captain picks them. */
   colour: CrewColour;
   emblem: CrewEmblem;
+  /** A place on the map only the crew sees; its captain puts it there. */
+  hangout: { latitude: number; longitude: number } | null;
 };
 
 export type CrewInvitePreview = { name: string; captain: Person; memberCount: number };

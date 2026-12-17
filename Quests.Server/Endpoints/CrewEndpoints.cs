@@ -24,6 +24,16 @@ public static class CrewEndpoints
                 ApiResults.Ok(await service.SetLookAsync(crewId, request, ct)))
             .Validate<CrewLookRequest>();
 
+        crews.MapPut("/{crewId:guid}/hangout", async (Guid crewId, HangoutRequest request, CrewService service, CancellationToken ct) =>
+                ApiResults.Ok(await service.SetHangoutAsync(crewId, request, ct)))
+            .Validate<HangoutRequest>();
+
+        crews.MapDelete("/{crewId:guid}/hangout", async (Guid crewId, CrewService service, CancellationToken ct) =>
+        {
+            await service.RemoveHangoutAsync(crewId, ct);
+            return TypedResults.NoContent();
+        });
+
         crews.MapDelete("/{crewId:guid}/members/{memberId:guid}", async (Guid crewId, Guid memberId, CrewService service, CancellationToken ct) =>
         {
             await service.RemoveMemberAsync(crewId, memberId, ct);

@@ -75,6 +75,10 @@ public static class Messages
         "Pick one of the colours and emblems in the app.",
         "Kies een van de kleuren en emblemen in de app.");
 
+    public static readonly Text HangoutInvalid = new(
+        "Pick a place on the map for the hangout.",
+        "Kies een plek op de kaart voor de hangout.");
+
     public static readonly Text OnlyCaptain = new(
         "Only the captain of this crew can do that.",
         "Alleen de kapitein van deze crew kan dat.");

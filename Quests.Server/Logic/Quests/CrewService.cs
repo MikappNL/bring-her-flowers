@@ -64,6 +64,23 @@ public sealed class CrewService
         return await GetAsync(crew.Id, userId, ct);
     }
 
+    public async Task<CrewResult> SetHangoutAsync(Guid crewId, HangoutRequest request, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var crew = await RequireCaptainAsync(crewId, userId, ct);
+        crew.SetHangout(request.Latitude, request.Longitude);
+        await _db.SaveChangesAsync(ct);
+        return await GetAsync(crew.Id, userId, ct);
+    }
+
+    public async Task RemoveHangoutAsync(Guid crewId, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var crew = await RequireCaptainAsync(crewId, userId, ct);
+        crew.RemoveHangout();
+        await _db.SaveChangesAsync(ct);
+    }
+
     /// <summary>Anyone leaves a crew; only its captain takes someone else out.</summary>
     public async Task RemoveMemberAsync(Guid crewId, Guid memberId, CancellationToken ct)
     {
@@ -101,6 +118,12 @@ public sealed class CrewService
         await _db.Crews.SingleOrDefaultAsync(c => c.Id == crewId && c.Members.Any(m => m.UserId == userId), ct)
         ?? throw new EntityNotFoundException(Messages.CrewNotFound);
 
+    private async Task<Crew> RequireCaptainAsync(Guid crewId, Guid userId, CancellationToken ct)
+    {
+        var crew = await RequireMemberAsync(crewId, userId, ct);
+        return crew.CaptainId == userId ? crew : throw new ForbiddenException(Messages.OnlyCaptain);
+    }
+
     private async Task<CrewResult> GetAsync(Guid crewId, Guid userId, CancellationToken ct) =>
         await Project(_db.Crews.AsNoTracking().Where(c => c.Id == crewId), userId).SingleAsync(ct);
 
@@ -118,5 +141,6 @@ public sealed class CrewService
                     .Select(m => new CrewMemberResult(m.User!.Id, m.User.Name, m.User.Colour, m.User.Emoji, m.Points, m.UserId == c.CaptainId))
                     .ToList(),
                 c.Colour,
-                c.Emblem));
+                c.Emblem,
+                c.HangoutLatitude == null ? null : new HangoutResult(c.HangoutLatitude.Value, c.HangoutLongitude!.Value)));
 }

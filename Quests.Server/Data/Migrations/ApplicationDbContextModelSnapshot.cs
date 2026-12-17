@@ -44,6 +44,12 @@ namespace Quests.Server.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<double?>("HangoutLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("HangoutLongitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("JoinCode")
                         .IsRequired()
                         .HasMaxLength(12)
