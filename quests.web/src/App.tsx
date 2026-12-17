@@ -453,6 +453,7 @@ export function App() {
                 done={isDone(quest)}
                 time={timeState(quest, now)}
                 progress={timeProgress(quest, now)}
+                mine={quest.isMine}
                 label={looks.has(quest.crewId) ? `${quest.title} (${crewNames.get(quest.crewId)})` : quest.title}
                 crew={looks.get(quest.crewId)}
                 selected={quest.id === selectedId}

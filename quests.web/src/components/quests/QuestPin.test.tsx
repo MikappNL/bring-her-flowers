@@ -17,4 +17,19 @@ describe('QuestPin', () => {
     expect(track).not.toHaveAttribute('stroke-dasharray');
     expect(lit).toHaveAttribute('stroke-dasharray', '25 100');
   });
+
+  it('turns light with a dark icon for a quest you made, so pink is left for what you can do', () => {
+    const { rerender } = render(<QuestPin kind="Flowers" label="Bring her flowers" />);
+    const drop = () => screen.getByRole('button').querySelector(':scope > span')!;
+    const icon = () => drop().firstElementChild!;
+    expect(drop()).toHaveClass('bg-night');
+    expect(icon()).toHaveClass('text-accent');
+
+    rerender(<QuestPin kind="Flowers" label="Bring her flowers" mine />);
+    expect(drop()).toHaveClass('bg-on-night');
+    expect(icon()).toHaveClass('text-night');
+
+    rerender(<QuestPin kind="Flowers" label="Bring her flowers" mine time="waiting" />);
+    expect(icon()).toHaveClass('text-night-line');
+  });
 });
