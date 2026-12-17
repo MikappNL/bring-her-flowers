@@ -49,6 +49,7 @@ public static class HomeQuests
             if (!stillSeen)
             {
                 db.QuestCompletions.RemoveRange(await db.QuestCompletions.Where(c => c.QuestId == quest.Id).ToListAsync(ct));
+                db.QuestAttendees.RemoveRange(await db.QuestAttendees.Where(a => a.QuestId == quest.Id).ToListAsync(ct));
                 db.Quests.Remove(quest);
             }
             else if (quest.Latitude != home!.Latitude || quest.Longitude != home.Longitude)

@@ -9,9 +9,11 @@ import { meKey } from '../../hooks/useMe';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { isApp } from '../../native/platform';
-import type { Quest } from '../../types/api';
+import { isEvent } from '../../lib/going';
+import type { Person, Quest } from '../../types/api';
 import { Button } from '../ui/Button';
 import { FormError } from '../ui/FormError';
+import { GoingButton } from './GoingButton';
 
 const texts = {
   waiting: localized({ en: 'You can tick it off once it has started.', nl: 'Afvinken kan zodra hij begonnen is.' }),
@@ -41,14 +43,16 @@ const texts = {
 type Problem = { kind: 'far'; distance: number } | { kind: 'vague' } | { kind: 'denied' };
 
 type Props = {
-  quest: Pick<Quest, 'id' | 'latitude' | 'longitude' | 'onlyAtSpot' | 'startsOn' | 'endsOn'>;
+  quest: Pick<Quest, 'id' | 'latitude' | 'longitude' | 'onlyAtSpot' | 'startsOn' | 'endsOn' | 'everyoneCompletes' | 'isPublic' | 'going' | 'goingByMe'>;
+  /** The person looking; with it, an event offers "Ik ben erbij" before it starts. */
+  me?: Person;
   onCompleted: (quest: Quest) => void;
   /** Someone tried a quest for the spot from too far away: the map shows them and the spot together. */
   onTooFar: (fix: Fix) => void;
 };
 
 /** The one main action on someone else's open quest; for a quest for the spot, the phone first checks it is there. */
-export function CompleteButton({ quest, onCompleted, onTooFar }: Props) {
+export function CompleteButton({ quest, me, onCompleted, onTooFar }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
@@ -92,6 +96,7 @@ export function CompleteButton({ quest, onCompleted, onTooFar }: Props) {
     return (
       <div className="mt-3 border-t border-night-line pt-3">
         <Notice icon={<Clock size={20} />} title={startsInLine(quest.startsOn!, locale, new Date())} text={t(texts.waiting)} />
+        {me && isEvent(quest) && <GoingButton quest={quest} me={me} />}
       </div>
     );
   }

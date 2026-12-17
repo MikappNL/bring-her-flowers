@@ -40,7 +40,11 @@ public sealed record QuestResult(
     /// <summary>From when it can be done, in UTC; null from the start.</summary>
     DateTime? StartsOn,
     /// <summary>Until when it can be done, in UTC; null when it never ends.</summary>
-    DateTime? EndsOn);
+    DateTime? EndsOn,
+    /// <summary>Who said they are coming to an event, first one first.</summary>
+    List<PersonResult> Going,
+    /// <summary>The person asking said they are coming.</summary>
+    bool GoingByMe);
 
 public sealed record CompletionResult(PersonResult Person, DateTime CompletedOn);
 

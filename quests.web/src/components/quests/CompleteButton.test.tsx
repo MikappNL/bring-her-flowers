@@ -25,7 +25,7 @@ function renderButton(onlyAtSpot: boolean, handlers: { onCompleted?: () => void;
     <QueryClientProvider client={new QueryClient()}>
       <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
         <CompleteButton
-          quest={{ id: 'q1', ...spot, onlyAtSpot, startsOn, endsOn: null }}
+          quest={{ id: 'q1', ...spot, onlyAtSpot, startsOn, endsOn: null, everyoneCompletes: false, isPublic: false, going: [], goingByMe: false }}
           onCompleted={handlers.onCompleted ?? (() => {})}
           onTooFar={handlers.onTooFar ?? (() => {})}
         />

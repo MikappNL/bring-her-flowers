@@ -22,6 +22,7 @@ import { Intro } from './components/account/Intro';
 import { isDone } from './lib/questDone';
 import { timeProgress, timeState } from './lib/questTime';
 import { useNow } from './hooks/useNow';
+import { useOpenedAt } from './hooks/useOpenedAt';
 import { WelcomeCard } from './components/account/WelcomeCard';
 import { CompleteButton } from './components/quests/CompleteButton';
 import { MakerActions } from './components/quests/MakerActions';
@@ -96,6 +97,8 @@ const exampleQuest: Localized<Quest> = (() => {
     atHomeOf: null,
     startsOn: null,
     endsOn: null,
+    going: [] as Quest['going'],
+    goingByMe: false,
   } as const;
   return localized({
     en: { ...base, title: 'Bring her flowers', description: 'Tulips, any colour. Surprise me.' },
@@ -150,6 +153,7 @@ export function App() {
   const removal = useQuestRemoval();
   // A quest waiting for its undo window to end is already gone for the maker.
   const now = useNow();
+  const openedAt = useOpenedAt();
   // A quest that ran out leaves the map of whoever did not do it; the maker keeps it, faded, to change or remove.
   const ownQuests = inShownCrew(quests.data ?? [], crewId, crews.data ?? []).filter(
     (quest) => quest.id !== removal.pending && (quest.isMine || isDone(quest) || timeState(quest, now) !== 'ended'),
@@ -338,7 +342,7 @@ export function App() {
 
   function card(quest: Quest) {
     return (
-      <QuestCard quest={quest} tag={quest.id === 'example' ? t(texts.example) : undefined} onClose={() => setSelectedId(null)}>
+      <QuestCard quest={quest} tag={quest.id === 'example' ? t(texts.example) : undefined} onClose={() => setSelectedId(null)} viewerId={me.data?.id}>
         {quest.isMine && (
           <MakerActions
             quest={quest}
@@ -353,6 +357,7 @@ export function App() {
         {!quest.isMine && !isDone(quest) && timeState(quest, now) !== 'ended' && quest.id !== 'example' && (
           <CompleteButton
             quest={quest}
+            me={me.data}
             onCompleted={(done) => {
               countQuestDone();
               setCelebrating(done.points);
@@ -449,7 +454,7 @@ export function App() {
                 kind={quest.kind}
                 done={isDone(quest)}
                 time={timeState(quest, now)}
-                progress={timeProgress(quest, now)}
+                progress={timeProgress(quest, now, openedAt)}
                 label={looks.has(quest.crewId) ? `${quest.title} (${crewNames.get(quest.crewId)})` : quest.title}
                 crew={looks.get(quest.crewId)}
                 selected={quest.id === selectedId}

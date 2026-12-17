@@ -109,6 +109,10 @@ export type Quest = {
   startsOn: string | null;
   /** Until when it can be done (UTC); after it, it leaves the map of everyone but the maker. Null: never ends. */
   endsOn: string | null;
+  /** Who said "Ik ben erbij" on an event (`lib/going.ts`), first one first. */
+  going: Person[];
+  /** The person looking said they are in. */
+  goingByMe: boolean;
 };
 
 export type QuestTimes = { startsOn: string | null; endsOn: string | null };

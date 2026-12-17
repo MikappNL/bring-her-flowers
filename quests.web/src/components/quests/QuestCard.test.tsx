@@ -46,6 +46,36 @@ describe('QuestCard', () => {
     expect(screen.queryByRole('link', { name: /route/i })).not.toBeInTheDocument();
   });
 
+  it('says who is in on an event, the person looking first, until it ends', () => {
+    const start = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    const event = { ...quest, everyoneCompletes: true, completions: [], isPublic: false, startsOn: start, endsOn: null };
+    const lisa = { id: 'lisa', name: 'Lisa', colour: 'Green', emoji: null } as const;
+    const me = { id: 'me', name: 'Mika', colour: 'Blue', emoji: null } as const;
+    const { unmount } = render(
+      <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+        <QuestCard quest={{ ...event, going: [lisa, me] }} viewerId="me" />
+      </LocaleContext>,
+    );
+    expect(screen.getByText('You and Lisa are in')).toBeInTheDocument();
+    unmount();
+
+    // The maker hears it when nobody is in yet; someone else sees nothing until someone is.
+    const { unmount: unmountMaker } = render(
+      <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+        <QuestCard quest={{ ...event, going: [], isMine: true }} />
+      </LocaleContext>,
+    );
+    expect(screen.getByText("Nobody's in yet")).toBeInTheDocument();
+    unmountMaker();
+
+    render(
+      <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+        <QuestCard quest={{ ...event, going: [lisa], startsOn: null }} />
+      </LocaleContext>,
+    );
+    expect(screen.queryByText('Lisa is in')).not.toBeInTheDocument();
+  });
+
   it('closes with its cross', async () => {
     const onClose = vi.fn();
     renderCard(onClose);

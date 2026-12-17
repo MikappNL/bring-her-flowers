@@ -103,6 +103,18 @@ public static class Messages
         "This quest has not started yet. You can tick it off once it has.",
         "Deze quest is nog niet begonnen. Afvinken kan zodra hij begonnen is.");
 
+    public static readonly Text NotAnEvent = new(
+        "Only a quest with a start time that everyone does can be signed up for.",
+        "Je kunt je alleen aanmelden voor een quest met een begintijd die iedereen doet.");
+
+    public static readonly Text EventStarted = new(
+        "This quest has already started. Just go and tick it off there.",
+        "Deze quest is al begonnen. Vink hem daar gewoon af.");
+
+    public static readonly Text OwnEvent = new(
+        "This is your own quest: you are hosting it.",
+        "Dit is je eigen quest: jij organiseert hem.");
+
     public static readonly Text QuestEnded = new(
         "This quest has ended.",
         "Deze quest is verlopen.");

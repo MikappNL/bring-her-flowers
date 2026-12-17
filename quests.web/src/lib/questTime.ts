@@ -11,15 +11,19 @@ export function timeState(times: QuestTimes, now: Date): TimeState {
 }
 
 /**
- * The ring round the pin: it fills up from when the quest was made until its start, and runs down from its start (or
- * from when it was made) until its end. Null when there is nothing to count towards.
+ * The ring round the pin, counted from when the app was opened (or came back to the front): it fills up from that
+ * moment until the start, and runs down from it (or from the start, when that came later) until the end. Null when
+ * there is nothing to count towards.
  */
-export function timeProgress(quest: QuestTimes & { createdOn: string }, now: Date): { kind: 'filling' | 'draining'; fraction: number } | null {
+export function timeProgress(quest: QuestTimes, now: Date, opened: Date): { kind: 'filling' | 'draining'; fraction: number } | null {
   const state = timeState(quest, now);
   const at = (iso: string) => new Date(iso).getTime();
   const part = (from: number, to: number) => (to <= from ? 1 : Math.min(1, Math.max(0, (now.getTime() - from) / (to - from))));
-  if (state === 'waiting') return { kind: 'filling', fraction: part(at(quest.createdOn), at(quest.startsOn!)) };
-  if (state === 'open' && quest.endsOn) return { kind: 'draining', fraction: 1 - part(at(quest.startsOn ?? quest.createdOn), at(quest.endsOn)) };
+  if (state === 'waiting') return { kind: 'filling', fraction: part(opened.getTime(), at(quest.startsOn!)) };
+  if (state === 'open' && quest.endsOn) {
+    const from = Math.max(opened.getTime(), quest.startsOn ? at(quest.startsOn) : 0);
+    return { kind: 'draining', fraction: 1 - part(from, at(quest.endsOn)) };
+  }
   return null;
 }
 

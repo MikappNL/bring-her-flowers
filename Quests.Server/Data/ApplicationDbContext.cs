@@ -16,6 +16,7 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<Quest> Quests => Set<Quest>();
     public DbSet<QuestInvitee> QuestInvitees => Set<QuestInvitee>();
     public DbSet<QuestCompletion> QuestCompletions => Set<QuestCompletion>();
+    public DbSet<QuestAttendee> QuestAttendees => Set<QuestAttendee>();
     public DbSet<Crew> Crews => Set<Crew>();
     public DbSet<CrewMembership> CrewMemberships => Set<CrewMembership>();
     public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
@@ -79,6 +80,7 @@ public sealed class ApplicationDbContext : DbContext
             quest.HasOne(q => q.AtHomeOf).WithMany().HasForeignKey(q => q.AtHomeOfId).OnDelete(DeleteBehavior.Cascade);
             quest.HasMany(q => q.Invitees).WithOne().HasForeignKey(i => i.QuestId).OnDelete(DeleteBehavior.Cascade);
             quest.HasMany(q => q.Completions).WithOne().HasForeignKey(c => c.QuestId).OnDelete(DeleteBehavior.Cascade);
+            quest.HasMany(q => q.Attendees).WithOne().HasForeignKey(a => a.QuestId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<QuestCompletion>(completion =>
@@ -87,6 +89,13 @@ public sealed class ApplicationDbContext : DbContext
             completion.HasIndex(c => new { c.QuestId, c.UserId }).IsUnique();
             completion.HasIndex(c => c.UserId);
             completion.HasOne(c => c.User).WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<QuestAttendee>(attendee =>
+        {
+            attendee.HasIndex(a => new { a.QuestId, a.UserId }).IsUnique();
+            attendee.HasIndex(a => a.UserId);
+            attendee.HasOne(a => a.User).WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<QuestInvitee>(invitee =>

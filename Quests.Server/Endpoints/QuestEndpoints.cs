@@ -23,6 +23,12 @@ public static class QuestEndpoints
         quests.MapPost("/{questId:guid}/complete", async (Guid questId, QuestService service, CancellationToken ct) =>
             ApiResults.Ok(await service.CompleteAsync(questId, ct)));
 
+        quests.MapPut("/{questId:guid}/going", async (Guid questId, QuestService service, CancellationToken ct) =>
+            ApiResults.Ok(await service.GoAsync(questId, ct)));
+
+        quests.MapDelete("/{questId:guid}/going", async (Guid questId, QuestService service, CancellationToken ct) =>
+            ApiResults.Ok(await service.NotGoingAsync(questId, ct)));
+
         quests.MapPost("/{questId:guid}/reopen", async (Guid questId, QuestService service, CancellationToken ct) =>
             ApiResults.Ok(await service.ReopenAsync(questId, ct)));
 
