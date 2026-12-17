@@ -4,6 +4,7 @@ import { FileText, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
 import { confirmAddress, deleteMe, sendAddressCode, signOut, updateMe } from '../../api/me';
 import { meKey } from '../../hooks/useMe';
 import { localized, useText } from '../../i18n/locale';
+import { removeHome } from '../../lib/home';
 import { clearSessionKey } from '../../lib/session';
 import type { Me } from '../../types/api';
 import { Button } from '../ui/Button';
@@ -72,7 +73,14 @@ export function AccountSection({ me }: { me: Me }) {
     location.assign('/');
   }
 
-  const remove = useMutation({ mutationFn: deleteMe, onSuccess: leave });
+  const remove = useMutation({
+    mutationFn: deleteMe,
+    onSuccess: () => {
+      // The home never reached the API, so this device is the one place to forget it.
+      removeHome(me.id);
+      leave();
+    },
+  });
   const out = useMutation({ mutationFn: signOut, onSettled: leave });
   const mail = useMutation({
     mutationFn: (on: boolean) => updateMe({ emailOnNewQuest: on }),

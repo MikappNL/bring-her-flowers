@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, Home } from 'lucide-react';
 import { updateMe } from '../../api/me';
 import { meKey } from '../../hooks/useMe';
 import { localized, useText } from '../../i18n/locale';
@@ -30,14 +31,19 @@ const texts = {
   toNext: localized({ en: '{points} more to {rank}', nl: 'Nog {points} tot {rank}' }),
   top: localized({ en: 'The highest rank there is.', nl: 'De hoogste rang die er is.' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
+  home: localized({ en: 'Your home', nl: 'Mijn huis' }),
+  noHome: localized({ en: 'Not on the map yet', nl: 'Nog niet op de kaart' }),
+  homeOnlyYou: localized({ en: 'Only you see it', nl: 'Alleen jij ziet het' }),
 };
 
 type Props = {
   me: Me;
+  hasHome: boolean;
+  onOpenHome: () => void;
   onClose: () => void;
 };
 
-export function ProfileSheet({ me, onClose }: Props) {
+export function ProfileSheet({ me, hasHome, onOpenHome, onClose }: Props) {
   const t = useText();
   const queryClient = useQueryClient();
   const [name, setName] = useState(me.name);
@@ -103,6 +109,18 @@ export function ProfileSheet({ me, onClose }: Props) {
           {t(texts.save)}
         </Button>
       </form>
+      <button
+        type="button"
+        onClick={onOpenHome}
+        className="mt-6 flex w-full cursor-pointer items-center gap-3 border-y border-night-line py-3 text-left hover:bg-night-raised"
+      >
+        <Home size={22} aria-hidden="true" className="shrink-0 text-on-night-muted" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold">{t(texts.home)}</span>
+          <span className="text-[15px] text-on-night-muted">{t(hasHome ? texts.homeOnlyYou : texts.noHome)}</span>
+        </span>
+        <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-on-night-muted" />
+      </button>
       <AccountSection me={me} />
       <MakerNote />
     </Sheet>
