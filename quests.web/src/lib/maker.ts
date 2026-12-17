@@ -8,3 +8,9 @@ export function makerUrl(locale: Locale, from: MakerLinkFrom): string {
   const home = locale === 'nl' ? 'https://mikapp.nl/' : 'https://mikapp.nl/en';
   return `${home}?utm_source=questpin&utm_medium=app&utm_campaign=${from}`;
 }
+
+/** A coffee for Mika through bunq.me (iDEAL, Wero or a card), with 3 euros and where it came from already filled in. */
+export function supportUrl(locale: Locale): string {
+  const description = locale === 'nl' ? 'Koffie voor Questpin' : 'Coffee for Questpin';
+  return `https://bunq.me/Mikapp/3/${encodeURIComponent(description)}`;
+}

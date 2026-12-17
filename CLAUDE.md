@@ -169,7 +169,9 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
 - **Mikapp**, the maker, shows in two places: "Bevalt Questpin?" at the bottom of the profile (`MakerNote`), and the same
   note once as a card on the map after three completed quests on the device (`MakerCard`, `lib/makerCard.ts`), until it
   is closed or tapped. Both link to mikapp.nl (`lib/maker.ts`, tagged `utm_source=questpin`) with a quiet button, so the
-  map keeps one pink button. Google Play counts the card as an ad, so the app declares "Contains ads" and the store
+  map keeps one pink button. On the website both also offer a coffee for Mika (`supportUrl`: bunq.me with 3 euros and
+  "Koffie voor Questpin" filled in, a pink cup on a quiet button); the Android app leaves it out (`isApp()`), since
+  Google Play refuses payments to a developer outside its billing. Google Play counts the card as an ad, so the app declares "Contains ads" and the store
   text never says it has none (Mika, 17 December 2026). No popups, banners or ad networks.
 - **Admin** (`AdminService`, `GET /admin/stats`): counts only, never who someone is, for the one account whose address
   is `Admin:Email`; anyone else gets 404, and the web app shows the chart button only when the counts come back.
