@@ -75,6 +75,9 @@ public sealed class MeService
         _db.QuestCompletions.RemoveRange(await _db.QuestCompletions
             .Where(c => c.UserId == userId || _db.Quests.Any(q => q.Id == c.QuestId && q.MakerId == userId))
             .ToListAsync(ct));
+        _db.QuestAttendees.RemoveRange(await _db.QuestAttendees
+            .Where(a => a.UserId == userId || _db.Quests.Any(q => q.Id == a.QuestId && q.MakerId == userId))
+            .ToListAsync(ct));
         _db.Quests.RemoveRange(await _db.Quests.Where(q => q.MakerId == userId).ToListAsync(ct));
         foreach (var done in await _db.Quests.Where(q => q.CompletedById == userId && q.MakerId != userId).ToListAsync(ct))
             done.Reopen();

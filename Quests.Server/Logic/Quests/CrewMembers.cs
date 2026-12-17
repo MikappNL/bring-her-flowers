@@ -36,6 +36,9 @@ public static class CrewMembers
             .Where(i => questIds.Contains(i.QuestId) && (i.UserId == userId || ownIds.Contains(i.QuestId)))
             .ToListAsync(ct));
         db.QuestCompletions.RemoveRange(await db.QuestCompletions.Where(c => ownIds.Contains(c.QuestId)).ToListAsync(ct));
+        db.QuestAttendees.RemoveRange(await db.QuestAttendees
+            .Where(a => questIds.Contains(a.QuestId) && (a.UserId == userId || ownIds.Contains(a.QuestId)))
+            .ToListAsync(ct));
         db.Quests.RemoveRange(ownQuests);
         db.CrewMemberships.RemoveRange(await db.CrewMemberships.Where(m => m.CrewId == crew.Id && m.UserId == userId).ToListAsync(ct));
         // What this crew saw of their home ends with them leaving it.
@@ -49,6 +52,7 @@ public static class CrewMembers
         if (next is null)
         {
             db.QuestCompletions.RemoveRange(await db.QuestCompletions.Where(c => questIds.Contains(c.QuestId)).ToListAsync(ct));
+            db.QuestAttendees.RemoveRange(await db.QuestAttendees.Where(a => questIds.Contains(a.QuestId)).ToListAsync(ct));
             db.Quests.RemoveRange(await db.Quests.Where(q => q.CrewId == crew.Id).ToListAsync(ct));
             db.Crews.Remove(crew);
         }

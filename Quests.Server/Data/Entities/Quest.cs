@@ -79,6 +79,12 @@ public sealed class Quest : BaseDbContent
 
     public List<QuestCompletion> Completions { get; private set; } = [];
 
+    /// <summary>Who said they are coming; only an event has them (<see cref="IsEvent"/>).</summary>
+    public List<QuestAttendee> Attendees { get; private set; } = [];
+
+    /// <summary>A moment more people are at: it has a start and everyone does it on their own. A poster's is not.</summary>
+    public bool IsEvent => StartsOn is not null && EveryoneCompletes && !IsPublic;
+
     public QuestKind Kind { get; private set; }
     public string? Description { get; private set; }
     public double Latitude { get; private set; }

@@ -84,6 +84,8 @@ public sealed class QuestService
         // A public quest stays for the whole crew, and its invitees are the strangers who scanned it.
         if (!quest.IsPublic) await SetWhoSeesAsync(quest, request, userId, ct);
         var seeingAfter = await SeeingAsync(quest, userId, ct);
+        // Someone who no longer sees the quest is no longer coming to it either.
+        _db.QuestAttendees.RemoveRange(await _db.QuestAttendees.Where(a => a.QuestId == quest.Id && !seeingAfter.Contains(a.UserId)).ToListAsync(ct));
         if (quest.AtHomeOfId is { } ownerId)
         {
             // Whatever place the app sends, the pin stays on the home.
@@ -152,6 +154,34 @@ public sealed class QuestService
         return await GetAsync(quest.Id, userId, ct);
     }
 
+    /// <summary>"Ik ben erbij": someone who sees an event says they are coming, until it starts.</summary>
+    public async Task<QuestResult> GoAsync(Guid questId, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        var quest = await Visible(userId).SingleOrDefaultAsync(q => q.Id == questId, ct)
+            ?? throw new EntityNotFoundException(Messages.QuestNotFound);
+        if (quest.MakerId == userId) throw new RuleException(Messages.OwnEvent);
+        if (!quest.IsEvent) throw new RuleException(Messages.NotAnEvent);
+        if (quest.HasStarted(Now)) throw new RuleException(Messages.EventStarted);
+
+        if (!await _db.QuestAttendees.AnyAsync(a => a.QuestId == questId && a.UserId == userId, ct))
+        {
+            _db.QuestAttendees.Add(new QuestAttendee(questId, userId));
+            await _db.SaveChangesAsync(ct);
+        }
+        return await GetAsync(questId, userId, ct);
+    }
+
+    /// <summary>"Toch niet": taking it back is always fine, and nobody is told.</summary>
+    public async Task<QuestResult> NotGoingAsync(Guid questId, CancellationToken ct)
+    {
+        var userId = _currentUser.RequireUserId();
+        if (!await Visible(userId).AnyAsync(q => q.Id == questId, ct)) throw new EntityNotFoundException(Messages.QuestNotFound);
+        _db.QuestAttendees.RemoveRange(await _db.QuestAttendees.Where(a => a.QuestId == questId && a.UserId == userId).ToListAsync(ct));
+        await _db.SaveChangesAsync(ct);
+        return await GetAsync(questId, userId, ct);
+    }
+
     /// <summary>The maker opens a done quest again, for a quest that was not really done; the points go back.</summary>
     public async Task<QuestResult> ReopenAsync(Guid questId, CancellationToken ct)
     {
@@ -185,6 +215,7 @@ public sealed class QuestService
         var userId = _currentUser.RequireUserId();
         var quest = await RequireOwnAsync(questId, userId, ct);
         _db.QuestCompletions.RemoveRange(await _db.QuestCompletions.Where(c => c.QuestId == questId).ToListAsync(ct));
+        _db.QuestAttendees.RemoveRange(await _db.QuestAttendees.Where(a => a.QuestId == questId).ToListAsync(ct));
         _db.Quests.Remove(quest);
         await _db.SaveChangesAsync(ct);
     }
@@ -325,5 +356,10 @@ public sealed class QuestService
             q.OnlyAtSpot,
             q.AtHomeOf == null ? null : new PersonResult(q.AtHomeOf.Id, q.AtHomeOf.Name, q.AtHomeOf.Colour, q.AtHomeOf.Emoji),
             q.StartsOn,
-            q.EndsOn));
+            q.EndsOn,
+            q.Attendees
+                .OrderBy(a => a.CreatedOn)
+                .Select(a => new PersonResult(a.User!.Id, a.User.Name, a.User.Colour, a.User.Emoji))
+                .ToList(),
+            q.Attendees.Any(a => a.UserId == userId)));
 }
