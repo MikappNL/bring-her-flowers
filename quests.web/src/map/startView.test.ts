@@ -9,15 +9,29 @@ const quests = [
 
 describe('startView', () => {
   it('waits while the device is still finding where someone is', () => {
-    expect(startView({ location: 'finding', quests })).toBeNull();
+    expect(startView({ location: 'finding', lastPlace: null, quests })).toBeNull();
+  });
+
+  it('opens on the last place this device knew while it finds the new one', () => {
+    expect(startView({ location: 'finding', lastPlace: { longitude: 6.02, latitude: 50.89 }, quests })).toEqual({
+      kind: 'here',
+      center: [6.02, 50.89],
+    });
+  });
+
+  it('prefers where someone is now over the last place', () => {
+    expect(startView({ location: amsterdam, lastPlace: { longitude: 6.02, latitude: 50.89 }, quests })).toEqual({
+      kind: 'here',
+      center: [4.89, 52.37],
+    });
   });
 
   it('opens where someone is once the device knows', () => {
-    expect(startView({ location: amsterdam, quests })).toEqual({ kind: 'here', center: [4.89, 52.37] });
+    expect(startView({ location: amsterdam, lastPlace: null, quests })).toEqual({ kind: 'here', center: [4.89, 52.37] });
   });
 
   it('shows all quests at once when the location is refused or unknown', () => {
-    expect(startView({ location: 'unknown', quests })).toEqual({
+    expect(startView({ location: 'unknown', lastPlace: null, quests })).toEqual({
       kind: 'quests',
       corners: [
         [5.0, 50.9],
@@ -27,6 +41,6 @@ describe('startView', () => {
   });
 
   it('leaves the map as it is without a location and without quests', () => {
-    expect(startView({ location: 'unknown', quests: [] })).toEqual({ kind: 'stay' });
+    expect(startView({ location: 'unknown', lastPlace: null, quests: [] })).toEqual({ kind: 'stay' });
   });
 });

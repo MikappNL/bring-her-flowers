@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { Plus } from 'lucide-react';
+import { LocateFixed, Plus } from 'lucide-react';
 import { ApiError } from './api/client';
 import { joinInvite, previewInvite } from './api/invites';
 import { joinCrew, previewCrewInvite, setHangout } from './api/crews';
@@ -53,6 +53,7 @@ import { questsKey, useQuests } from './hooks/useQuests';
 import { useQuestRemoval } from './hooks/useQuestRemoval';
 import { localized, useLocale, useText, type Localized } from './i18n/locale';
 import { inviteLink } from './lib/invite';
+import { readLastPlace } from './lib/lastPlace';
 import { sessionKey } from './lib/session';
 import type { Person, Quest } from './types/api';
 
@@ -66,6 +67,7 @@ const texts = {
   }),
   retry: localized({ en: 'Try again', nl: 'Opnieuw proberen' }),
   you: localized({ en: 'You are here', nl: 'Hier ben jij' }),
+  finding: localized({ en: 'Finding where you are', nl: 'We zoeken waar je bent' }),
   ok: localized({ en: 'OK', nl: 'Oké' }),
 };
 
@@ -214,9 +216,14 @@ export function App() {
 
   const { location: myLocation, find } = useMyLocation(signedIn);
 
+  // Read once: someone who played before sees the map open where they were last, not in Amsterdam.
+  const [lastPlace] = useState(() => (sessionKey() === null ? null : readLastPlace()));
+
   // The map moves into place once. A quest's link flies to that quest instead, when the join is done.
   const started = useRef(invite?.kind === 'quest');
   const startOn = useRef<[number, number] | null>(null);
+  // Opened on the last place, the map follows the fresh fix once, unless it moved in the meantime (a drag, a quest).
+  const awaitingFix = useRef(false);
   const questsLoaded = quests.isFetched;
   useEffect(() => {
     if (!map || started.current || !questsLoaded) return;
@@ -225,12 +232,23 @@ export function App() {
       map.jumpTo({ center: startOn.current, zoom: 15 });
       return;
     }
-    const view = startView({ location: myLocation, quests: quests.data ?? [] });
+    const view = startView({ location: myLocation, lastPlace, quests: quests.data ?? [] });
     if (!view) return;
     started.current = true;
     if (view.kind === 'here') map.jumpTo({ center: view.center, zoom: 14 });
     if (view.kind === 'quests') map.fitBounds(view.corners, { padding: 96, maxZoom: 15, duration: 0 });
-  }, [map, myLocation, questsLoaded, quests.data]);
+    if (myLocation === 'finding') {
+      awaitingFix.current = true;
+      map.once('movestart', () => (awaitingFix.current = false));
+    }
+  }, [map, myLocation, lastPlace, questsLoaded, quests.data]);
+  useEffect(() => {
+    if (!map || !awaitingFix.current || typeof myLocation !== 'object') return;
+    awaitingFix.current = false;
+    map.flyTo({ center: [myLocation.longitude, myLocation.latitude] });
+  }, [map, myLocation]);
+  // The first start on a device knows no last place: rather than a map of Amsterdam that jumps away, a calm wait.
+  const findingFirstPlace = !lastPlace && invite?.kind !== 'quest' && (myLocation === 'finding' || !questsLoaded);
 
   const signedOut = !me.data && (sessionKey() === null || (me.error instanceof ApiError && me.error.status === 401));
 
@@ -579,8 +597,8 @@ export function App() {
     <main className="relative h-full overflow-hidden">
       <MapView
         label={t(texts.map)}
-        center={[exampleQuest.en.longitude, exampleQuest.en.latitude]}
-        zoom={15}
+        center={lastPlace ? [lastPlace.longitude, lastPlace.latitude] : [exampleQuest.en.longitude, exampleQuest.en.latitude]}
+        zoom={lastPlace ? 14 : 15}
         markers={markers}
         spot={selected?.onlyAtSpot && !isDone(selected) && timeState(selected, now) === 'open' ? selected : null}
         areas={roughHomes.map((shared) => ({ latitude: shared.latitude, longitude: shared.longitude, radius: shared.radiusMetres ?? 400 }))}
@@ -596,6 +614,12 @@ export function App() {
           }
         }}
       />
+      {findingFirstPlace && !signedOut && !unreachable && mode.kind === 'browse' && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-night text-on-night-muted" role="status">
+          <LocateFixed size={28} aria-hidden="true" />
+          <p>{t(texts.finding)}</p>
+        </div>
+      )}
       {mode.kind !== 'placing' && (
         <TopBar
           me={me.data}
