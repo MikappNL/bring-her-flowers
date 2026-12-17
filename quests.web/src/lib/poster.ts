@@ -1,3 +1,4 @@
+import { atSpotLine } from './atSpot';
 import type { Locale } from '../i18n/locale';
 
 /** Breaks a title between words into at most `max` lines of `width`; a longer one ends in an ellipsis. */
@@ -27,7 +28,7 @@ export function posterFileName(title: string): string {
   return `questpin-${slug || 'quest'}.png`;
 }
 
-type Poster = { title: string; points: number; maker: string; url: string; locale: Locale };
+type Poster = { title: string; points: number; maker: string; onlyAtSpot: boolean; url: string; locale: Locale };
 
 // A5 at 150 dots per inch: sharp enough to print, small enough to send.
 const width = 1240;
@@ -38,7 +39,7 @@ const margin = 96;
  * The poster for a public quest, in the app's own look: the title on night blue, the reward in pink and the QR code on
  * white, which every camera reads. Drawn on a canvas, so it becomes one picture to print or send.
  */
-export async function drawPoster({ title, points, maker, url, locale }: Poster): Promise<HTMLCanvasElement> {
+export async function drawPoster({ title, points, maker, onlyAtSpot, url, locale }: Poster): Promise<HTMLCanvasElement> {
   const nl = locale === 'nl';
   const colour = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const [night, onNight, muted, accent] = ['--night', '--on-night', '--on-night-muted', '--accent'].map(colour);
@@ -75,6 +76,12 @@ export async function drawPoster({ title, points, maker, url, locale }: Poster):
   body(52);
   context.fillStyle = accent;
   context.fillText(nl ? `+${points} punten van ${maker}` : `+${points} points from ${maker}`, margin, y + 10);
+  if (onlyAtSpot) {
+    // A photo of the code travels easily, so whoever scans it learns here that it is done on the spot.
+    body(44);
+    context.fillStyle = muted;
+    context.fillText(atSpotLine[locale], margin, y + 80);
+  }
 
   const { create } = await import('qrcode');
   const qr = create(url, { errorCorrectionLevel: 'M' });

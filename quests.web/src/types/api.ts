@@ -101,6 +101,8 @@ export type Quest = {
   isPublic: boolean;
   /** How many did it on their own, strangers included. */
   completionCount: number;
+  /** Ticked off only near the pin, which the phone of whoever does it checks (`lib/atSpot.ts`). */
+  onlyAtSpot: boolean;
 };
 
 export type Completion = { person: Person; completedOn: string };
@@ -124,6 +126,8 @@ export type QuestRequest = {
   everyoneCompletes?: boolean;
   /** Anyone with the link or QR code may do it, each on their own; counts only for a new quest. */
   isPublic?: boolean;
+  /** Ticked off only near the pin; the maker may change it later. Left out, a change keeps it as it is. */
+  onlyAtSpot?: boolean;
 };
 
 export type CrewMember = Person & { points: number; isCaptain: boolean };

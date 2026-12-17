@@ -16,6 +16,7 @@ const quest = {
   shareCode: null,
   completedBy: null,
   completionCount: 0,
+  onlyAtSpot: false,
   completions: [],
 } as unknown as Quest;
 

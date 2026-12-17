@@ -16,6 +16,13 @@ describe.each(Object.entries(mapThemes))('questMapStyle with the %s theme', (_, 
     expect(used.filter((colour) => !colours.has(colour))).toEqual([]);
   });
 
+  it('has room for the circle round a quest that is ticked off at the spot, under the names', () => {
+    expect(style.sources.spot).toMatchObject({ type: 'geojson' });
+    const ids = style.layers.map((layer) => layer.id);
+    expect(ids.indexOf('spot-area')).toBeGreaterThan(ids.indexOf('building'));
+    expect(ids.indexOf('spot-line')).toBeLessThan(ids.indexOf('street-name'));
+  });
+
   it('credits OpenStreetMap, as its licence asks', () => {
     expect(JSON.stringify(style.sources)).toContain('OpenStreetMap');
   });

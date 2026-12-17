@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { CircleCheck, MapPin, X } from 'lucide-react';
+import { CircleCheck, LocateFixed, MapPin, X } from 'lucide-react';
 import { localized, useLocale, useText } from '../../i18n/locale';
+import { atSpotLine } from '../../lib/atSpot';
 import { doneByLine } from '../../lib/questDone';
 import type { Quest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 
 type Props = {
   quest: Pick<Quest, 'title' | 'description' | 'points' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'> &
-    Partial<Pick<Quest, 'isPublic' | 'completionCount'>>;
+    Partial<Pick<Quest, 'isPublic' | 'completionCount' | 'onlyAtSpot'>>;
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
   children?: ReactNode;
@@ -49,6 +50,12 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
         {t(texts.reward).replace('{points}', String(quest.points)).replace('{name}', quest.maker.name)}
       </p>
       {quest.everyoneCompletes && <p className="mt-1 text-[15px] text-on-night-muted">{t(quest.isPublic ? texts.public : texts.everyone)}</p>}
+      {quest.onlyAtSpot && !doneBy && (
+        <p className="mt-1 flex items-center gap-1.5 text-[15px] text-on-night-muted">
+          <LocateFixed size={16} aria-hidden="true" className="shrink-0" />
+          {t(atSpotLine)}
+        </p>
+      )}
       {doneBy && (
         <p className="mt-1 flex items-center gap-1.5 font-semibold text-done">
           <CircleCheck size={18} aria-hidden="true" className="shrink-0" />

@@ -35,6 +35,8 @@ export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecificatio
         attribution:
           '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
       },
+      // The circle round an open quest that is ticked off at the spot; MapView fills it in (see lib/atSpot.ts).
+      spot: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
@@ -154,6 +156,13 @@ export function questMapStyle(c: MapPalette = mapThemes.city): StyleSpecificatio
         'source-layer': 'boundary',
         filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
         paint: { 'line-color': c.boundary, 'line-width': 1.5, 'line-dasharray': [4, 3] },
+      },
+      { id: 'spot-area', type: 'fill', source: 'spot', paint: { 'fill-color': c.spotRing, 'fill-opacity': 0.14 } },
+      {
+        id: 'spot-line',
+        type: 'line',
+        source: 'spot',
+        paint: { 'line-color': c.spotRing, 'line-width': 2.5, 'line-dasharray': [2, 1.5] },
       },
       {
         id: 'street-name',

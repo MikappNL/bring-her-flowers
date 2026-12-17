@@ -39,7 +39,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         title: 'What we do not do',
         body: [
           'No advertising, no tracking and no analytics. No cookies: your device only keeps a key that keeps you signed in.',
-          'We never receive where you are. If you allow it, your device uses your location to open the map where you are and show you on it; it stays on your device. A quest only has the place its maker chose.',
+          'We never receive where you are. If you allow it, your device uses your location to open the map where you are and show you on it; it stays on your device. A quest only has the place its maker chose. For a quest that is ticked off at the spot, your device compares your location with the pin; we still never receive it.',
         ],
       },
       {
@@ -83,7 +83,7 @@ const content = localized<{ title: string; lead: string; back: string; sections:
         title: 'Wat we niet doen',
         body: [
           'Geen reclame, geen tracking en geen statistieken. Geen cookies: je apparaat bewaart alleen een sleutel die je ingelogd houdt.',
-          'We krijgen nooit te zien waar je bent. Als je het toestaat, gebruikt je apparaat je locatie om de kaart te openen waar je bent en jou erop te tonen; die blijft op je apparaat. Een quest heeft alleen de plek die de maker koos.',
+          'We krijgen nooit te zien waar je bent. Als je het toestaat, gebruikt je apparaat je locatie om de kaart te openen waar je bent en jou erop te tonen; die blijft op je apparaat. Een quest heeft alleen de plek die de maker koos. Bij een quest die je op de plek afvinkt, vergelijkt je apparaat je locatie met de pin; ook dan krijgen wij hem niet.',
         ],
       },
       {

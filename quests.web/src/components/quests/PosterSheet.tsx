@@ -25,7 +25,7 @@ const texts = {
   }),
 };
 
-type Props = { quest: Pick<Quest, 'title' | 'points' | 'maker' | 'shareCode'>; onClose: () => void };
+type Props = { quest: Pick<Quest, 'title' | 'points' | 'maker' | 'shareCode' | 'onlyAtSpot'>; onClose: () => void };
 
 /** The public quest's poster, drawn once on opening; the website downloads it, the app shows how to get it. */
 export function PosterSheet({ quest, onClose }: Props) {
@@ -36,13 +36,13 @@ export function PosterSheet({ quest, onClose }: Props) {
   useEffect(() => {
     let current = true;
     const url = questLink(quest.shareCode!, linkOrigin(isApp(), location.origin));
-    void drawPoster({ title: quest.title, points: quest.points, maker: quest.maker.name, url, locale }).then((canvas) => {
+    void drawPoster({ title: quest.title, points: quest.points, maker: quest.maker.name, onlyAtSpot: quest.onlyAtSpot, url, locale }).then((canvas) => {
       if (current) setPoster(canvas.toDataURL('image/png'));
     });
     return () => {
       current = false;
     };
-  }, [quest.title, quest.points, quest.maker.name, quest.shareCode, locale]);
+  }, [quest.title, quest.points, quest.maker.name, quest.onlyAtSpot, quest.shareCode, locale]);
 
   return (
     <Sheet title={t(texts.title)} onClose={onClose}>

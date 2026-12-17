@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
+import { LocateFixed, LocateOff } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createQuest, updateQuest } from '../../api/quests';
 import { crewsKey } from '../../hooks/useCrews';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useText } from '../../i18n/locale';
+import { spotRadius } from '../../lib/atSpot';
 import { questKindIcons, questKindNames, questKinds, questPoints } from '../../lib/questKinds';
 import { QuestKind, type Crew, type Quest, type QuestRequest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
@@ -50,6 +52,11 @@ const texts = {
   everyoneHint: localized({ en: 'Like a ride on the roller coaster. Each earns the points.', nl: 'Zoals een rondje in de achtbaan. Iedereen krijgt de punten.' }),
   create: localized({ en: 'Drop the quest', nl: 'Zet de quest neer' }),
   save: localized({ en: 'Save', nl: 'Opslaan' }),
+  atSpot: localized({ en: 'Only tick off at the spot', nl: 'Alleen afvinken op de plek' }),
+  atSpotHint: localized({
+    en: 'Whoever does it then has to be within {metres} m of the pin. Their own phone checks this: we never see where they are.',
+    nl: 'Wie hem doet, moet dan binnen {metres} m van de pin zijn. Dat kijkt hun eigen telefoon na: wij zien niet waar ze zijn.',
+  }),
 };
 
 type Props = {
@@ -76,6 +83,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
   const [crewId, setCrewId] = useState<string | undefined>(quest?.crewId ?? shownCrewId ?? crews[0]?.id);
   const [forWholeCrew, setForWholeCrew] = useState(quest?.forWholeCrew ?? crews.length > 0);
   const [everyoneCompletes, setEveryoneCompletes] = useState(false);
+  const [onlyAtSpot, setOnlyAtSpot] = useState(quest?.onlyAtSpot ?? false);
   const [isPublic, setIsPublic] = useState(quest?.isPublic ?? false);
   const [inviteeIds, setInviteeIds] = useState<string[]>(quest?.invitees.map((person) => person.id) ?? []);
   const crew = crews.find((option) => option.id === crewId);
@@ -116,6 +124,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
       // Fixed once made, like the crew.
       everyoneCompletes: quest ? undefined : everyoneCompletes || isPublic,
       isPublic: quest ? undefined : isPublic,
+      onlyAtSpot,
     });
   }
 
@@ -163,6 +172,27 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, place, onDo
           />
         </div>
         <TextField label={t(texts.address)} hint={t(texts.addressHint)} value={address} onChange={(event) => setAddress(event.target.value)} maxLength={150} />
+        <div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={onlyAtSpot}
+            aria-describedby="quest-at-spot-hint"
+            onClick={() => setOnlyAtSpot(!onlyAtSpot)}
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-left text-on-night"
+          >
+            <span className="flex items-center gap-2">
+              {onlyAtSpot ? <LocateFixed size={18} aria-hidden="true" /> : <LocateOff size={18} aria-hidden="true" className="text-on-night-muted" />}
+              {t(texts.atSpot)}
+            </span>
+            <span aria-hidden="true" className={`flex h-6 w-11 shrink-0 items-center border-2 p-0.5 ${onlyAtSpot ? 'justify-end border-accent bg-accent' : 'justify-start border-night-line'}`}>
+              <span className={`size-4 ${onlyAtSpot ? 'bg-on-accent' : 'bg-on-night-muted'}`} />
+            </span>
+          </button>
+          <p id="quest-at-spot-hint" className="mt-1 text-[15px] text-on-night-muted">
+            {t(texts.atSpotHint).replace('{metres}', String(spotRadius))}
+          </p>
+        </div>
         <fieldset>
           <legend className="mb-2 text-[15px] text-on-night-muted">{t(texts.points)}</legend>
           <div className="grid grid-cols-4">
