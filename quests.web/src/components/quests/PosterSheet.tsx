@@ -57,7 +57,7 @@ export function PosterSheet({ quest, onClose }: Props) {
           href={poster ?? undefined}
           download={posterFileName(quest.title)}
           aria-disabled={!poster}
-          className="title mt-4 flex min-h-12 items-center justify-center gap-2 bg-accent px-5 text-xl text-on-accent hover:bg-accent-hover aria-disabled:opacity-70"
+          className="title mt-4 flex min-h-12 items-center justify-center gap-2 main-action px-5 text-xl aria-disabled:opacity-70"
         >
           <Download size={20} aria-hidden="true" />
           {t(texts.download)}

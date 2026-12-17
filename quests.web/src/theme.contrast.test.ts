@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 // (4.5:1). A new shade that is too light fails here instead of in someone's eyes.
 const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
 
-function tokens(): Record<string, string> {
-  const start = css.indexOf(':root {');
+function tokens(selector: string): Record<string, string> {
+  const start = css.indexOf(`${selector} {`);
   const block = css.slice(start, css.indexOf('}', start));
   return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((match) => [match[1], match[2]]));
 }
@@ -38,12 +38,17 @@ const pairs: [text: string, background: string][] = [
   ),
 ];
 
-describe('theme', () => {
-  const theme = tokens();
+// The North theme dresses the buttons and cards in its own colours over the same names; the rest comes from :root.
+const themes = { city: tokens(':root'), north: { ...tokens(':root'), ...tokens('[data-theme="north"]') } };
 
+describe.each(Object.entries(themes))('theme %s', (_, theme) => {
   it.each(pairs)('%s on %s reads at 4.5:1 or more', (text, background) => {
     expect(theme[text], text).toBeDefined();
     expect(theme[background], background).toBeDefined();
     expect(contrast(theme[text], theme[background])).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+it('gives the North theme colours of its own', () => {
+  expect(Object.keys(tokens('[data-theme="north"]'))).toContain('accent');
 });

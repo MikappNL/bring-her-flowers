@@ -43,9 +43,9 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate,
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex flex-col items-start gap-2">
-        <h1 className="title pointer-events-auto bg-night px-3 py-1.5 text-xl">{appName}</h1>
+        <h1 className="map-tile title pointer-events-auto bg-night px-3 py-1.5 text-xl">{appName}</h1>
         {me && crews.length > 1 && (
-          <div className="pointer-events-auto flex items-center bg-night">
+          <div className="map-tile pointer-events-auto flex items-center bg-night">
             {shown && <CrewMark look={shown} className="ml-2 size-7" iconSize={16} />}
             <select
               aria-label={t(texts.shownCrew)}
@@ -66,7 +66,7 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate,
           <button
             type="button"
             onClick={onToggleHidden}
-            className="pointer-events-auto flex min-h-11 cursor-pointer items-center gap-1.5 bg-night px-3 text-[15px] text-on-night-muted hover:text-on-night"
+            className="map-tile pointer-events-auto flex min-h-11 cursor-pointer items-center gap-1.5 bg-night px-3 text-[15px] text-on-night-muted hover:text-on-night"
           >
             {hidden ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
             {t(hidden ? texts.showDone : texts.hideDone).replace('{count}', String(doneCount))}
@@ -75,7 +75,7 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate,
       </div>
       <div className="pointer-events-auto flex flex-col items-end gap-2">
         {me ? (
-          <button type="button" onClick={onOpenProfile} aria-label={t(texts.profile)} className="flex cursor-pointer items-center gap-2 bg-night pr-3">
+          <button type="button" onClick={onOpenProfile} aria-label={t(texts.profile)} className="map-tile flex cursor-pointer items-center gap-2 bg-night pr-3">
             <Avatar name={me.name} colour={me.colour} emoji={me.emoji} />
             <span className="flex flex-col items-start">
               <span className="title max-w-32 truncate text-lg">{me.name}</span>
@@ -93,7 +93,7 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate,
             onClick={onOpenCrews}
             aria-label={t(texts.crews)}
             title={t(texts.crews)}
-            className="grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
+            className="map-tile grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
           >
             <Users size={20} aria-hidden="true" />
           </button>
@@ -104,7 +104,7 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate,
             onClick={onLocate}
             aria-label={t(texts.locate)}
             title={t(texts.locate)}
-            className="grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
+            className="map-tile grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
           >
             <LocateFixed size={20} aria-hidden="true" />
           </button>
@@ -115,7 +115,7 @@ export function TopBar({ me, onOpenProfile, doneCount, onToggleHidden, onLocate,
             onClick={onOpenAdmin}
             aria-label={t(texts.admin)}
             title={t(texts.admin)}
-            className="grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
+            className="map-tile grid size-11 cursor-pointer place-items-center bg-night text-on-night-muted hover:text-on-night"
           >
             <ChartColumn size={20} aria-hidden="true" />
           </button>

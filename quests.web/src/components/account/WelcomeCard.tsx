@@ -91,7 +91,7 @@ export function WelcomeCard({ invite, crewInvite }: Props) {
 
   if (signingIn)
     return (
-      <div className="w-full max-w-sm border-t-4 border-accent bg-night p-4 text-on-night shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
+      <div className="card-line relative w-full max-w-sm bg-night p-4 text-on-night">
         <h2 className="title text-3xl">{t(texts.signInTitle)}</h2>
         {passkeysSupported() && (
           <div className="mt-4 mb-5">
@@ -115,7 +115,7 @@ export function WelcomeCard({ invite, crewInvite }: Props) {
     );
 
   return (
-    <form onSubmit={submit} className="w-full max-w-sm border-t-4 border-accent bg-night p-4 text-on-night shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
+    <form onSubmit={submit} className="card-line relative w-full max-w-sm bg-night p-4 text-on-night">
       {invite && (
         <div className="mb-4 border-b border-night-line pb-4">
           <p className="flex items-center gap-2 text-[15px] text-on-night-muted">

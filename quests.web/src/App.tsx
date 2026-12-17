@@ -358,7 +358,7 @@ export function App() {
   else if (signedOut) bottom = <WelcomeCard invite={preview.data} crewInvite={crewPreview.data} />;
   else if (join.isError)
     bottom = (
-      <div className="w-full max-w-sm border-t-4 border-accent bg-night p-4">
+      <div className="card-line relative w-full max-w-sm bg-night p-4">
         <FormError error={join.error} />
         <Button
           className="mt-3 w-full"
@@ -374,7 +374,7 @@ export function App() {
     );
   else if (unreachable)
     bottom = (
-      <div role="alert" className="w-full max-w-sm border-t-4 border-accent bg-night p-4">
+      <div role="alert" className="card-line relative w-full max-w-sm bg-night p-4">
         <p>{t(texts.unreachable)}</p>
         <Button className="mt-3 w-full" onClick={() => me.refetch()}>
           {t(texts.retry)}

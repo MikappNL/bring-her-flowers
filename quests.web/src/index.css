@@ -70,6 +70,35 @@
   --avatar-coral: #ff8a80;
 
   color-scheme: dark;
+
+  /* The lines of a frame; only the North theme draws them. */
+  --frame: transparent;
+  --frame-faint: transparent;
+  --title-weight: 800;
+  --title-tracking: 0.01em;
+  --title-stretch: 62%;
+}
+
+/*
+ * The North theme dresses the buttons and cards to match its map: cold stone panels, bone-white text and frost lines
+ * in thin carved frames, with small diamonds where a frame ends. Light on dark, no pink. Our own look, no game's.
+ */
+[data-theme="north"] {
+  --night: #15191c;
+  --night-raised: #222a2e;
+  --night-line: #4a565c;
+  --on-night: #f1efe8;
+  --on-night-muted: #b3bbbd;
+  --accent: #d6e8f0;
+  --accent-hover: #f4fafc;
+  --on-accent: #15191c;
+  --done: #8fd9bd;
+
+  --frame: rgb(214 232 240 / 0.75);
+  --frame-faint: rgb(214 232 240 / 0.3);
+  --title-weight: 560;
+  --title-tracking: 0.06em;
+  --title-stretch: 75%;
 }
 
 /* MapLibre's stylesheet is outside Tailwind's layers and sets its own font on the map, which would win over ours. */
@@ -99,9 +128,114 @@
 }
 
 @utility title {
-  font-stretch: 62%;
-  font-weight: 800;
+  font-stretch: var(--title-stretch);
+  font-weight: var(--title-weight);
   text-transform: uppercase;
-  letter-spacing: 0.01em;
+  letter-spacing: var(--title-tracking);
   line-height: 1.05;
+}
+
+/*
+ * The parts that change shape per theme. In the components layer, so a component's own utilities (padding, size)
+ * still apply on top.
+ */
+@layer components {
+  /* The one main action: a pink block, or in the North a framed plate with a diamond at each end. */
+  .main-action {
+    position: relative;
+    background: var(--accent);
+    color: var(--on-accent);
+
+    &:hover {
+      background: var(--accent-hover);
+    }
+  }
+
+  /* A card over the map: a line on top in the accent, or in the North a thin double frame with a diamond on top. */
+  .card-line {
+    border-top: 4px solid var(--accent);
+  }
+
+  /* A sheet's edge: on top on a phone, on the left on a computer. */
+  .sheet-line {
+    border-top: 4px solid var(--accent);
+
+    @media (width >= 48rem) {
+      border-top: 0;
+      border-left: 4px solid var(--accent);
+    }
+  }
+
+  [data-theme="north"] .main-action {
+    background: var(--night);
+    color: var(--on-night);
+    border: 1px solid var(--frame);
+    box-shadow:
+      inset 0 0 0 3px var(--night),
+      inset 0 0 0 4px var(--frame-faint),
+      0 3px 10px rgb(0 0 0 / 0.35);
+
+    &:hover {
+      background: var(--night-raised);
+      border-color: var(--accent-hover);
+    }
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 11px;
+      height: 11px;
+      background: var(--night);
+      border: 1px solid var(--frame);
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    &::before {
+      left: -6px;
+    }
+
+    &::after {
+      right: -6px;
+    }
+  }
+
+  [data-theme="north"] .card-line {
+    border: 1px solid var(--frame);
+    box-shadow:
+      inset 0 0 0 3px var(--night),
+      inset 0 0 0 4px var(--frame-faint),
+      0 8px 24px rgb(0 0 0 / 0.35);
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      width: 11px;
+      height: 11px;
+      background: var(--night);
+      border: 1px solid var(--frame);
+      transform: translateX(-50%) rotate(45deg);
+    }
+  }
+
+  [data-theme="north"] .sheet-line {
+    border-top: 1px solid var(--frame);
+    box-shadow: inset 0 3px 0 var(--night), inset 0 4px 0 var(--frame-faint);
+
+    @media (width >= 48rem) {
+      border-top: 0;
+      border-left: 1px solid var(--frame);
+      box-shadow: inset 3px 0 0 var(--night), inset 4px 0 0 var(--frame-faint);
+    }
+  }
+
+  /* The small tiles on the map (the name, your square, the round buttons) get a thin line inside their edge. */
+  [data-theme="north"] .map-tile {
+    box-shadow:
+      inset 0 0 0 3px var(--night),
+      inset 0 0 0 4px var(--frame-faint);
+  }
 }
