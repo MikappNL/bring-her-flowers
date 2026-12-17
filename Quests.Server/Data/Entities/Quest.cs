@@ -17,9 +17,10 @@ public sealed class Quest : BaseDbContent
         ShareCode = null!;
     }
 
-    public Quest(Guid makerId, Guid crewId, bool forWholeCrew, QuestDetails details, bool everyoneCompletes = false, bool isPublic = false)
+    public Quest(Guid makerId, Guid crewId, bool forWholeCrew, QuestDetails details, bool everyoneCompletes = false, bool isPublic = false, bool onlyAtSpot = false)
     {
         MakerId = makerId;
+        OnlyAtSpot = onlyAtSpot;
         IsPublic = isPublic;
         // A poster cannot say who may do it, so everyone does it on their own, the maker's crew included.
         EveryoneCompletes = everyoneCompletes || isPublic;
@@ -57,6 +58,12 @@ public sealed class Quest : BaseDbContent
     /// stays on their map. Strangers never see each other's names. Fixed once made.
     /// </summary>
     public bool IsPublic { get; private set; }
+
+    /// <summary>
+    /// Ticked off only near the pin (150 m, in the web app's <c>lib/atSpot.ts</c>). The phone of whoever does it checks
+    /// that, so their location never reaches us; the maker may switch it at any time.
+    /// </summary>
+    public bool OnlyAtSpot { get; private set; }
 
     public List<QuestCompletion> Completions { get; private set; } = [];
 
@@ -104,6 +111,12 @@ public sealed class Quest : BaseDbContent
     public void SetForWholeCrew(bool forWholeCrew)
     {
         ForWholeCrew = forWholeCrew;
+        MarkUpdated();
+    }
+
+    public void SetOnlyAtSpot(bool onlyAtSpot)
+    {
+        OnlyAtSpot = onlyAtSpot;
         MarkUpdated();
     }
 

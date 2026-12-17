@@ -47,7 +47,7 @@ public sealed class QuestService
             throw new RuleException(Messages.TooManyOpenQuests);
 
         var crewId = request.CrewId is { } chosen ? await RequireCrewAsync(chosen, userId, ct) : await OwnCrewAsync(userId, ct);
-        var quest = new Quest(userId, crewId, request.ForWholeCrew ?? false, QuestRules.Clean(request), request.EveryoneCompletes, request.IsPublic);
+        var quest = new Quest(userId, crewId, request.ForWholeCrew ?? false, QuestRules.Clean(request), request.EveryoneCompletes, request.IsPublic, request.OnlyAtSpot ?? false);
         _db.Quests.Add(quest);
         if (!quest.ForWholeCrew && request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
         var seeing = await SeeingAsync(quest, userId, ct);
@@ -63,6 +63,7 @@ public sealed class QuestService
         var seeingBefore = await SeeingAsync(quest, userId, ct);
 
         quest.Update(QuestRules.Clean(request));
+        if (request.OnlyAtSpot is { } onlyAtSpot) quest.SetOnlyAtSpot(onlyAtSpot);
         // A public quest stays for the whole crew, and its invitees are the strangers who scanned it.
         if (!quest.IsPublic) await SetWhoSeesAsync(quest, request, userId, ct);
         var seeingAfter = await SeeingAsync(quest, userId, ct);
@@ -291,5 +292,6 @@ public sealed class QuestService
                 .ToList(),
             q.CompletedById == userId || q.Completions.Any(c => c.UserId == userId),
             q.IsPublic,
-            q.Completions.Count));
+            q.Completions.Count,
+            q.OnlyAtSpot));
 }

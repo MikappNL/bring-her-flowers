@@ -23,7 +23,9 @@ public sealed record QuestRequest(
     Guid? CrewId = null,
     bool? ForWholeCrew = null,
     bool EveryoneCompletes = false,
-    bool IsPublic = false) : IValidatableObject
+    bool IsPublic = false,
+    // Left out by an app from before the switch, which then keeps what the maker chose.
+    bool? OnlyAtSpot = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
