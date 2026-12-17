@@ -15,7 +15,8 @@ type Props = {
 };
 
 /**
- * A dark drop with the kind's icon in pink, inside a broken ring: the mission marker on the map. The ring is white, or
+ * A dark drop with the kind's icon in pink, inside a broken ring: the mission marker on the map. In a fan on the map
+ * the drop turns to point at the shared spot (`--pin-turn`), while the icon stays upright. The ring is white, or
  * the crew's colour with the crew's emblem on a corner, so the colour never has to tell the crews apart on its own.
  */
 export function QuestPin({ kind, label, done = false, selected = false, onSelect, crew }: Props) {
@@ -44,9 +45,9 @@ export function QuestPin({ kind, label, done = false, selected = false, onSelect
       </svg>
       <span
         aria-hidden="true"
-        className="relative -mt-1 grid size-9 place-items-center rounded-[50%_50%_50%_0] bg-night -rotate-45 shadow-[0_2px_6px_rgb(0_0_0/0.35)]"
+        className="relative -mt-1 grid size-9 rotate-[calc(var(--pin-turn,0deg)-45deg)] place-items-center rounded-[50%_50%_50%_0] bg-night shadow-[0_2px_6px_rgb(0_0_0/0.35)]"
       >
-        <span className={`rotate-45 ${done ? 'text-done' : 'text-accent'}`}>
+        <span className={`rotate-[calc(45deg-var(--pin-turn,0deg))] ${done ? 'text-done' : 'text-accent'}`}>
           {done ? <Check size={18} strokeWidth={3} /> : <Icon size={18} strokeWidth={2.5} />}
         </span>
       </span>
