@@ -164,8 +164,9 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   on the request, which an older app leaves out to keep them). Before the start it shows but the API refuses completing
   it; after the end nobody completes or joins it, and it leaves the list of everyone but the maker and those it is done
   for. Earned points stay. An end that has passed is refused, unless it is the one the quest already has. The app shows
-  the device's own time (`lib/questTime.ts`), and the pin's ring becomes a loading bar: filling up to the start, running
-  down to the end (`timeProgress`, `useNow` moves it every minute). No mail or notification at the start: that needs a
+  the device's own time (`lib/questTime.ts`), and the pin's ring becomes a loading bar, counted from when the app was opened or came
+  back to the front (`useOpenedAt`): filling up to the start, running down to the end (`timeProgress`, `useNow` moves it
+  every minute). No mail or notification at the start: that needs a
   timer job.
 - **Notifications** (the Android app only): a phone's Firebase token lives on its `Session` (`PushToken`,
   `PUT /me/push-token`, `PushDevices`), so signing out or deleting the account stops them at once, and a token moves to
