@@ -19,3 +19,13 @@ export function onMapThemeChange(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/**
+ * Puts the theme on the page (`data-theme`), so the buttons and cards dress to match the map: the North theme has its
+ * own colours and thin frames in index.css. Returns how to stop following.
+ */
+export function followMapTheme(root: HTMLElement): () => void {
+  const apply = () => (root.dataset.theme = storedMapTheme());
+  apply();
+  return onMapThemeChange(apply);
+}

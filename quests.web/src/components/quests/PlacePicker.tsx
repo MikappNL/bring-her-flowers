@@ -76,7 +76,7 @@ export function PlacePicker({ map, at, onPick, onCancel }: Props) {
               setQuery(event.target.value);
               if (event.target.value.trim().length < 3) setResults([]);
             }}
-            className="min-h-12 w-full border-t-4 border-accent bg-night pr-3 pl-10 text-base text-on-night placeholder:text-on-night-muted"
+            className="card-line min-h-12 w-full bg-night pr-3 pl-10 text-base text-on-night placeholder:text-on-night-muted"
           />
           {results.length > 0 && (
             <ul className="bg-night shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
@@ -97,7 +97,7 @@ export function PlacePicker({ map, at, onPick, onCancel }: Props) {
       </div>
 
       <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:justify-start">
-        <div className="w-full max-w-sm border-t-4 border-accent bg-night p-4 shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
+        <div className="card-line relative w-full max-w-sm bg-night p-4">
           <p>{t(texts.lead)}</p>
           <Button className="mt-3 w-full" onClick={pick} disabled={picking}>
             {t(texts.here)}

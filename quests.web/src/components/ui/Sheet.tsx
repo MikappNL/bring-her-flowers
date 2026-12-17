@@ -36,7 +36,7 @@ export function Sheet({ title, onClose, back, children }: Props) {
         event.preventDefault();
         (back?.onBack ?? onClose)();
       }}
-      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto border-t-4 border-accent bg-night p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-on-night backdrop:bg-night/60 md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-none md:w-96 md:border-t-0 md:border-l-4"
+      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none sheet-line overflow-y-auto bg-night p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-on-night backdrop:bg-night/60 md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-none md:w-96"
     >
       <header className="mb-4 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-1">

@@ -41,6 +41,10 @@ Netherlands but it works anywhere. The plan for v1: https://claude.ai/artifact/L
 - One accent, pink: the main action, what is new, the maker's letter. Cards are night blue with straight corners and
   a pink line on top. One font, Saira (self-hosted, with a width axis): narrow and heavy for titles (`title`), normal
   for reading.
+- The North theme also dresses the buttons and cards (`followMapTheme` puts `data-theme` on the page): cold stone,
+  bone-white text and frost lines in thin double frames with a small diamond where a frame ends, and lighter, wider
+  titles; no pink. Components use `main-action`, `card-line`, `sheet-line` and `map-tile` (`index.css`) for the parts
+  that change shape; the other themes keep pink.
 - The map style is ours (`src/map/mapStyle.ts`) over OpenFreeMap's vector tiles (OpenStreetMap data, free, no key).
   Keep the attribution visible. It shows only what helps find a quest: no bus stops, banks, offices or road numbers.
   Up close it marks the places people meet at (`map/poi.ts`, by OpenStreetMap's tag) with our own icons

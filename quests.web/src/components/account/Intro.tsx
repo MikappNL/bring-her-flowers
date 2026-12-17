@@ -16,7 +16,7 @@ export function Intro({ onStart }: { onStart: () => void }) {
   const t = useText();
 
   return (
-    <section className="w-full max-w-md border-t-4 border-accent bg-night p-5 text-on-night shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
+    <section className="card-line relative w-full max-w-md bg-night p-5 text-on-night">
       <h2 className="title text-5xl">{t(texts.title)}</h2>
       <p className="mt-3 text-lg">{t(texts.lead)}</p>
       <Button className="mt-5 w-full" onClick={onStart}>

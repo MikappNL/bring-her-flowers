@@ -29,7 +29,7 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
   const doneBy = doneByLine(quest, locale);
 
   return (
-    <article className="relative w-full max-w-sm border-t-4 border-accent bg-night p-4 text-on-night shadow-[0_8px_24px_rgb(0_0_0/0.35)]">
+    <article className="card-line relative w-full max-w-sm bg-night p-4 text-on-night">
       {tag && <p className="title absolute -top-5 right-0 bg-accent px-2 pt-0.5 text-base text-on-accent">{tag}</p>}
       <header className="flex items-center gap-3">
         <Avatar name={quest.maker.name} colour={quest.maker.colour} emoji={quest.maker.emoji} />

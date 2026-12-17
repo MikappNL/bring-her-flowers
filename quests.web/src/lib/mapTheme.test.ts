@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { onMapThemeChange, saveMapTheme, storedMapTheme } from './mapTheme';
+import { followMapTheme, onMapThemeChange, saveMapTheme, storedMapTheme } from './mapTheme';
 
 describe('mapTheme', () => {
   beforeEach(() => localStorage.clear());
@@ -25,5 +25,17 @@ describe('mapTheme', () => {
     stop();
     saveMapTheme('city');
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('dresses the buttons and cards in the chosen theme, now and after a change', () => {
+    saveMapTheme('north');
+    const root = document.createElement('div');
+    const stop = followMapTheme(root);
+    expect(root.dataset.theme).toBe('north');
+    saveMapTheme('city');
+    expect(root.dataset.theme).toBe('city');
+    stop();
+    saveMapTheme('oldMap');
+    expect(root.dataset.theme).toBe('city');
   });
 });
