@@ -92,7 +92,7 @@ Both change native parts, so they come with `versionName` 1.1 and a new store up
 |---|---|
 | Privacy policy | `https://www.questpin.nl/privacy` |
 | App access | All functionality is available without special access: anyone starts with only a name. |
-| Ads | No ads |
+| Ads | Yes, contains ads: after three completed quests the map shows once a card about Mikapp, the maker (a house ad in Google's words). No ad networks or SDKs. |
 | Content rating | Category: "All other app types". No violence, bad language, drugs or gambling. Sexuality: the map marks where adult shops are (OpenStreetMap's `shop=erotic`), with a small boot icon and the shop's own name only, never images or other words; answer this honestly in the IARC questionnaire, even if it gives a higher age rating. Users can interact or exchange content: yes (quests within a crew they joined by link). Shares the user's current location with others: no (a quest has the place its maker chose; the phone's own location never leaves it). No purchases. |
 | Target audience | 18 and older. Not meant for children. |
 | News app | No |
@@ -160,9 +160,9 @@ encrypted secret for the app; a fingerprint or face never leaves the phone.
 > Get a notification when someone makes a quest for you, and when someone does yours. Tap it and the quest opens on the
 > map.
 >
-> Free, without ads
-> Questpin is free, shows no ads and does not track you. Your location stays on your phone: it only opens the map where
-> you are. Questpin also works in your browser at questpin.nl.
+> Free
+> Questpin is free and does not track you. Your location stays on your phone: it only opens the map where you are.
+> Questpin also works in your browser at questpin.nl.
 >
 > Made by Mikapp in the Netherlands.
 
@@ -199,9 +199,9 @@ encrypted secret for the app; a fingerprint or face never leaves the phone.
 > Je krijgt een melding als iemand een quest voor je maakt, en als iemand de jouwe doet. Tik erop en de quest opent op
 > de kaart.
 >
-> Gratis en zonder reclame
-> Questpin is gratis, toont geen reclame en volgt je niet. Je locatie blijft op je telefoon: die opent alleen de kaart
-> waar je bent. Questpin werkt ook in je browser op questpin.nl.
+> Gratis
+> Questpin is gratis en volgt je niet. Je locatie blijft op je telefoon: die opent alleen de kaart waar je bent.
+> Questpin werkt ook in je browser op questpin.nl.
 >
 > Gemaakt door Mikapp in Nederland.
 
