@@ -4,6 +4,7 @@ import { sendSignInCode, signInWithCode, signInWithPasskey, startAsGuest, startP
 import { meKey } from '../../hooks/useMe';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { getPasskey, passkeysSupported } from '../../lib/passkeys';
+import { endedLine, timeLine, timeState } from '../../lib/questTime';
 import { saveSessionKey } from '../../lib/session';
 import { AvatarColour, Language, type CrewInvitePreview, type FriendLinkPreview, type InvitePreview, type SessionResult } from '../../types/api';
 import { Avatar } from './Avatar';
@@ -131,6 +132,11 @@ export function WelcomeCard({ invite, crewInvite, friendInvite }: Props) {
           </p>
           <p className="title mt-2 text-2xl break-words">{invite.title}</p>
           <p className="font-semibold text-accent">{t(texts.points).replace('{points}', String(invite.points))}</p>
+          {(invite.startsOn || invite.endsOn) && (
+            <p className="mt-1 text-[15px] text-on-night-muted">
+              {timeState(invite, new Date()) === 'ended' ? endedLine(invite.endsOn!, locale, new Date()) : timeLine(invite, locale, new Date())}
+            </p>
+          )}
         </div>
       )}
       {crewInvite && (

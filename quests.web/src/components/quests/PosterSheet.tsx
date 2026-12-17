@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { linkOrigin, questLink } from '../../lib/invite';
 import { drawPoster, posterFileName } from '../../lib/poster';
+import { timeLine } from '../../lib/questTime';
 import { isApp } from '../../native/platform';
 import type { Quest } from '../../types/api';
 import { Sheet } from '../ui/Sheet';
@@ -25,7 +26,7 @@ const texts = {
   }),
 };
 
-type Props = { quest: Pick<Quest, 'title' | 'points' | 'maker' | 'shareCode' | 'onlyAtSpot'>; onClose: () => void };
+type Props = { quest: Pick<Quest, 'title' | 'points' | 'maker' | 'shareCode' | 'onlyAtSpot' | 'startsOn' | 'endsOn'>; onClose: () => void };
 
 /** The public quest's poster, drawn once on opening; the website downloads it, the app shows how to get it. */
 export function PosterSheet({ quest, onClose }: Props) {
@@ -35,14 +36,15 @@ export function PosterSheet({ quest, onClose }: Props) {
 
   useEffect(() => {
     let current = true;
+    const when = timeLine({ startsOn: quest.startsOn, endsOn: quest.endsOn }, locale, new Date(), false);
     const url = questLink(quest.shareCode!, linkOrigin(isApp(), location.origin));
-    void drawPoster({ title: quest.title, points: quest.points, maker: quest.maker.name, onlyAtSpot: quest.onlyAtSpot, url, locale }).then((canvas) => {
+    void drawPoster({ title: quest.title, points: quest.points, maker: quest.maker.name, onlyAtSpot: quest.onlyAtSpot, when, url, locale }).then((canvas) => {
       if (current) setPoster(canvas.toDataURL('image/png'));
     });
     return () => {
       current = false;
     };
-  }, [quest.title, quest.points, quest.maker.name, quest.onlyAtSpot, quest.shareCode, locale]);
+  }, [quest.title, quest.points, quest.maker.name, quest.onlyAtSpot, quest.startsOn, quest.endsOn, quest.shareCode, locale]);
 
   return (
     <Sheet title={t(texts.title)} onClose={onClose}>

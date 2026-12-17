@@ -20,12 +20,12 @@ function stubPhoneAt(metresNorth: number) {
   vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: (ok: PositionCallback) => ok(fix as GeolocationPosition) } });
 }
 
-function renderButton(onlyAtSpot: boolean, handlers: { onCompleted?: () => void; onTooFar?: () => void } = {}) {
+function renderButton(onlyAtSpot: boolean, handlers: { onCompleted?: () => void; onTooFar?: () => void } = {}, startsOn: string | null = null) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
         <CompleteButton
-          quest={{ id: 'q1', ...spot, onlyAtSpot }}
+          quest={{ id: 'q1', ...spot, onlyAtSpot, startsOn, endsOn: null }}
           onCompleted={handlers.onCompleted ?? (() => {})}
           onTooFar={handlers.onTooFar ?? (() => {})}
         />
@@ -36,6 +36,13 @@ function renderButton(onlyAtSpot: boolean, handlers: { onCompleted?: () => void;
 
 describe('CompleteButton', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('says how long a quest still waits for its start instead of offering to tick it off', () => {
+    renderButton(false, {}, new Date(Date.now() + 3.5 * 60 * 60 * 1000).toISOString());
+
+    expect(screen.getByText('Begint over 3 uur')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gedaan!' })).not.toBeInTheDocument();
+  });
 
   it('ticks the quest off and hands back the done quest', async () => {
     const fetch = stubApi();

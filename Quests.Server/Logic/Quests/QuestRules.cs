@@ -28,5 +28,19 @@ public static class QuestRules
         && request.Longitude is >= -180 and <= 180
         && Points.Contains(request.Points)
         && Enum.IsDefined(request.Kind)
-        && (request.InviteeIds?.Count ?? 0) <= CrewRules.MaxMembers;
+        && (request.InviteeIds?.Count ?? 0) <= CrewRules.MaxMembers
+        && (request.Times is not { StartsOn: { } start, EndsOn: { } end } || Utc(end) > Utc(start));
+
+    /// <summary>
+    /// A moment from the app in UTC. JSON with a zone already is; one without is taken as UTC, since the app always
+    /// sends the zone and the database only stores UTC.
+    /// </summary>
+    public static DateTime Utc(DateTime moment) => moment.Kind switch
+    {
+        DateTimeKind.Utc => moment,
+        DateTimeKind.Local => moment.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(moment, DateTimeKind.Utc),
+    };
+
+    public static DateTime? Utc(DateTime? moment) => moment is { } value ? Utc(value) : null;
 }

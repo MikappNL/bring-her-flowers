@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { House, LocateFixed, LocateOff } from 'lucide-react';
+import { ChevronDown, Clock, House, LocateFixed, LocateOff } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createQuest, updateQuest } from '../../api/quests';
 import { crewsKey } from '../../hooks/useCrews';
 import { questsKey } from '../../hooks/useQuests';
-import { localized, useText } from '../../i18n/locale';
+import { localized, useLocale, useText } from '../../i18n/locale';
+import { defaultEnd, defaultStart, fromInputValue, timeLine, timeProblem, toInputValue } from '../../lib/questTime';
 import { distanceInMetres, spotRadius, type Place } from '../../lib/atSpot';
 import { sameHomeMetres } from '../../lib/homes';
 import { questKindIcons, questKindNames, questKinds, questPoints } from '../../lib/questKinds';
@@ -60,6 +61,16 @@ const texts = {
     nl: 'Alleen wie dit huis precies ziet, kan hem krijgen. De pin verhuist mee als het huis verhuist.',
   }),
   ownHome: localized({ en: 'Whoever sees this quest also sees where you live.', nl: 'Wie deze quest ziet, ziet ook waar je woont.' }),
+  time: localized({ en: 'Time', nl: 'Tijd' }),
+  always: localized({ en: 'Always, from now on', nl: 'Altijd, vanaf nu' }),
+  startsOn: localized({ en: 'Starts on', nl: 'Begint op' }),
+  endsOn: localized({ en: 'Ends on', nl: 'Verloopt op' }),
+  timeHint: localized({
+    en: 'For a party or a film night. Before the start it is on the map already, but it can only be ticked off from then. After the end it leaves the map.',
+    nl: 'Voor een feest of filmavond. Voor de start staat hij al op de kaart, maar afvinken kan pas vanaf dan. Na het einde verdwijnt hij.',
+  }),
+  endBeforeStart: localized({ en: 'The end has to come after the start.', nl: 'Het einde moet na de start komen.' }),
+  endPassed: localized({ en: 'The end has passed already. Pick a later moment.', nl: 'Het einde is al voorbij. Kies een later moment.' }),
   atSpotHint: localized({
     en: 'Whoever does it then has to be within {metres} m of the pin. Their own phone checks this: we never see where they are.',
     nl: 'Wie hem doet, moet dan binnen {metres} m van de pin zijn. Dat kijkt hun eigen telefoon na: wij zien niet waar ze zijn.',
@@ -87,6 +98,7 @@ type Props = {
 
 export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, homeOf, ownHome, place, onDone, onClose }: Props) {
   const t = useText();
+  const { locale } = useLocale();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(quest?.title ?? '');
   const [kind, setKind] = useState<QuestKind>(quest?.kind ?? QuestKind.Flowers);
@@ -101,6 +113,10 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
   const [everyoneCompletes, setEveryoneCompletes] = useState(false);
   const [onlyAtSpot, setOnlyAtSpot] = useState(quest?.onlyAtSpot ?? false);
   const [isPublic, setIsPublic] = useState(quest?.isPublic ?? false);
+  const [startsOn, setStartsOn] = useState<string | null>(quest?.startsOn ?? null);
+  const [endsOn, setEndsOn] = useState<string | null>(quest?.endsOn ?? null);
+  const times = { startsOn, endsOn };
+  const problem = timeProblem(times, new Date());
   const [inviteeIds, setInviteeIds] = useState<string[]>(quest?.invitees.map((person) => person.id) ?? (inviteeId ? [inviteeId] : []));
   const crew = crews.find((option) => option.id === crewId);
   const others = crew?.members.filter((member) => member.id !== meId) ?? [];
@@ -125,6 +141,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (problem) return;
     save.mutate({
       title,
       kind,
@@ -142,6 +159,7 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
       isPublic: quest ? undefined : isPublic,
       onlyAtSpot,
       atHomeOf: quest ? undefined : homeOf?.id,
+      times,
     });
   }
 
@@ -220,6 +238,38 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
             {t(texts.atSpotHint).replace('{metres}', String(spotRadius))}
           </p>
         </div>
+        <details open={!!(startsOn || endsOn)} className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-on-night [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2">
+              <Clock size={18} aria-hidden="true" className={startsOn || endsOn ? '' : 'text-on-night-muted'} />
+              {t(texts.time)}
+            </span>
+            <span className="flex min-w-0 items-center gap-1.5 text-[15px] text-on-night-muted">
+              <span className="truncate">{timeLine(times, locale, new Date()) ?? t(texts.always)}</span>
+              <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+            </span>
+          </summary>
+          <div className="mt-2 flex flex-col gap-3 border-l-2 border-night-line pl-3">
+            <TimeSwitch
+              id="quest-starts"
+              label={t(texts.startsOn)}
+              value={startsOn}
+              onChange={(value) => setStartsOn(value === undefined ? defaultStart(new Date()) : value)}
+            />
+            <TimeSwitch
+              id="quest-ends"
+              label={t(texts.endsOn)}
+              value={endsOn}
+              onChange={(value) => setEndsOn(value === undefined ? defaultEnd(startsOn, new Date()) : value)}
+            />
+            <p className="text-[15px] text-on-night-muted">{t(texts.timeHint)}</p>
+            {problem && (
+              <p role="alert" className="text-[15px] font-semibold text-accent">
+                {t(texts[problem])}
+              </p>
+            )}
+          </div>
+        </details>
         <fieldset>
           <legend className="mb-2 text-[15px] text-on-night-muted">{t(texts.points)}</legend>
           <div className="grid grid-cols-4">
@@ -351,5 +401,46 @@ export function QuestForm({ quest, crews, crewId: shownCrewId, meId, inviteeId, 
         </Button>
       </form>
     </Sheet>
+  );
+}
+
+type TimeSwitchProps = {
+  id: string;
+  label: string;
+  /** The moment in UTC, or null while the switch is off. */
+  value: string | null;
+  /** undefined asks for a sensible first moment, null switches it off. */
+  onChange: (value: string | null | undefined) => void;
+};
+
+/** A switch that shows the date and time field once it is on; the field holds the device's own time. */
+function TimeSwitch({ id, label, value, onChange }: TimeSwitchProps) {
+  const on = value !== null;
+  return (
+    <div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        onClick={() => onChange(on ? null : undefined)}
+        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-left text-on-night"
+      >
+        {label}
+        <span aria-hidden="true" className={`flex h-6 w-11 shrink-0 items-center border-2 p-0.5 ${on ? 'justify-end border-accent bg-accent' : 'justify-start border-night-line'}`}>
+          <span className={`size-4 ${on ? 'bg-on-accent' : 'bg-on-night-muted'}`} />
+        </span>
+      </button>
+      {on && (
+        <input
+          id={id}
+          type="datetime-local"
+          aria-label={label}
+          value={toInputValue(value)}
+          onChange={(event) => event.target.value && onChange(fromInputValue(event.target.value))}
+          required
+          className="mt-1 min-h-12 w-full border border-night-line bg-night-raised px-3 text-base text-on-night [color-scheme:dark] focus-visible:border-accent"
+        />
+      )}
+    </div>
   );
 }

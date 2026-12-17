@@ -41,7 +41,7 @@ internal sealed class TestWorld
 
     public QuestService Quests(ApplicationDbContext db) => new(db, CurrentUser, Time, Mail, Pushes, App);
 
-    public InviteService Invites(ApplicationDbContext db) => new(db, CurrentUser, Quests(db));
+    public InviteService Invites(ApplicationDbContext db) => new(db, CurrentUser, Quests(db), Time);
 
     public CrewService Crew(ApplicationDbContext db) => new(db, CurrentUser);
 

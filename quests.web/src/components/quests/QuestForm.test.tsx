@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -43,8 +43,59 @@ describe('QuestForm', () => {
       everyoneCompletes: false,
       isPublic: false,
       onlyAtSpot: false,
+      times: { startsOn: null, endsOn: null },
     });
     expect(onDone).toHaveBeenCalledWith(saved);
+  });
+
+  it('sends a start and an end, in UTC, once their switches are on', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { id: 'q1' }, isSuccess: true, errors: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
+          <QuestForm crews={[]} crewId={null} meId="me" place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.type(screen.getByLabelText('Wat is de quest?'), 'Neem snacks mee');
+    expect(screen.getByText('Altijd, vanaf nu')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Tijd'));
+    await userEvent.click(screen.getByRole('switch', { name: 'Begint op' }));
+    // A year ahead, so the end never lies in the past whenever the test runs.
+    const year = new Date().getFullYear() + 1;
+    // jsdom has no picker for a date and time field, so the test sets its value as the phone's picker would.
+    fireEvent.change(screen.getByLabelText('Begint op', { selector: 'input' }), { target: { value: `${year}-12-19T19:30` } });
+    await userEvent.click(screen.getByRole('switch', { name: 'Verloopt op' }));
+    fireEvent.change(screen.getByLabelText('Verloopt op', { selector: 'input' }), { target: { value: `${year}-12-19T23:00` } });
+    await userEvent.click(screen.getByRole('button', { name: 'Zet de quest neer' }));
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body).times).toEqual({
+      startsOn: new Date(year, 11, 19, 19, 30).toISOString(),
+      endsOn: new Date(year, 11, 19, 23).toISOString(),
+    });
+  });
+
+  it('refuses an end before the start without asking the API', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const year = new Date().getFullYear() + 1;
+    const quest = { id: 'q1', title: 'Neem snacks mee', kind: 'Food', description: null, latitude: 50.89, longitude: 6.02, address: null, points: 25, crewId: 'c', forWholeCrew: true, invitees: [], isPublic: false, onlyAtSpot: false, atHomeOf: null,
+      startsOn: new Date(year, 11, 19, 23).toISOString(), endsOn: new Date(year, 11, 19, 19).toISOString() } as unknown as Parameters<typeof QuestForm>[0]['quest'];
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleContext value={{ locale: 'nl', setLocale: () => {} }}>
+          <QuestForm quest={quest} crews={[]} crewId={null} meId="me" place={{ latitude: 50.89, longitude: 6.02, address: null }} onDone={() => {}} onClose={() => {}} />
+        </LocaleContext>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Het einde moet na de start komen.');
+    await userEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('sends it to the people picked from the crew', async () => {

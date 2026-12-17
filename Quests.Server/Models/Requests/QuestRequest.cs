@@ -27,10 +27,15 @@ public sealed record QuestRequest(
     // Left out by an app from before the switch, which then keeps what the maker chose.
     bool? OnlyAtSpot = null,
     // A friend's home the maker sees exactly: the quest goes on it, for people who see it too. Counts only for a new quest.
-    Guid? AtHomeOf = null) : IValidatableObject
+    Guid? AtHomeOf = null,
+    // Left out by an app from before the times, which then keeps the ones the quest has; both null for no times.
+    QuestTimes? Times = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!QuestRules.IsValid(this)) yield return new ValidationResult(Messages.QuestInvalid);
     }
 }
+
+/// <summary>When a quest can be done: from <see cref="StartsOn"/>, until <see cref="EndsOn"/>; either may be left empty.</summary>
+public sealed record QuestTimes(DateTime? StartsOn, DateTime? EndsOn);

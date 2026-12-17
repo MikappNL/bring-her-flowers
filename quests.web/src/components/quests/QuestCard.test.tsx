@@ -27,6 +27,25 @@ function renderCard(onClose?: () => void) {
 }
 
 describe('QuestCard', () => {
+  it('shows when a quest can be done, and that it ended', () => {
+    const year = new Date().getFullYear() + 1;
+    const { unmount } = render(
+      <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+        <QuestCard quest={{ ...quest, startsOn: new Date(year, 11, 19, 19, 30).toISOString(), endsOn: new Date(year, 11, 19, 23).toISOString() }} />
+      </LocaleContext>,
+    );
+    expect(screen.getByText(/19 Dec \d{4}, 19:30 – 23:00/)).toBeInTheDocument();
+    unmount();
+
+    render(
+      <LocaleContext value={{ locale: 'en', setLocale: () => {} }}>
+        <QuestCard quest={{ ...quest, startsOn: null, endsOn: new Date(2026, 0, 2, 23).toISOString() }} />
+      </LocaleContext>,
+    );
+    expect(screen.getByText(/^Ended /)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /route/i })).not.toBeInTheDocument();
+  });
+
   it('closes with its cross', async () => {
     const onClose = vi.fn();
     renderCard(onClose);

@@ -37,18 +37,27 @@ public sealed class QuestService
     public async Task<List<QuestResult>> ListAsync(CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
-        var visible = Visible(userId).AsNoTracking().OrderByDescending(q => q.CreatedOn);
+        var now = Now;
+        // A quest that ran out stays with its maker and with whoever it is done for; for everyone else it is over.
+        var visible = Visible(userId).AsNoTracking()
+            .Where(q => q.MakerId == userId
+                        || q.EndsOn == null
+                        || q.EndsOn > now
+                        || (q.EveryoneCompletes ? q.Completions.Any(c => c.UserId == userId) : q.CompletedById != null))
+            .OrderByDescending(q => q.CreatedOn);
         return await Project(visible, userId).ToListAsync(ct);
     }
 
     public async Task<QuestResult> CreateAsync(QuestRequest request, CancellationToken ct)
     {
         var userId = _currentUser.RequireUserId();
-        if (await _db.Quests.CountAsync(q => q.MakerId == userId && q.CompletedById == null, ct) >= QuestRules.MaxOpenPerMaker)
+        var now = Now;
+        if (await _db.Quests.CountAsync(q => q.MakerId == userId && q.CompletedById == null && (q.EndsOn == null || q.EndsOn > now), ct) >= QuestRules.MaxOpenPerMaker)
             throw new RuleException(Messages.TooManyOpenQuests);
 
         var crewId = request.CrewId is { } chosen ? await RequireCrewAsync(chosen, userId, ct) : await OwnCrewAsync(userId, ct);
         var quest = new Quest(userId, crewId, request.ForWholeCrew ?? false, QuestRules.Clean(request), request.EveryoneCompletes, request.IsPublic, request.OnlyAtSpot ?? false);
+        if (request.Times is { } times) SetTimes(quest, times);
         _db.Quests.Add(quest);
         if (!quest.ForWholeCrew && request.InviteeIds is not null) await SetInviteesAsync(quest, request.InviteeIds, userId, ct);
         var seeing = await SeeingAsync(quest, userId, ct);
@@ -71,6 +80,7 @@ public sealed class QuestService
 
         quest.Update(QuestRules.Clean(request));
         if (request.OnlyAtSpot is { } onlyAtSpot) quest.SetOnlyAtSpot(onlyAtSpot);
+        if (request.Times is { } times) SetTimes(quest, times);
         // A public quest stays for the whole crew, and its invitees are the strangers who scanned it.
         if (!quest.IsPublic) await SetWhoSeesAsync(quest, request, userId, ct);
         var seeingAfter = await SeeingAsync(quest, userId, ct);
@@ -86,6 +96,19 @@ public sealed class QuestService
         await MailAsync(quest, seeingAfter.Except(seeingBefore).ToList(), userId, ct);
         return await GetAsync(quest.Id, userId, ct);
     }
+
+    /// <summary>
+    /// An end that has passed is a slip, so it is refused; a quest that already ran out keeps its end while the maker
+    /// changes something else.
+    /// </summary>
+    private void SetTimes(Quest quest, QuestTimes times)
+    {
+        var endsOn = QuestRules.Utc(times.EndsOn);
+        if (endsOn is { } end && end != quest.EndsOn && end <= Now) throw new RuleException(Messages.QuestEndPassed);
+        quest.SetTimes(QuestRules.Utc(times.StartsOn), endsOn);
+    }
+
+    private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
     private async Task SetWhoSeesAsync(Quest quest, QuestRequest request, Guid userId, CancellationToken ct)
     {
@@ -105,6 +128,8 @@ public sealed class QuestService
         var quest = await Visible(userId).SingleOrDefaultAsync(q => q.Id == questId, ct)
             ?? throw new EntityNotFoundException(Messages.QuestNotFound);
         if (quest.MakerId == userId) throw new RuleException(Messages.OwnQuest);
+        if (!quest.HasStarted(Now)) throw new RuleException(Messages.QuestNotStarted);
+        if (quest.HasEnded(Now)) throw new RuleException(Messages.QuestEnded);
 
         int points;
         if (quest.EveryoneCompletes)
@@ -117,7 +142,7 @@ public sealed class QuestService
         else
         {
             if (quest.IsCompleted) throw new RuleException(Messages.AlreadyCompleted);
-            quest.Complete(userId, _time.GetUtcNow().UtcDateTime);
+            quest.Complete(userId, Now);
             points = quest.AwardedPoints!.Value;
         }
 
@@ -298,5 +323,7 @@ public sealed class QuestService
             q.IsPublic,
             q.Completions.Count,
             q.OnlyAtSpot,
-            q.AtHomeOf == null ? null : new PersonResult(q.AtHomeOf.Id, q.AtHomeOf.Name, q.AtHomeOf.Colour, q.AtHomeOf.Emoji)));
+            q.AtHomeOf == null ? null : new PersonResult(q.AtHomeOf.Id, q.AtHomeOf.Name, q.AtHomeOf.Colour, q.AtHomeOf.Emoji),
+            q.StartsOn,
+            q.EndsOn));
 }

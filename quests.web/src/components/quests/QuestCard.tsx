@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
-import { CircleCheck, House, LocateFixed, MapPin, X } from 'lucide-react';
+import { CircleCheck, Clock, Hourglass, House, LocateFixed, MapPin, X } from 'lucide-react';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { atSpotLine } from '../../lib/atSpot';
 import { doneByLine, isDone } from '../../lib/questDone';
+import { endedLine, timeLine, timeState } from '../../lib/questTime';
 import type { Quest } from '../../types/api';
 import { Avatar } from '../account/Avatar';
 import { RouteButton } from './RouteButton';
 
 type Props = {
   quest: Pick<Quest, 'title' | 'description' | 'points' | 'latitude' | 'longitude' | 'address' | 'maker' | 'completedBy' | 'everyoneCompletes' | 'completions' | 'doneByMe'> &
-    Partial<Pick<Quest, 'isPublic' | 'completionCount' | 'onlyAtSpot' | 'atHomeOf'>>;
+    Partial<Pick<Quest, 'isPublic' | 'completionCount' | 'onlyAtSpot' | 'atHomeOf' | 'startsOn' | 'endsOn'>>;
   /** A small pink label on the top edge, such as "Example". */
   tag?: string;
   children?: ReactNode;
@@ -30,8 +31,12 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const doneBy = doneByLine(quest, locale);
-  // Once it is done for the person looking there is nowhere left to go.
-  const route = !isDone(quest);
+  const now = new Date();
+  const times = { startsOn: quest.startsOn ?? null, endsOn: quest.endsOn ?? null };
+  const ended = timeState(times, now) === 'ended';
+  const when = ended ? endedLine(times.endsOn!, locale, now) : timeLine(times, locale, now);
+  // Once it is done for the person looking, or over, there is nowhere left to go.
+  const route = !isDone(quest) && !ended;
   // A home has no address line here: that stays on its owner's phone, so the card names whose home it is.
   const place = quest.atHomeOf ? t(texts.atHome).replace('{name}', quest.atHomeOf.name) : quest.address;
 
@@ -56,7 +61,13 @@ export function QuestCard({ quest, tag, children, onClose }: Props) {
         {t(texts.reward).replace('{points}', String(quest.points)).replace('{name}', quest.maker.name)}
       </p>
       {quest.everyoneCompletes && <p className="mt-1 text-[15px] text-on-night-muted">{t(quest.isPublic ? texts.public : texts.everyone)}</p>}
-      {quest.onlyAtSpot && !doneBy && (
+      {when && !isDone(quest) && (
+        <p className="mt-1 flex items-center gap-1.5 text-[15px] text-on-night-muted">
+          {ended ? <Hourglass size={16} aria-hidden="true" className="shrink-0" /> : <Clock size={16} aria-hidden="true" className="shrink-0" />}
+          {when}
+        </p>
+      )}
+      {quest.onlyAtSpot && !doneBy && !ended && (
         <p className="mt-1 flex items-center gap-1.5 text-[15px] text-on-night-muted">
           <LocateFixed size={16} aria-hidden="true" className="shrink-0" />
           {t(atSpotLine)}

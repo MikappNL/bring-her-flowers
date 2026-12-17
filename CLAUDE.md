@@ -160,6 +160,13 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   the crew and the person asking, and `CompletionCount` counts everyone. Points are a sum on `User` and on the `CrewMembership` of the quest's crew (the crew's
   leaderboard), so removing a done quest keeps them. Ranks follow from points in the
   web app (`lib/ranks.ts`), and each crew's leaderboard from the points earned there (`lib/leaderboard.ts`).
+- **Times**: a maker may give a quest a start and an end (`Quest.StartsOn`, `Quest.EndsOn`, UTC, both optional, `QuestTimes`
+  on the request, which an older app leaves out to keep them). Before the start it shows but the API refuses completing
+  it; after the end nobody completes or joins it, and it leaves the list of everyone but the maker and those it is done
+  for. Earned points stay. An end that has passed is refused, unless it is the one the quest already has. The app shows
+  the device's own time (`lib/questTime.ts`), and the pin's ring becomes a loading bar: filling up to the start, running
+  down to the end (`timeProgress`, `useNow` moves it every minute). No mail or notification at the start: that needs a
+  timer job.
 - **Notifications** (the Android app only): a phone's Firebase token lives on its `Session` (`PushToken`,
   `PUT /me/push-token`, `PushDevices`), so signing out or deleting the account stops them at once, and a token moves to
   whoever registers it last. `QuestService` queues one in `PushQueue` when a quest is made for someone (no address

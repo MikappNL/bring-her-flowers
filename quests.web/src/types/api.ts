@@ -105,11 +105,17 @@ export type Quest = {
   onlyAtSpot: boolean;
   /** Whose home it is at: the pin is that home and follows it, and only people who see it exactly get the quest. */
   atHomeOf: Person | null;
+  /** From when it can be done (UTC); before it, it shows but cannot be ticked off. Null: from the start. */
+  startsOn: string | null;
+  /** Until when it can be done (UTC); after it, it leaves the map of everyone but the maker. Null: never ends. */
+  endsOn: string | null;
 };
+
+export type QuestTimes = { startsOn: string | null; endsOn: string | null };
 
 export type Completion = { person: Person; completedOn: string };
 
-export type InvitePreview = { title: string; kind: QuestKind; points: number; maker: Person; isPublic: boolean };
+export type InvitePreview = { title: string; kind: QuestKind; points: number; maker: Person; isPublic: boolean; startsOn: string | null; endsOn: string | null };
 
 export type QuestRequest = {
   title: string;
@@ -132,6 +138,8 @@ export type QuestRequest = {
   onlyAtSpot?: boolean;
   /** Only for a new quest: a friend whose home you see exactly; the pin goes on that home. */
   atHomeOf?: string;
+  /** When it can be done; both null for always. Left out, a change keeps the times it has. */
+  times?: QuestTimes;
 };
 
 export type CrewMember = Person & { points: number; isCaptain: boolean };
