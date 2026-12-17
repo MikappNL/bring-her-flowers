@@ -139,6 +139,11 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   needed) and when someone does a maker's quest (`QuestPush`, in the reader's language); `PushSender` sends after the
   request through `FirebasePushClient` (`Firebase:ServiceAccount`, optional: without it they go to the log) and forgets
   tokens Firebase no longer knows.
+- **Mikapp**, the maker, shows in two places: "Bevalt Questpin?" at the bottom of the profile (`MakerNote`), and the same
+  note once as a card on the map after three completed quests on the device (`MakerCard`, `lib/makerCard.ts`), until it
+  is closed or tapped. Both link to mikapp.nl (`lib/maker.ts`, tagged `utm_source=questpin`) with a quiet button, so the
+  map keeps one pink button. Google Play counts the card as an ad, so the app declares "Contains ads" and the store
+  text never says it has none (Mika, 17 December 2026). No popups, banners or ad networks.
 - **Admin** (`AdminService`, `GET /admin/stats`): counts only, never who someone is, for the one account whose address
   is `Admin:Email`; anyone else gets 404, and the web app shows the chart button only when the counts come back.
 - **Address search** goes through our API (`/places`, `PlaceSearch`, rate limited per user) to Photon (komoot), so it
