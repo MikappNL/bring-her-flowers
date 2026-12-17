@@ -8,6 +8,8 @@ import { joinCrew, previewCrewInvite, setHangout } from './api/crews';
 import { acceptFriendLink, previewFriendLink } from './api/friends';
 import { CrewsSheet } from './components/crews/CrewsSheet';
 import { HangoutCard, HangoutPin } from './components/crews/Hangout';
+import { HomeCard, HomePin, homeSize } from './components/home/HomePin';
+import { HomeSheet } from './components/home/HomeSheet';
 import { AdminSheet } from './components/admin/AdminSheet';
 import { getAdminStats } from './api/admin';
 import { MapView, type MapMarker } from './map/MapView';
@@ -33,6 +35,8 @@ import { Button } from './components/ui/Button';
 import { FormError } from './components/ui/FormError';
 import { crewsKey, useCrews } from './hooks/useCrews';
 import { friendsKey } from './hooks/useFriends';
+import { useHome } from './hooks/useHome';
+import { saveHome } from './lib/home';
 import { inShownCrew, savedCrewId, saveCrewId, shownCrewId } from './lib/crewFilter';
 import { crewLooks } from './lib/crewLook';
 import { hangoutTier } from './lib/hangout';
@@ -93,8 +97,8 @@ const exampleQuest: Localized<Quest> = (() => {
 
 type Mode =
   | { kind: 'browse' }
-  // hangoutFor: the crew whose hangout the captain is placing, instead of a new quest.
-  | { kind: 'placing'; at?: TappedPlace; hangoutFor?: string; crewId?: string; inviteeId?: string }
+  // hangoutFor: the crew whose hangout the captain is placing, instead of a new quest; home: their own home.
+  | { kind: 'placing'; at?: TappedPlace; hangoutFor?: string; home?: boolean; crewId?: string; inviteeId?: string }
   | { kind: 'form'; quest?: Quest; place: { latitude: number; longitude: number; address: string | null }; crewId?: string; inviteeId?: string };
 
 export function App() {
@@ -114,6 +118,7 @@ export function App() {
   const [mode, setMode] = useState<Mode>({ kind: 'browse' });
   const [selectedId, setSelectedId] = useState<string | null>('example');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [homeOpen, setHomeOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [celebrating, setCelebrating] = useState<number | null>(null);
   const [makerCard, setMakerCard] = useState(showMakerCard);
@@ -147,6 +152,8 @@ export function App() {
   // Hangouts are only ever in the crews someone is in, so only the crew sees them; the map's crew choice holds too.
   const hangouts = signedIn ? (crews.data ?? []).filter((crew) => crew.hangout && (crewId === null || crew.id === crewId)) : [];
   const selectedHangout = hangouts.find((crew) => `hangout-${crew.id}` === selectedId) ?? null;
+  const home = useHome(me.data?.id);
+  const homeSelected = home !== null && selectedId === 'home';
 
   const placeHangout = useMutation({
     mutationFn: ({ id, latitude, longitude }: { id: string; latitude: number; longitude: number }) => setHangout(id, latitude, longitude),
@@ -344,7 +351,19 @@ export function App() {
   const markers: MapMarker[] =
     mode.kind === 'placing'
       ? []
-      : here.concat(hangouts.map((crew) => ({
+      : here.concat(home && me.data ? [{
+          id: 'home',
+          lng: home.longitude,
+          lat: home.latitude,
+          // The tile and "Home" under it.
+          height: homeSize + 28,
+          content: (
+            <div className="relative">
+              <HomePin colour={me.data.colour} selected={homeSelected} onSelect={() => setSelectedId(homeSelected ? null : 'home')} />
+              {homeSelected && <div className="absolute bottom-0 left-full ml-2 hidden w-sm md:block">{homeCard()}</div>}
+            </div>
+          ),
+        }] : [], hangouts.map((crew) => ({
           id: `hangout-${crew.id}`,
           lng: crew.hangout!.longitude,
           lat: crew.hangout!.latitude,
@@ -382,6 +401,20 @@ export function App() {
             </div>
           ),
         })));
+
+  function homeCard() {
+    return (
+      <HomeCard
+        home={home!}
+        colour={me.data!.colour}
+        onClose={() => setSelectedId(null)}
+        onOpen={() => {
+          setSelectedId(null);
+          setHomeOpen(true);
+        }}
+      />
+    );
+  }
 
   function hangoutCard(crew: NonNullable<typeof selectedHangout>) {
     return (
@@ -440,7 +473,7 @@ export function App() {
             onRelease={removal.release}
           />
         )}
-        {makerCard && !selected && !selectedHangout && (
+        {makerCard && !selected && !selectedHangout && !homeSelected && (
           <MakerCard
             onDone={() => {
               makerCardDone();
@@ -450,6 +483,7 @@ export function App() {
         )}
         {selected && <div className="md:hidden">{card(selected)}</div>}
         {selectedHangout && <div className="md:hidden">{hangoutCard(selectedHangout)}</div>}
+        {homeSelected && <div className="md:hidden">{homeCard()}</div>}
         {placeHangout.isError && (
           <div className="bg-night p-3">
             <FormError error={placeHangout.error} />
@@ -518,6 +552,11 @@ export function App() {
           map={map}
           at={mode.at}
           onPick={(place) => {
+            if (mode.home) {
+              saveHome(me.data!.id, place);
+              setSelectedId('home');
+              return setMode({ kind: 'browse' });
+            }
             if (!mode.hangoutFor) return setMode({ kind: 'form', place, crewId: mode.crewId, inviteeId: mode.inviteeId });
             placeHangout.mutate({ id: mode.hangoutFor, latitude: place.latitude, longitude: place.longitude });
             setMode({ kind: 'browse' });
@@ -541,7 +580,30 @@ export function App() {
         />
       )}
       {celebrating !== null && <QuestComplete points={celebrating} onClose={endCelebration} />}
-      {profileOpen && me.data && <ProfileSheet me={me.data} onClose={() => setProfileOpen(false)} />}
+      {profileOpen && me.data && (
+        <ProfileSheet
+          me={me.data}
+          hasHome={home !== null}
+          onOpenHome={() => {
+            setProfileOpen(false);
+            setHomeOpen(true);
+          }}
+          onClose={() => setProfileOpen(false)}
+        />
+      )}
+      {homeOpen && me.data && (
+        <HomeSheet
+          meId={me.data.id}
+          onClose={() => setHomeOpen(false)}
+          onPlace={() => {
+            // Moving starts where it stands now, so a small move stays a small move.
+            if (home) map?.jumpTo({ center: [home.longitude, home.latitude], zoom: Math.max(map.getZoom(), 16) });
+            setHomeOpen(false);
+            setSelectedId(null);
+            setMode({ kind: 'placing', home: true });
+          }}
+        />
+      )}
       {adminOpen && adminStats.data && <AdminSheet stats={adminStats.data} onClose={() => setAdminOpen(false)} />}
       {people && me.data && (
         <CrewsSheet

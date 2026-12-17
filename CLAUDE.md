@@ -123,6 +123,10 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   their links answer as if expired. Limits are in `FriendRules`. A quest for a friend goes to the smallest crew the two share, or
   a new crew for two (`POST /friends/{id}/crew`); friends are not a way to see each other's quests. The Friends tab
   sits beside Crews in one sheet ("Mensen").
+- **Home**: someone's own home is kept on the device only (`lib/home.ts`, per account, with the address line for
+  themselves), never on the API, so "we never receive where you are" stays true. It shows as a house tile with a lock
+  (`components/home/`), set under the profile ("Mijn huis") like a quest's place, and deleting the account forgets it
+  on that device. A second device puts it down again.
 - **Sharing**: every quest belongs to one crew (`Quest.CrewId`, fixed once made; left out, the first crew the maker
   joined, or a new one named after them). It is for the whole crew (`ForWholeCrew`, also who joins later) or for
   invitees from that crew. A quest's secret link (`/q/{code}`, `ShareCodes`, only the maker gets the code) shows what
