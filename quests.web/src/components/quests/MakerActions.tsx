@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { QrCode } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { deleteQuest, reopenQuest } from '../../api/quests';
+import { reopenQuest } from '../../api/quests';
 import { questsKey } from '../../hooks/useQuests';
 import { localized, useLocale, useText } from '../../i18n/locale';
 import { seenByLine } from '../../lib/invite';
@@ -30,7 +30,6 @@ const texts = {
     en: 'Anyone with the QR code, and everyone in {crew}',
     nl: 'Iedereen met de QR-code, en iedereen in {crew}',
   }),
-  sure: localized({ en: 'Yes, remove this quest', nl: 'Ja, haal deze quest weg' }),
 };
 
 type Props = {
@@ -38,15 +37,16 @@ type Props = {
   /** The name of the quest's crew, said when the whole crew sees it. */
   crewName: string | null;
   onEdit: () => void;
-  onRemoved: () => void;
+  /** Takes the quest away at once; the map then offers to undo it. */
+  onRemove: () => void;
 };
 
-/** Who sees the quest and what the maker can do with it; removing asks once more, in place. */
-export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
+/** Who sees the quest and what the maker can do with it; opening it again asks once more, in place. */
+export function MakerActions({ quest, crewName, onEdit, onRemove }: Props) {
   const t = useText();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const [confirming, setConfirming] = useState<'remove' | 'reopen' | null>(null);
+  const [confirming, setConfirming] = useState<'reopen' | null>(null);
   const [posterOpen, setPosterOpen] = useState(false);
 
   const reopen = useMutation({
@@ -54,14 +54,6 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
     onSuccess: async () => {
       setConfirming(null);
       await queryClient.invalidateQueries({ queryKey: questsKey });
-    },
-  });
-
-  const remove = useMutation({
-    mutationFn: () => deleteQuest(quest.id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: questsKey });
-      onRemoved();
     },
   });
 
@@ -83,12 +75,7 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
             : seenByLine(quest.invitees, quest.forWholeCrew ? (crewName ?? '') : null, locale)}
         </p>
       </div>
-      <FormError error={remove.error ?? reopen.error} />
-      {confirming === 'remove' && (
-        <Button variant="quiet" onClick={() => remove.mutate()} disabled={remove.isPending}>
-          {t(texts.sure)}
-        </Button>
-      )}
+      <FormError error={reopen.error} />
       {confirming === 'reopen' && (
         <Button variant="quiet" onClick={() => reopen.mutate()} disabled={reopen.isPending}>
           {(quest.completedBy ? t(texts.sureReopen).replace('{name}', quest.completedBy.name) : t(texts.sureReopenAll)).replace('{points}', String(quest.points))}
@@ -111,7 +98,7 @@ export function MakerActions({ quest, crewName, onEdit, onRemoved }: Props) {
               {t(texts.reopen)}
             </Button>
           )}
-          <Button variant="quiet" onClick={() => setConfirming('remove')}>
+          <Button variant="quiet" onClick={onRemove}>
             {t(texts.remove)}
           </Button>
         </div>
