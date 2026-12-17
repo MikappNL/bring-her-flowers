@@ -3,6 +3,7 @@ using Quests.Server.Data;
 using Quests.Server.Data.Entities;
 using Quests.Server.Helpers.Exceptions;
 using Quests.Server.Helpers.Localization;
+using Quests.Server.Logic.Homes;
 using Quests.Server.Logic.Interfaces;
 using Quests.Server.Logic.Push;
 using Quests.Server.Logic.Quests;
@@ -259,10 +260,14 @@ public sealed class FriendService
         _db.Friendships.AddRange(new Friendship(userId, otherId), new Friendship(otherId, userId));
     }
 
-    private async Task UnfriendAsync(Guid userId, Guid otherId, CancellationToken ct) =>
+    /// <summary>Also takes each other's home away at once, as a friend was who saw it.</summary>
+    private async Task UnfriendAsync(Guid userId, Guid otherId, CancellationToken ct)
+    {
         _db.Friendships.RemoveRange(await _db.Friendships
             .Where(f => (f.UserId == userId && f.FriendId == otherId) || (f.UserId == otherId && f.FriendId == userId))
             .ToListAsync(ct));
+        await HomeShares.BetweenAsync(_db, userId, otherId, ct);
+    }
 
     private Task<bool> AreFriendsAsync(Guid userId, Guid otherId, CancellationToken ct) =>
         _db.Friendships.AnyAsync(f => f.UserId == userId && f.FriendId == otherId, ct);

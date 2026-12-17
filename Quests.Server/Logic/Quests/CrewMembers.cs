@@ -3,6 +3,7 @@ using Quests.Server.Data;
 using Quests.Server.Data.Entities;
 using Quests.Server.Helpers.Exceptions;
 using Quests.Server.Helpers.Localization;
+using Quests.Server.Logic.Homes;
 
 namespace Quests.Server.Logic.Quests;
 
@@ -37,6 +38,8 @@ public static class CrewMembers
         db.QuestCompletions.RemoveRange(await db.QuestCompletions.Where(c => ownIds.Contains(c.QuestId)).ToListAsync(ct));
         db.Quests.RemoveRange(ownQuests);
         db.CrewMemberships.RemoveRange(await db.CrewMemberships.Where(m => m.CrewId == crew.Id && m.UserId == userId).ToListAsync(ct));
+        // What this crew saw of their home ends with them leaving it.
+        await HomeShares.UnshareAsync(db, db.HomeShares.Where(h => h.CrewId == crew.Id && h.Home!.UserId == userId), ct);
 
         var next = await db.CrewMemberships
             .Where(m => m.CrewId == crew.Id && m.UserId != userId)

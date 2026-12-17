@@ -10,6 +10,7 @@ const texts = {
   activeThisWeek: localized({ en: 'Played in the last 7 days', nl: 'Gespeeld in de laatste 7 dagen' }),
   crews: localized({ en: 'Crews', nl: 'Crews' }),
   friendships: localized({ en: 'Friendships', nl: 'Vriendschappen' }),
+  sharedHomes: localized({ en: 'Shared homes', nl: 'Gedeelde huizen' }),
   quests: localized({ en: 'Quests', nl: 'Quests' }),
   questsDone: localized({ en: 'Times a quest was done', nl: 'Keer een quest gedaan' }),
 };
@@ -23,6 +24,7 @@ export function AdminSheet({ stats, onClose }: { stats: AdminStats; onClose: () 
     [t(texts.activeThisWeek), stats.activeThisWeek],
     [t(texts.crews), stats.crews],
     [t(texts.friendships), stats.friendships],
+    [t(texts.sharedHomes), stats.sharedHomes],
     [t(texts.quests), stats.quests],
     [t(texts.questsDone), stats.questsDone],
   ];

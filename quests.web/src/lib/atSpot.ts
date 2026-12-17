@@ -42,12 +42,17 @@ export function distanceText(metres: number, locale: Locale): string {
 
 /** The circle round the pin that the map shows, as GeoJSON for MapLibre. */
 export function spotRing(spot: Place) {
+  return ring(spot, spotRadius);
+}
+
+/** A circle of this many metres round a place, as a polygon the map can draw. */
+export function ring(spot: Place, radius: number) {
   const metresPerDegree = 111_195;
   const coordinates: [number, number][] = [];
   for (let step = 0; step <= 64; step++) {
     const angle = (step / 64) * 2 * Math.PI;
-    const latitude = spot.latitude + (spotRadius * Math.cos(angle)) / metresPerDegree;
-    const longitude = spot.longitude + (spotRadius * Math.sin(angle)) / (metresPerDegree * Math.cos((spot.latitude * Math.PI) / 180));
+    const latitude = spot.latitude + (radius * Math.cos(angle)) / metresPerDegree;
+    const longitude = spot.longitude + (radius * Math.sin(angle)) / (metresPerDegree * Math.cos((spot.latitude * Math.PI) / 180));
     coordinates.push([longitude, latitude]);
   }
   coordinates[64] = coordinates[0];

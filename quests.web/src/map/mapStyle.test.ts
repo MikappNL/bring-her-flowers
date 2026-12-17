@@ -23,6 +23,13 @@ describe.each(Object.entries(mapThemes))('questMapStyle with the %s theme', (_, 
     expect(ids.indexOf('spot-line')).toBeLessThan(ids.indexOf('street-name'));
   });
 
+  it('has room for the circles of homes seen roughly, under the circle of an open quest', () => {
+    expect(style.sources.homes).toMatchObject({ type: 'geojson' });
+    const ids = style.layers.map((layer) => layer.id);
+    expect(ids.indexOf('home-area')).toBeGreaterThan(ids.indexOf('building'));
+    expect(ids.indexOf('home-line')).toBeLessThan(ids.indexOf('spot-area'));
+  });
+
   it('credits OpenStreetMap, as its licence asks', () => {
     expect(JSON.stringify(style.sources)).toContain('OpenStreetMap');
   });

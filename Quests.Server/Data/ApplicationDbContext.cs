@@ -24,6 +24,8 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<FriendRequest> FriendRequests => Set<FriendRequest>();
     public DbSet<FriendLink> FriendLinks => Set<FriendLink>();
     public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
+    public DbSet<Home> Homes => Set<Home>();
+    public DbSet<HomeShare> HomeShares => Set<HomeShare>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -151,6 +153,21 @@ public sealed class ApplicationDbContext : DbContext
             block.HasIndex(b => b.BlockedId);
             block.HasOne<User>().WithMany().HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Cascade);
             block.HasOne(b => b.Blocked).WithMany().HasForeignKey(b => b.BlockedId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Home>(home =>
+        {
+            home.HasIndex(h => h.UserId).IsUnique();
+            home.HasOne<User>().WithMany().HasForeignKey(h => h.UserId).OnDelete(DeleteBehavior.Cascade);
+            home.HasMany(h => h.Shares).WithOne(s => s.Home).HasForeignKey(s => s.HomeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<HomeShare>(share =>
+        {
+            share.HasIndex(s => s.FriendId);
+            share.HasIndex(s => s.CrewId);
+            share.HasOne<User>().WithMany().HasForeignKey(s => s.FriendId).OnDelete(DeleteBehavior.Cascade);
+            share.HasOne<Crew>().WithMany().HasForeignKey(s => s.CrewId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
