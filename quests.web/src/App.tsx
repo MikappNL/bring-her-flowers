@@ -38,7 +38,7 @@ import { FormError } from './components/ui/FormError';
 import { crewsKey, useCrews } from './hooks/useCrews';
 import { friendsKey } from './hooks/useFriends';
 import { useHome } from './hooks/useHome';
-import { ownHomeKey, useOwnHome, useSharedHomes } from './hooks/useHomes';
+import { ownHomeKey, sharedHomesKey, useOwnHome, useSharedHomes } from './hooks/useHomes';
 import { shareHome } from './api/home';
 import { saveHome } from './lib/home';
 import { homeTiles, peopleWhoSee, type HomeTile } from './lib/homes';
@@ -118,8 +118,13 @@ export function App() {
   const { setLocale } = useLocale();
   const me = useMe();
   const queryClient = useQueryClient();
-  const quests = useQuests(me.data !== undefined);
-  const crews = useCrews(me.data !== undefined);
+  // These need only the session key, like /me, so they go out beside it rather than one round trip after it. While /me
+  // has failed they wait: after a 401 the session is gone, and an API out of reach gets "Try again", which asks /me and
+  // so lets them go out beside it again.
+  const meFailed = me.isError && !me.data;
+  const besideMe = sessionKey() !== null && !meFailed;
+  const quests = useQuests(besideMe);
+  const crews = useCrews(besideMe);
   const [invite, setInvite] = useState(() => inviteLink(location.pathname));
   const [savedCrew, setSavedCrew] = useState(savedCrewId);
   const crewId = shownCrewId(savedCrew, crews.data ?? []);
@@ -170,8 +175,13 @@ export function App() {
   const hangouts = signedIn ? (crews.data ?? []).filter((crew) => crew.hangout && (crewId === null || crew.id === crewId)) : [];
   const selectedHangout = hangouts.find((crew) => `hangout-${crew.id}` === selectedId) ?? null;
   const home = useHome(me.data?.id);
-  const ownHome = useOwnHome(signedIn);
-  const sharedHomes = useSharedHomes(signedIn);
+  const ownHome = useOwnHome(besideMe);
+  const sharedHomes = useSharedHomes(besideMe);
+  // A question that is switched off still finishes its retries (and those of the homes' minute), so they stop here: an
+  // unreachable start sent 21 requests in 75 s without this, and sends 5.
+  useEffect(() => {
+    if (meFailed) for (const queryKey of [questsKey, crewsKey, ownHomeKey, sharedHomesKey]) void queryClient.cancelQueries({ queryKey });
+  }, [meFailed, queryClient]);
   const homeShares = ownHome.data?.shares ?? [];
   const tiles = homeTiles(home && me.data ? { owner: me.data, latitude: home.latitude, longitude: home.longitude } : null, sharedHomes.data ?? []);
   const tileId = (tile: HomeTile) => (tile.own ? 'home' : `home-${tile.owners[0].id}`);
@@ -224,7 +234,9 @@ export function App() {
   const startOn = useRef<[number, number] | null>(null);
   // Opened on the last place, the map follows the fresh fix once, unless it moved in the meantime (a drag, a quest).
   const awaitingFix = useRef(false);
-  const questsLoaded = quests.isFetched;
+  // The quests can be in before /me, and a failed question counts as fetched too, also while it is asked again (after
+  // signing in): the map starts once someone is signed in and the last question for their quests has its answer.
+  const questsLoaded = signedIn && quests.isFetched && !quests.isFetching;
   useEffect(() => {
     if (!map || started.current || !questsLoaded) return;
     if (startOn.current) {

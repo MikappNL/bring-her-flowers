@@ -22,6 +22,11 @@ export function setApiLanguage(next: string): void {
   language = next;
 }
 
+/** TanStack Query's own three retries, but none after a 401: api() forgot the session then, so asking again cannot help. */
+export function retryUnlessSignedOut(failureCount: number, error: Error): boolean {
+  return failureCount < 3 && !(error instanceof ApiError && error.status === 401);
+}
+
 /** Calls `/api/v1{path}` and returns the envelope's data, or throws an ApiError with its messages. */
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { 'Accept-Language': language };

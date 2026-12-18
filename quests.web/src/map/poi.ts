@@ -68,5 +68,6 @@ export function poiIconExpression(palette: MapPalette, kinds: readonly PoiKind[]
     return classes.length ? [[...classes], poiImageId(kind, palette)] : [];
   });
   const subclassMatch = bySubclass.length ? ['match', ['get', 'subclass'], ...bySubclass, ''] : '';
-  return (byClass.length ? ['match', ['get', 'class'], ...byClass, subclassMatch] : subclassMatch) as unknown as ExpressionSpecification;
+  // MapLibre's types only know a match written out in full; one built from these lists TypeScript cannot check.
+  return (byClass.length ? ['match', ['get', 'class'], ...byClass, subclassMatch] : subclassMatch) as ExpressionSpecification;
 }

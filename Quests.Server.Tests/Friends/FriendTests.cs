@@ -281,6 +281,20 @@ public sealed class FriendTests
     }
 
     [Fact]
+    public async Task A_crew_for_two_with_long_names_fits_the_longest_name_a_crew_may_have()
+    {
+        var world = new TestWorld();
+        var alexandra = await world.SignInAsync("Alexandra-Charlotte");
+        var max = await world.SignInAsync("Maximiliaan Bernhard");
+        await MakeFriendsAsync(world, alexandra, max);
+
+        var made = await As(world, alexandra, friends => friends.CrewForAsync(max.Id, TestWorld.Ct));
+
+        // The same example as duoCrew.test.ts, so the API and the web app name a crew for two alike.
+        Assert.Equal("Alexandra-Charlotte & Maximili", made.Name);
+    }
+
+    [Fact]
     public async Task Deleting_an_account_takes_its_friends_requests_links_and_blocks_along()
     {
         var world = new TestWorld();

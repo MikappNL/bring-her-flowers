@@ -12,7 +12,7 @@ namespace Quests.Server.Data.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             // CrewMembers (the one crew per person of before) stays for now: the app that runs during the deploy still
-            // reads it. A later migration drops it.
+            // reads it. DropOldCrewMembers drops it later.
             migrationBuilder.AddColumn<Guid>(
                 name: "CrewId",
                 table: "Quests",
