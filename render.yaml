@@ -22,6 +22,12 @@ services:
     dockerfilePath: ./Quests.Server/Dockerfile
     # The Dockerfile copies global.json from the repository root, so the root is the build context.
     dockerContext: .
+    # Only what the Dockerfile copies, so a change to the web app or the docs does not rebuild and restart the API
+    # (which empties its mail and push queues). A new file outside these paths that the image needs goes in this list.
+    buildFilter:
+      paths:
+        - Quests.Server/**
+        - global.json
     healthCheckPath: /api/v1/health
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
