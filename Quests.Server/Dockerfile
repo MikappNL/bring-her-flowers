@@ -1,5 +1,5 @@
 # Build context is the repository root (see render.yaml), so global.json pins the same SDK as CI.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY global.json ./
