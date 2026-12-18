@@ -8,6 +8,7 @@ public sealed record HangoutRequest(double Latitude, double Longitude) : IValida
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (Latitude is < -90 or > 90 || Longitude is < -180 or > 180) yield return new ValidationResult(Messages.HangoutInvalid);
+        // Asked as "inside" rather than "outside", since NaN is neither and has to be refused too.
+        if (Latitude is not (>= -90 and <= 90) || Longitude is not (>= -180 and <= 180)) yield return new ValidationResult(Messages.HangoutInvalid);
     }
 }
