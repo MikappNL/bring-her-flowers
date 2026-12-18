@@ -8,7 +8,7 @@ RUN dotnet restore Quests.Server/Quests.Server.csproj
 COPY Quests.Server/ Quests.Server/
 RUN dotnet publish Quests.Server/Quests.Server.csproj -c $BUILD_CONFIGURATION -o /app/publish --no-restore /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 # ASP.NET listens on 8080 in the official images; render.yaml pins the same port.
 EXPOSE 8080
