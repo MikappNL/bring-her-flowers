@@ -118,8 +118,10 @@ export function App() {
   const { setLocale } = useLocale();
   const me = useMe();
   const queryClient = useQueryClient();
-  const quests = useQuests(me.data !== undefined);
-  const crews = useCrews(me.data !== undefined);
+  // These need only the session key, like /me, so they go out beside it rather than one round trip after it.
+  const hasSession = sessionKey() !== null;
+  const quests = useQuests(hasSession);
+  const crews = useCrews(hasSession);
   const [invite, setInvite] = useState(() => inviteLink(location.pathname));
   const [savedCrew, setSavedCrew] = useState(savedCrewId);
   const crewId = shownCrewId(savedCrew, crews.data ?? []);
@@ -170,8 +172,8 @@ export function App() {
   const hangouts = signedIn ? (crews.data ?? []).filter((crew) => crew.hangout && (crewId === null || crew.id === crewId)) : [];
   const selectedHangout = hangouts.find((crew) => `hangout-${crew.id}` === selectedId) ?? null;
   const home = useHome(me.data?.id);
-  const ownHome = useOwnHome(signedIn);
-  const sharedHomes = useSharedHomes(signedIn);
+  const ownHome = useOwnHome(hasSession);
+  const sharedHomes = useSharedHomes(hasSession);
   const homeShares = ownHome.data?.shares ?? [];
   const tiles = homeTiles(home && me.data ? { owner: me.data, latitude: home.latitude, longitude: home.longitude } : null, sharedHomes.data ?? []);
   const tileId = (tile: HomeTile) => (tile.own ? 'home' : `home-${tile.owners[0].id}`);
@@ -224,7 +226,8 @@ export function App() {
   const startOn = useRef<[number, number] | null>(null);
   // Opened on the last place, the map follows the fresh fix once, unless it moved in the meantime (a drag, a quest).
   const awaitingFix = useRef(false);
-  const questsLoaded = quests.isFetched;
+  // The quests can be in before /me, and a 401 counts as fetched too: the map starts once someone is signed in.
+  const questsLoaded = signedIn && quests.isFetched;
   useEffect(() => {
     if (!map || started.current || !questsLoaded) return;
     if (startOn.current) {
@@ -540,7 +543,8 @@ export function App() {
     bottom = (
       <div role="alert" className="card-line relative w-full max-w-sm bg-night p-4">
         <p>{t(texts.unreachable)}</p>
-        <Button className="mt-3 w-full" onClick={() => me.refetch()}>
+        {/* The quests, crews and homes went out beside /me and failed with it, so they are asked again too. */}
+        <Button className="mt-3 w-full" onClick={() => queryClient.refetchQueries()}>
           {t(texts.retry)}
         </Button>
       </div>
