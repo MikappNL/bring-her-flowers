@@ -19,6 +19,7 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<QuestAttendee> QuestAttendees => Set<QuestAttendee>();
     public DbSet<Crew> Crews => Set<Crew>();
     public DbSet<CrewMembership> CrewMemberships => Set<CrewMembership>();
+    public DbSet<CrewRemoval> CrewRemovals => Set<CrewRemoval>();
     public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
     public DbSet<UserPasskey> UserPasskeys => Set<UserPasskey>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
@@ -132,6 +133,14 @@ public sealed class ApplicationDbContext : DbContext
             member.HasIndex(m => new { m.CrewId, m.UserId }).IsUnique();
             member.HasIndex(m => m.UserId);
             member.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CrewRemoval>(removal =>
+        {
+            removal.HasIndex(r => new { r.CrewId, r.UserId }).IsUnique();
+            removal.HasIndex(r => r.UserId);
+            removal.HasOne<Crew>().WithMany().HasForeignKey(r => r.CrewId).OnDelete(DeleteBehavior.Cascade);
+            removal.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Friendship>(friendship =>

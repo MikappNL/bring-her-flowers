@@ -91,6 +91,7 @@ public sealed class CrewService
             throw new EntityNotFoundException(Messages.CrewNotFound);
 
         await CrewMembers.LeaveAsync(_db, crew, memberId, ct);
+        if (memberId != userId) _db.CrewRemovals.Add(new CrewRemoval(crewId, memberId));
         await _db.SaveChangesAsync(ct);
     }
 
@@ -109,6 +110,7 @@ public sealed class CrewService
         var userId = _currentUser.RequireUserId();
         var crew = await _db.Crews.SingleOrDefaultAsync(c => c.JoinCode == code, ct)
                    ?? throw new EntityNotFoundException(Messages.CrewNotFound);
+        if (await CrewMembers.WasTakenOutAsync(_db, crew.Id, userId, ct)) throw new EntityNotFoundException(Messages.CrewNotFound);
         await CrewMembers.JoinAsync(_db, crew, userId, ct);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(crew.Id, userId, ct);

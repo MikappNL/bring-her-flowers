@@ -104,6 +104,34 @@ namespace Quests.Server.Data.Migrations
                     b.ToTable("CrewMemberships");
                 });
 
+            modelBuilder.Entity("Quests.Server.Data.Entities.CrewRemoval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CrewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("LastUpdatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CrewId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("CrewRemovals");
+                });
+
             modelBuilder.Entity("Quests.Server.Data.Entities.FriendLink", b =>
                 {
                     b.Property<Guid>("Id")
@@ -727,6 +755,21 @@ namespace Quests.Server.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Quests.Server.Data.Entities.CrewRemoval", b =>
+                {
+                    b.HasOne("Quests.Server.Data.Entities.Crew", null)
+                        .WithMany()
+                        .HasForeignKey("CrewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Quests.Server.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Quests.Server.Data.Entities.FriendLink", b =>

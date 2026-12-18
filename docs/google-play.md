@@ -103,8 +103,8 @@ Both change native parts, so they come with `versionName` 1.1 and a new store up
 | Data safety | See below |
 
 People only see quests from crews they joined through a link someone sent them. A captain can take people out of a
-crew and anyone can leave one. Friends say yes to each other first (a link that works once, or a request they accept),
-and anyone can remove or block a friend without them being told. If review asks for a way to report content, that becomes its own change.
+crew, and they cannot come back through its links; anyone can leave one. Friends say yes to each other first (a link
+that works once, or a request they accept), and anyone can remove or block a friend without them being told. If review asks for a way to report content, that becomes its own change.
 
 ### Data safety
 

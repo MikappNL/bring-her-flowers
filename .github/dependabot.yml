@@ -1,0 +1,44 @@
+version: 2
+
+# Weekly and grouped: minor and patch updates come together, majors one per pull request, since each can break
+# something and needs its own look. Security updates come on their own as soon as GitHub knows of one.
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /quests.web
+    schedule:
+      interval: weekly
+    groups:
+      # Capacitor changes the app's native part, which needs a new versionName and a store build
+      # (native/nativeVersion.test.ts fails until it has one), so it stays apart from the website's updates.
+      capacitor:
+        patterns: ['@capacitor/*', '@capawesome/*']
+        update-types: [minor, patch]
+      # Without the exclusion Dependabot counts this group as the more specific one and puts Capacitor in it.
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ['@capacitor/*', '@capawesome/*']
+    ignore:
+      # The types follow the Node version the build runs on, not the newest Node.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /Quests.Server
+    schedule:
+      interval: weekly

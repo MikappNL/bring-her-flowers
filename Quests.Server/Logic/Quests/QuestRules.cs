@@ -20,8 +20,9 @@ public static class QuestRules
         string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim(),
         request.Points);
 
+    // A body without a title reads as null, whatever the type says.
     public static bool IsValid(QuestRequest request) =>
-        request.Title.Trim().Length is > 0 and <= Quest.TitleMaxLength
+        request.Title?.Trim().Length is > 0 and <= Quest.TitleMaxLength
         && (request.Description?.Trim().Length ?? 0) <= Quest.DescriptionMaxLength
         && (request.Address?.Trim().Length ?? 0) <= Quest.AddressMaxLength
         && request.Latitude is >= -90 and <= 90
