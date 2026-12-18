@@ -51,7 +51,7 @@ internal sealed class TestWorld
 
     public PushDevices PushDevices(ApplicationDbContext db) => new(db, CurrentUser);
 
-    public EmailCodeService EmailCodes(ApplicationDbContext db) => new(db, CurrentUser, Time, Email, Mail, Keys);
+    public EmailCodeService EmailCodes(ApplicationDbContext db) => new(db, CurrentUser, Time, Mail, Keys);
 
     public AuthenticatorService Authenticator(ApplicationDbContext db) => new(db, CurrentUser, Keys, Mail, Time);
 
@@ -100,8 +100,12 @@ internal sealed class FakeEmailClient : Logic.Email.IEmailClient
 {
     public List<Logic.Email.EmailMessage> Sent { get; } = [];
 
+    /// <summary>Which mails the mail service refuses, as Resend does when it is down.</summary>
+    public Func<Logic.Email.EmailMessage, bool> Fails { get; set; } = _ => false;
+
     public Task SendAsync(Logic.Email.EmailMessage message, CancellationToken ct)
     {
+        if (Fails(message)) throw new HttpRequestException("The mail service refused the mail.");
         Sent.Add(message);
         return Task.CompletedTask;
     }

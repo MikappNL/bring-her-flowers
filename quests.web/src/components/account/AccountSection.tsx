@@ -29,6 +29,10 @@ const texts = {
     nl: 'Vul je nieuwe adres in. We sturen er een code naartoe, en een berichtje naar het oude.',
   }),
   changeButton: localized({ en: 'Change my address', nl: 'Wijzig mijn adres' }),
+  noCode: localized({
+    en: 'No code? Then this address may already belong to an account. Sign in with it instead.',
+    nl: 'Geen code gekregen? Dan hoort dit adres misschien al bij een account. Log er dan mee in.',
+  }),
   cancel: localized({ en: 'Cancel', nl: 'Annuleren' }),
   mailOnQuest: localized({
     en: 'E-mail me when someone makes a quest for me',
@@ -104,7 +108,7 @@ export function AccountSection({ me }: { me: Me }) {
           {changing ? (
             <div className="mt-2">
               <p className="mb-3 text-[15px] text-on-night-muted">{t(texts.changeLead)}</p>
-              <EmailCodeForm send={sendAddressCode} confirm={keepAddress} submitLabel={t(texts.changeButton)} />
+              <EmailCodeForm send={sendAddressCode} confirm={keepAddress} submitLabel={t(texts.changeButton)} noCode={t(texts.noCode)} />
               <Button variant="quiet" className="mt-1 -ml-2" onClick={() => setChanging(false)}>
                 {t(texts.cancel)}
               </Button>
@@ -135,7 +139,7 @@ export function AccountSection({ me }: { me: Me }) {
       ) : (
         <>
           <p className="mt-1 mb-3 text-[15px] text-on-night-muted">{t(texts.keepLead)}</p>
-          <EmailCodeForm send={sendAddressCode} confirm={keepAddress} submitLabel={t(texts.keep)} />
+          <EmailCodeForm send={sendAddressCode} confirm={keepAddress} submitLabel={t(texts.keep)} noCode={t(texts.noCode)} />
         </>
       )}
 

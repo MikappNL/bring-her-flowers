@@ -49,6 +49,10 @@ const texts = {
     en: 'Fill in the address you kept your account with. We send a code to it.',
     nl: 'Vul het adres in waarmee je je account bewaarde. We sturen er een code naartoe.',
   }),
+  noCode: localized({
+    en: 'No code? Then this address may not belong to an account yet.',
+    nl: 'Geen code gekregen? Dan hoort dit adres misschien nog bij geen account.',
+  }),
   passkey: localized({ en: 'Sign in with a passkey', nl: 'Inloggen met toegangssleutel' }),
   orEmail: localized({ en: 'Or sign in with your e-mail address.', nl: 'Of log in met je e-mailadres.' }),
   signInButton: localized({ en: 'Sign in', nl: 'Inloggen' }),
@@ -114,6 +118,7 @@ export function WelcomeCard({ invite, crewInvite, friendInvite }: Props) {
           send={sendSignInCode}
           confirm={(email, code) => signInWithCode(email, code).then(signedIn)}
           submitLabel={t(texts.signInButton)}
+          noCode={t(texts.noCode)}
           appCode
         />
         <Button variant="quiet" className="mt-3 -ml-2" onClick={() => setSigningIn(false)}>

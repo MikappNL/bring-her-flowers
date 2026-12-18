@@ -10,8 +10,8 @@ const texts = {
   send: localized({ en: 'Send me a code', nl: 'Stuur me een code' }),
   useApp: localized({ en: 'Use my authenticator app', nl: 'Gebruik mijn authenticator-app' }),
   sent: localized({
-    en: 'We sent a code to {email}. It can take a minute; check the spam folder too.',
-    nl: 'We hebben een code gestuurd naar {email}. Dat kan een minuutje duren; kijk ook bij spam.',
+    en: 'Check {email} for a code. It can take a minute; look in the spam folder too.',
+    nl: 'Kijk in de mail van {email} voor een code. Dat kan een minuutje duren; kijk ook bij spam.',
   }),
   appLead: localized({
     en: 'Open your authenticator app and type the code it shows for Questpin.',
@@ -28,12 +28,17 @@ type Props = {
   confirm: (email: string, code: string) => Promise<unknown>;
   /** What the second step's button does, like "Keep my account". */
   submitLabel: string;
+  /**
+   * Why a code may not come. The API answers the same for every address, so the form cannot tell whether one went
+   * out; this line says what to do when none does.
+   */
+  noCode: string;
   /** Signing in also takes a code from an authenticator app, which needs no mail. */
   appCode?: boolean;
 };
 
 /** Two steps in one place: the address, then the six digits mailed to it (or shown by the app). */
-export function EmailCodeForm({ send, confirm, submitLabel, appCode = false }: Props) {
+export function EmailCodeForm({ send, confirm, submitLabel, noCode, appCode = false }: Props) {
   const t = useText();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -82,7 +87,7 @@ export function EmailCodeForm({ send, confirm, submitLabel, appCode = false }: P
         </>
       ) : (
         <>
-          <p className="text-[15px]">{step === 'app' ? t(texts.appLead) : t(texts.sent).replace('{email}', email.trim())}</p>
+          <p className="text-[15px]">{step === 'app' ? t(texts.appLead) : `${t(texts.sent).replace('{email}', email.trim())} ${noCode}`}</p>
           <TextField
             label={t(step === 'app' ? texts.appCode : texts.code)}
             inputMode="numeric"

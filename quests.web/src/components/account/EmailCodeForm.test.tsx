@@ -16,6 +16,7 @@ describe("EmailCodeForm", () => {
             send={send}
             confirm={confirm}
             submitLabel="Keep my account"
+            noCode="No code? Sign in instead."
           />
         </LocaleContext>
       </QueryClientProvider>,
@@ -30,8 +31,11 @@ describe("EmailCodeForm", () => {
     );
     expect(send).toHaveBeenCalledWith("jess@example.com");
 
+    // The API answers the same whether a code went out, so the form says what to do when none comes.
     expect(
-      await screen.findByText(/We sent a code to jess@example.com/),
+      await screen.findByText(
+        "Check jess@example.com for a code. It can take a minute; look in the spam folder too. No code? Sign in instead.",
+      ),
     ).toBeInTheDocument();
     await userEvent.type(
       screen.getByLabelText("Code from the e-mail"),
@@ -48,7 +52,7 @@ describe("EmailCodeForm", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleContext value={{ locale: "en", setLocale: () => {} }}>
-          <EmailCodeForm send={send} confirm={vi.fn()} submitLabel="Sign in" />
+          <EmailCodeForm send={send} confirm={vi.fn()} submitLabel="Sign in" noCode="No code?" />
         </LocaleContext>
       </QueryClientProvider>,
     );
@@ -75,7 +79,7 @@ describe("EmailCodeForm", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleContext value={{ locale: "en", setLocale: () => {} }}>
-          <EmailCodeForm send={send} confirm={confirm} submitLabel="Sign in" appCode />
+          <EmailCodeForm send={send} confirm={confirm} submitLabel="Sign in" noCode="No code?" appCode />
         </LocaleContext>
       </QueryClientProvider>,
     );
