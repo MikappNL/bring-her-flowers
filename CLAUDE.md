@@ -91,10 +91,15 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   `SessionAuthentication` looks up its SHA-256 hash in `Sessions`, so ending a session ends it at once. A session
   lasts a year from its last use. `ICurrentUser` gives the signed-in user.
 - **E-mail codes** (`EmailCodeService`): a guest keeps the account by adding an address with a six-digit code
-  (`/me/email`, `/me/email/confirm`), and signs in with it on another device (`/auth/email`, `/auth/email/sign-in`),
-  which answers the same for an unknown address. Only a hash of a code is kept; limits are in `EmailCodeRules`. The
-  mail goes out during the request through Resend (`ResendEmailClient`), or to the log without `Email:ApiKey`.
-  Changing the address is the same flow: the code goes to the new one and `AccountMail` tells the old one.
+  (`/me/email`, `/me/email/confirm`), and signs in with it on another device (`/auth/email`, `/auth/email/sign-in`).
+  Asking for a code always answers 204, whether the address is free, has an account, is unknown or reached its limit
+  (`EmailCodeRules`: past it nothing more goes out), so nobody learns who plays. An address that already has an account
+  gets no code from `/me/email` but a note (`AccountMail`, in its owner's language) that says nothing changed and how
+  to sign in with it; that note counts towards the address's limit. Codes and notes wait in `MailQueue` and
+  `MailSender` sends them after the request through Resend (`ResendEmailClient`), or to the log without
+  `Email:ApiKey`, so the answer and its time are the same for every address; a mail that fails is logged, never
+  reported to whoever asked. Only a hash of a code is kept. Changing the address is the same flow: the code goes to
+  the new one and `AccountMail` tells the old one.
 - **Signing in again** has three ways, all next to each other and never a second step, so a mailed code always works:
   the mailed code, a code from an authenticator app (TOTP with Otp.NET, `AuthenticatorService`; the secret encrypted
   with `Authenticator:Key`, wrong app codes capped per account per day on `User`), which `/auth/email/sign-in` takes in
@@ -104,7 +109,7 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   so nobody learns who plays or who set up an app. Adding an app or a passkey mails the address.
 - **Quest mails**: someone added to a quest gets a short mail (`QuestMail`, in their own language) when they have an
   address and `User.EmailOnNewQuest` is on (the default; a switch under the profile). It waits in `MailQueue` and
-  `MailSender` sends it after the request, so a failed mail never undoes the quest; codes still go out in the request.
+  `MailSender` sends it after the request, so a failed mail never undoes the quest; codes go the same way.
 - `DELETE /me` removes the account and what it made (`MeService.DeleteAsync`, row by row so tests see the same);
   points others earned stay theirs. The privacy page (`/privacy`) says only what the app really does: a change in
   what is kept or where it goes changes that page in the same PR.

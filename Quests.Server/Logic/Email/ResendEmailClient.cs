@@ -1,8 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
-using Quests.Server.Helpers.Exceptions;
-using Quests.Server.Helpers.Localization;
 
 namespace Quests.Server.Logic.Email;
 
@@ -34,9 +32,9 @@ public sealed class ResendEmailClient : IEmailClient
         using var response = await _http.SendAsync(request, ct);
         if (response.IsSuccessStatusCode) return;
 
-        // The person only needs to know it did not go; the reason is for the logs.
+        // Nobody waits for the answer (MailSender sends after the request), so the reason is only for the logs.
         _logger.LogError("Resend refused an e-mail ({Status}): {Body}", (int)response.StatusCode, await response.Content.ReadAsStringAsync(ct));
-        throw new RuleException(Messages.MailFailed);
+        throw new HttpRequestException($"Resend refused an e-mail ({(int)response.StatusCode}).");
     }
 
     private sealed record ResendEmail(

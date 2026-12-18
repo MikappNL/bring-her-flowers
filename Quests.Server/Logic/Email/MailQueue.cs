@@ -3,9 +3,9 @@ using System.Threading.Channels;
 namespace Quests.Server.Logic.Email;
 
 /// <summary>
-/// Mail that may wait a moment, such as news of a quest: the request that caused it does not wait for Resend, and a
-/// mail that fails never undoes what was saved. It lives in memory, so a restart can lose a mail; a code, which
-/// someone waits for, goes out in the request instead.
+/// Every mail waits here a moment, codes included: the request that caused it does not wait for Resend, so its answer
+/// and its time are the same whether a mail goes out or not, and a mail that fails never undoes what was saved. It
+/// lives in memory, so a restart can lose a mail; someone waiting for a code then asks for a new one.
 /// </summary>
 public sealed class MailQueue
 {

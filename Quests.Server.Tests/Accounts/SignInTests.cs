@@ -11,7 +11,8 @@ namespace Quests.Server.Tests.Accounts;
 /// <summary>Changing the address, and signing in with an authenticator app next to the mailed code.</summary>
 public sealed partial class SignInTests
 {
-    private static string LastCode(TestWorld world) => CodePattern().Match(world.Email.Sent[^1].Text).Value;
+    /// <summary>The code in the newest mail waiting to go out; it takes every waiting mail along.</summary>
+    private static string LastCode(TestWorld world) => CodePattern().Match(world.Mail.Pending()[^1].Text).Value;
 
     private static async Task KeepAccountAsync(TestWorld world, string email = "jess@example.com")
     {
@@ -38,9 +39,12 @@ public sealed partial class SignInTests
         var jess = await world.SignInAsync("Jess");
         await KeepAccountAsync(world);
 
-        await KeepAccountAsync(world, "jess@new.example");
+        await using (var db = world.NewContext()) await world.EmailCodes(db).SendAddressCodeAsync("jess@new.example", TestWorld.Ct);
+        var mail = Assert.Single(world.Mail.Pending());
+        Assert.Equal("jess@new.example", mail.To);
+        await using (var db = world.NewContext())
+            await world.EmailCodes(db).ConfirmAddressAsync("jess@new.example", CodePattern().Match(mail.Text).Value, TestWorld.Ct);
 
-        Assert.Equal("jess@new.example", world.Email.Sent[^1].To);
         var notice = Assert.Single(world.Mail.Pending());
         Assert.Equal("jess@example.com", notice.To);
         Assert.Contains("jess@new.example", notice.Text);
@@ -64,11 +68,10 @@ public sealed partial class SignInTests
         var world = new TestWorld();
         await world.SignInAsync("Jess");
         await KeepAccountAsync(world);
-        var sent = world.Email.Sent.Count;
 
         await using var db = world.NewContext();
         await Assert.ThrowsAsync<RuleException>(() => world.EmailCodes(db).SendAddressCodeAsync("Jess@Example.com", TestWorld.Ct));
-        Assert.Equal(sent, world.Email.Sent.Count);
+        Assert.Empty(world.Mail.Pending());
     }
 
     [Fact]
@@ -117,12 +120,12 @@ public sealed partial class SignInTests
         await KeepAccountAsync(world);
         var secret = await SetUpAppAsync(world);
         world.CurrentUser.UserId = null;
-        var mails = world.Email.Sent.Count;
+        world.Mail.Pending();
 
         var code = AppCode(secret, world.Time.Now);
         await using (var db = world.NewContext())
             Assert.Equal(jess.Id, (await world.EmailCodes(db).SignInAsync("jess@example.com", code, TestWorld.Ct)).Me.Id);
-        Assert.Equal(mails, world.Email.Sent.Count);
+        Assert.Empty(world.Mail.Pending());
 
         await using var again = world.NewContext();
         await Assert.ThrowsAsync<RuleException>(() => world.EmailCodes(again).SignInAsync("jess@example.com", code, TestWorld.Ct));

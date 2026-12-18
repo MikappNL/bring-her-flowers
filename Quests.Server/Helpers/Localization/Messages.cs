@@ -139,14 +139,6 @@ public static class Messages
         "That code is not right, or it is too old. Check the latest e-mail, or ask for a new code.",
         "Die code klopt niet, of hij is te oud. Kijk in de nieuwste mail, of vraag een nieuwe code aan.");
 
-    public static readonly Text TooManyCodes = new(
-        "We just sent a few codes. Check your e-mail (also the spam folder), or try again in a quarter of an hour.",
-        "We hebben net een paar codes gestuurd. Kijk in je mail (ook bij spam), of probeer het over een kwartier opnieuw.");
-
-    public static readonly Text MailFailed = new(
-        "We could not send the e-mail right now. Try again in a moment.",
-        "We konden de mail nu niet versturen. Probeer het zo opnieuw.");
-
     public static readonly Text CodeMailSubject = new(
         "Your code for Questpin: {code}",
         "Je code voor Questpin: {code}");
@@ -242,6 +234,18 @@ public static class Messages
     public static readonly Text EmailChangedBody = new(
         "Your Questpin account now uses {email}. Codes and news go there from now on; this address is no longer used.",
         "Je Questpin-account gebruikt nu {email}. Codes en berichten gaan voortaan daarheen; dit adres gebruiken we niet meer.");
+
+    public static readonly Text AddressInUseSubject = new(
+        "Someone tried to add your address to Questpin",
+        "Iemand wilde je adres toevoegen aan Questpin");
+
+    public static readonly Text AddressInUseBody = new(
+        "Someone tried to add this e-mail address to another Questpin account. Nothing changed: the address stays with your account. Was it you, on another device? Then sign in there with this address; that works on any device.",
+        "Iemand probeerde dit e-mailadres toe te voegen aan een ander Questpin-account. Er is niets veranderd: het adres blijft bij jouw account. Was jij het, op een ander apparaat? Log daar dan in met dit adres; dat kan op elk apparaat.");
+
+    public static readonly Text AddressInUseFooter = new(
+        "Was it not you? Then there is nothing you need to do.",
+        "Was jij het niet? Dan hoef je niets te doen.");
 
     public static readonly Text AuthenticatorOnSubject = new(
         "You can now sign in to Questpin with an authenticator app",
