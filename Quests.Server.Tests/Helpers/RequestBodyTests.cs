@@ -50,4 +50,15 @@ public sealed class RequestBodyTests
         Assert.False(IsValid<HangoutRequest>(Hangout(latitude, longitude)));
         Assert.False(IsValid<QuestRequest>(Quest(latitude, longitude)));
     }
+
+    [Theory]
+    [InlineData("""{"kind":"Flowers","latitude":50.9,"longitude":6.0,"points":10}""")]
+    [InlineData("""{"title":null,"kind":"Flowers","latitude":50.9,"longitude":6.0,"points":10}""")]
+    public void A_quest_without_a_title_is_refused(string body) => Assert.False(IsValid<QuestRequest>(body));
+
+    [Theory]
+    [InlineData("""{"latitude":50.9,"longitude":6.0}""")]
+    [InlineData("""{"latitude":50.9,"longitude":6.0,"shares":null}""")]
+    [InlineData("""{"latitude":50.9,"longitude":6.0,"shares":[null]}""")]
+    public void A_home_without_its_list_of_who_sees_it_is_refused(string body) => Assert.False(IsValid<HomeRequest>(body));
 }
