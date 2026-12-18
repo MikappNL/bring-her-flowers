@@ -47,6 +47,7 @@ public sealed class InviteService
         var userId = _currentUser.RequireUserId();
         var quest = await _db.Quests.Include(q => q.Crew).SingleOrDefaultAsync(q => q.ShareCode == code, ct)
             ?? throw new EntityNotFoundException(Messages.QuestNotFound);
+        if (await CrewMembers.WasTakenOutAsync(_db, quest.CrewId, userId, ct)) throw new EntityNotFoundException(Messages.QuestNotFound);
 
         // A poster still on a wall after the party: there is nothing left to join.
         if (quest.MakerId != userId && quest.HasEnded(_time.GetUtcNow().UtcDateTime)) throw new RuleException(Messages.QuestEnded);

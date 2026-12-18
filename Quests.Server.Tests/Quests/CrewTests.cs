@@ -188,6 +188,85 @@ public sealed class CrewTests
     }
 
     [Fact]
+    public async Task Someone_the_captain_took_out_cannot_come_back_through_the_crews_links()
+    {
+        var world = new TestWorld();
+        var jess = await world.SignInAsync("Jess");
+        var crew = await NewCrewAsync(world, "Family");
+        var sam = await world.SignInAsync("Sam");
+        await JoinCrewAsync(world, sam, crew.JoinCode);
+        world.CurrentUser.UserId = jess.Id;
+        var forAll = await MakeQuestAsync(world, TestWorld.AQuest("For all") with { CrewId = crew.Id, ForWholeCrew = true });
+        var forSam = await MakeQuestAsync(world, TestWorld.AQuest("For Sam") with { CrewId = crew.Id, InviteeIds = [sam.Id] });
+        var poster = await MakeQuestAsync(world, TestWorld.AQuest("Poster") with { CrewId = crew.Id, IsPublic = true });
+        await using (var db = world.NewContext()) await world.Crew(db).RemoveMemberAsync(crew.Id, sam.Id, TestWorld.Ct);
+
+        // Every link of the crew answers as if it no longer works.
+        world.CurrentUser.UserId = sam.Id;
+        await using (var db = world.NewContext())
+        {
+            await Assert.ThrowsAsync<EntityNotFoundException>(() => world.Crew(db).JoinAsync(crew.JoinCode, TestWorld.Ct));
+            foreach (var code in new[] { forAll.ShareCode!, forSam.ShareCode!, poster.ShareCode! })
+                await Assert.ThrowsAsync<EntityNotFoundException>(() => world.Invites(db).JoinAsync(code, TestWorld.Ct));
+        }
+        Assert.Empty(await QuestsOfAsync(world, sam));
+        await using (var db = world.NewContext())
+        {
+            Assert.Empty(await world.Crew(db).ListAsync(TestWorld.Ct));
+            Assert.False(await db.QuestInvitees.AnyAsync(i => i.UserId == sam.Id, TestWorld.Ct));
+        }
+
+        // The same links keep working for everyone else.
+        var alex = await world.SignInAsync("Alex");
+        await JoinCrewAsync(world, alex, crew.JoinCode);
+        Assert.Contains(await QuestsOfAsync(world, alex), q => q.Id == forAll.Id);
+    }
+
+    [Fact]
+    public async Task Someone_who_left_on_their_own_can_come_back()
+    {
+        var world = new TestWorld();
+        await world.SignInAsync("Jess");
+        var crew = await NewCrewAsync(world, "Family");
+        var sam = await world.SignInAsync("Sam");
+        await JoinCrewAsync(world, sam, crew.JoinCode);
+        await using (var db = world.NewContext()) await world.Crew(db).RemoveMemberAsync(crew.Id, sam.Id, TestWorld.Ct);
+
+        await JoinCrewAsync(world, sam, crew.JoinCode);
+
+        await using var check = world.NewContext();
+        Assert.True(await check.CrewMemberships.AnyAsync(m => m.CrewId == crew.Id && m.UserId == sam.Id, TestWorld.Ct));
+    }
+
+    [Fact]
+    public async Task Who_was_taken_out_goes_with_their_account_or_with_the_crew()
+    {
+        var world = new TestWorld();
+        var jess = await world.SignInAsync("Jess");
+        var family = await NewCrewAsync(world, "Family");
+        var work = await NewCrewAsync(world, "Work");
+        var sam = await world.SignInAsync("Sam");
+        await JoinCrewAsync(world, sam, family.JoinCode);
+        var alex = await world.SignInAsync("Alex");
+        await JoinCrewAsync(world, alex, work.JoinCode);
+        world.CurrentUser.UserId = jess.Id;
+        await using (var db = world.NewContext())
+        {
+            await world.Crew(db).RemoveMemberAsync(family.Id, sam.Id, TestWorld.Ct);
+            await world.Crew(db).RemoveMemberAsync(work.Id, alex.Id, TestWorld.Ct);
+        }
+        await using (var db = world.NewContext()) Assert.Equal(2, await db.CrewRemovals.CountAsync(TestWorld.Ct));
+
+        world.CurrentUser.UserId = sam.Id;
+        await using (var db = world.NewContext()) await world.Me(db).DeleteAsync(TestWorld.Ct);
+        world.CurrentUser.UserId = jess.Id;
+        await using (var db = world.NewContext()) await world.Crew(db).RemoveMemberAsync(work.Id, jess.Id, TestWorld.Ct);
+
+        await using var check = world.NewContext();
+        Assert.Empty(await check.CrewRemovals.ToListAsync(TestWorld.Ct));
+    }
+
+    [Fact]
     public async Task The_captaincy_passes_on_and_a_crew_ends_with_its_last_member()
     {
         var world = new TestWorld();

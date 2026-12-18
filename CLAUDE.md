@@ -115,7 +115,10 @@ These follow Ooitlijst; read its `CLAUDE.md` for the reasoning.
   each with at most `CrewRules.MaxMembers`. Its captain renames it and takes people out; anyone leaves, which takes
   their quests in that crew and their invitations there along (`CrewMembers.LeaveAsync`, also used when an account
   goes), passes the captaincy to the longest member and ends a crew nobody is left in. Every crew has a secret link
-  (`/c/{code}`, `GET /crew-invites/{code}` without login, `POST …/join`) that every member may share.
+  (`/c/{code}`, `GET /crew-invites/{code}` without login, `POST …/join`) that every member may share. Someone the
+  captain took out is remembered (`CrewRemoval`, gone with their account or the crew), and the crew's link and the
+  links of its quests, posters included, answer them as if they no longer work (`CrewMembers.WasTakenOutAsync`); they
+  are never told. Whoever left on their own may come back.
 - **Friends** (`FriendService`): a friendship is two `Friendship` rows, one per side, and both said yes: through a
   friend link (`/f/{code}`, `FriendLink`, works once and for `FriendRules.LinkLifetime`; `GET /friend-links/{code}`
   without login) or a request to someone from a shared crew (`FriendRequest`, `POST /friends/requests`), which they

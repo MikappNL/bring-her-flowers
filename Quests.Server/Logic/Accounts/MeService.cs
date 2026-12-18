@@ -69,6 +69,7 @@ public sealed class MeService
         await HomeShares.UnshareAsync(_db, _db.HomeShares.Where(h => h.FriendId == userId || h.Home!.UserId == userId), ct);
         foreach (var crew in await _db.Crews.Where(c => c.Members.Any(m => m.UserId == userId)).ToListAsync(ct))
             await CrewMembers.LeaveAsync(_db, crew, userId, ct);
+        _db.CrewRemovals.RemoveRange(await _db.CrewRemovals.Where(r => r.UserId == userId).ToListAsync(ct));
         _db.QuestInvitees.RemoveRange(await _db.QuestInvitees
             .Where(i => i.UserId == userId || _db.Quests.Any(q => q.Id == i.QuestId && q.MakerId == userId))
             .ToListAsync(ct));
