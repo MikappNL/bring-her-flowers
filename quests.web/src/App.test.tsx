@@ -5,16 +5,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocaleContext } from './i18n/locale';
 import { App } from './App';
 
-// MapLibre needs WebGL, which jsdom lacks; the markers it would get are enough to see what the map shows.
-vi.mock('./map/MapView', () => ({
-  MapView: ({ markers }: { markers: { id: string }[] }) => (
-    <ul aria-label="Map">
-      {markers.map((marker) => (
-        <li key={marker.id}>{marker.id}</li>
-      ))}
-    </ul>
-  ),
-}));
+// MapLibre needs WebGL, which jsdom lacks; the markers it would get are enough to see what the map shows, and a map
+// that only notes where it was sent is enough to see where it starts.
+const map = vi.hoisted(() => ({ jumpTo: vi.fn(), fitBounds: vi.fn(), flyTo: vi.fn(), once: vi.fn(), getZoom: () => 15 }));
+vi.mock('./map/MapView', async () => {
+  const { useEffect } = await import('react');
+  return {
+    MapView: ({ markers, onReady }: { markers: { id: string }[]; onReady: (ready: typeof map) => void }) => {
+      useEffect(() => onReady(map), [onReady]);
+      return (
+        <ul aria-label="Map">
+          {markers.map((marker) => (
+            <li key={marker.id}>{marker.id}</li>
+          ))}
+        </ul>
+      );
+    },
+  };
+});
 
 const me = { id: 'mika', name: 'Mika', colour: 'Pink', emoji: null, language: 'En', hideCompleted: false, points: 0, email: null, emailOnNewQuest: true, hasAuthenticator: false };
 const quest = {
@@ -39,6 +47,9 @@ function serve(answer: (path: string) => Promise<Response>) {
   return fetch;
 }
 const asked = (fetch: ReturnType<typeof vi.fn>, where: string) => fetch.mock.calls.filter(([url]) => path(url) === where).length;
+const later = (response: Response) => new Promise<Response>((resolve) => setTimeout(() => resolve(response), 50));
+// jsdom knows no location, so with quests the map fits them all; the one test quest makes both corners the same.
+const onTheQuests = [[quest.longitude, quest.latitude], [quest.longitude, quest.latitude]];
 
 function renderApp() {
   // No wait between retries, so a test sees at once how often a failed question is asked again.
@@ -54,7 +65,9 @@ function renderApp() {
 
 describe('App at the start', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.clearAllMocks();
     localStorage.clear();
   });
 
@@ -112,18 +125,54 @@ describe('App at the start', () => {
     expect(await screen.findByText('tulips')).toBeInTheDocument();
   });
 
-  it('brings the quests too when the API could not be reached and someone tries again', async () => {
+  it('asks everything once when the API cannot be reached, and nothing more until someone tries again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     localStorage.setItem('session', 'key');
-    let down = true;
-    serve((where) => (down ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(ok(answers[where]))));
+    const fetch = serve(() => Promise.reject(new TypeError('Failed to fetch')));
 
     renderApp();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('We cannot reach the quests right now.');
-    // Every failed question has given up by now (no wait between retries here), so none comes back by itself.
+    // Retries and the homes' minute go by; the API is out of reach, so asking again by themselves cannot help.
+    await vi.advanceTimersByTimeAsync(61_000);
+    for (const where of ['/me', '/quests', '/crews', '/home', '/homes']) expect(asked(fetch, where)).toBe(1);
+  });
+
+  it('brings the quests too when the API could not be reached and someone tries again, and starts the map on them', async () => {
+    localStorage.setItem('session', 'key');
+    let down = true;
+    // Back up, the quests come in a moment after who is signed in, as they can on a real network.
+    serve((where) => (down ? Promise.reject(new TypeError('Failed to fetch')) : where === '/quests' ? later(ok(answers[where])) : Promise.resolve(ok(answers[where]))));
+
+    renderApp();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We cannot reach the quests right now.');
+    // Long enough for any question that would ask again by itself to give up (no wait between retries here).
     await new Promise((resolve) => setTimeout(resolve, 50));
     down = false;
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('tulips')).toBeInTheDocument();
+    await waitFor(() => expect(map.fitBounds).toHaveBeenCalledWith(onTheQuests, expect.anything()));
+  });
+
+  it('starts the map on the quests of an account signed into after the session had expired', async () => {
+    localStorage.setItem('session', 'gone');
+    serve((where) => {
+      if (where === '/auth/email') return Promise.resolve(new Response(null, { status: 204 }));
+      if (where === '/auth/email/sign-in') return Promise.resolve(ok({ key: 'new', me }));
+      if (localStorage.getItem('session') !== 'new') return Promise.resolve(new Response(null, { status: 401 }));
+      return where === '/quests' ? later(ok(answers[where])) : Promise.resolve(ok(answers[where]));
+    });
+
+    renderApp();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Played before? Sign in' }));
+    await userEvent.type(screen.getByLabelText('Your e-mail address'), 'mika@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send me a code' }));
+    await userEvent.type(await screen.findByLabelText('Code from the e-mail'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('tulips')).toBeInTheDocument();
+    await waitFor(() => expect(map.fitBounds).toHaveBeenCalledWith(onTheQuests, expect.anything()));
   });
 });
